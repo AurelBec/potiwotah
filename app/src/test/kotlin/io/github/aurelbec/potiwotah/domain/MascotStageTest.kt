@@ -27,7 +27,7 @@ class MascotStageTest {
     }
 
     @Test
-    fun `l'objectif est atteint a 100 %, pas des le stade champion`() {
+    fun `l'objectif est atteint a 100 pourcent, pas des le stade champion`() {
         val day = java.time.LocalDate.of(2026, 12, 7)
         assertEquals(false, DayProgress(day, totalMl = 1900, goalMl = 2000).goalReached)
         assertEquals(true, DayProgress(day, totalMl = 2000, goalMl = 2000).goalReached)
