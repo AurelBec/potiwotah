@@ -64,6 +64,14 @@ jobs:
           POTIWOTAH_KEY_PASSWORD: ${{ secrets.POTIWOTAH_KEY_PASSWORD }}
         run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease
 
+      # Le schéma Room exporté par le build : à commiter dans app/schemas/ (base des migrations).
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: room-schemas
+          path: app/schemas/
+          if-no-files-found: ignore
+
       - name: Nommer les APK
         run: |
           mkdir -p dist/release dist/debug
@@ -84,6 +92,15 @@ jobs:
           name: potiwotah-debug-apk
           path: dist/debug/*.apk
           if-no-files-found: error
+
+      # Après les APK : un schéma oublié bloque la fusion sans priver le build de test.
+      - name: Schéma Room commité
+        run: |
+          if [[ -n "$(git status --porcelain app/schemas)" ]]; then
+            git status --porcelain app/schemas
+            echo "::error::Le schéma Room a changé : télécharger l'artefact room-schemas et le commiter dans app/schemas/."
+            exit 1
+          fi
 
       - name: Rapports de tests et de lint
         if: failure()
