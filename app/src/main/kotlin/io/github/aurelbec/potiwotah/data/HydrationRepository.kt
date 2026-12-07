@@ -1,0 +1,101 @@
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
+package io.github.aurelbec.potiwotah.data
+
+import io.github.aurelbec.potiwotah.domain.DayProgress
+import io.github.aurelbec.potiwotah.domain.GoalChange
+import io.github.aurelbec.potiwotah.domain.GoalHistory
+import java.time.Clock
+import java.time.Duration
+import java.time.LocalDate
+import java.time.ZonedDateTime
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+
+/**
+ * Le seul point d'entrée pour lire et écrire les prises et l'objectif : l'app, le widget et les
+ * rappels passent tous par ici.
+ *
+ * - La journée en cours est déduite de [clock] : pas de « reset » à minuit, les flux passent
+ *   d'eux-mêmes à la nouvelle journée (docs/adr/0003-prises-et-objectifs-dates.md).
+ * - Chaque écriture appelle [onChanged] (rafraîchir le widget) : les appelants n'ont pas à y penser.
+ */
+class HydrationRepository(
+    private val dao: HydrationDao,
+    private val clock: Clock,
+    private val onChanged: suspend () -> Unit = {},
+) {
+    fun observeToday(): Flow<DayProgress> = currentDay().flatMapLatest { day ->
+        combine(dao.observeTotalOn(day.key), goalHistory()) { total, goals ->
+            DayProgress(day, total, goals.goalOn(day))
+        }
+    }
+
+    /** Une [DayProgress] par journée de [from] à [to] inclus, à 0 ml pour les journées sans prise. */
+    fun observeDays(from: LocalDate, to: LocalDate): Flow<List<DayProgress>> =
+        combine(dao.observeTotalsBetween(from.key, to.key), goalHistory()) { rows, goals ->
+            val totals = rows.associate { LocalDate.parse(it.day) to it.totalMl }
+            generateSequence(from) { it.plusDays(1) }
+                .takeWhile { !it.isAfter(to) }
+                .map { day -> DayProgress(day, totals[day] ?: 0, goals.goalOn(day)) }
+                .toList()
+        }
+
+    fun observeGoal(): Flow<Int> = observeToday().map { it.goalMl }.distinctUntilChanged()
+
+    suspend fun todayProgress(): DayProgress = progressOn(today())
+
+    suspend fun addIntake(amountMl: Int): DayProgress {
+        require(amountMl > 0) { "amountMl must be positive, was $amountMl" }
+        val day = today()
+        dao.insertIntake(IntakeEntity(timestamp = clock.millis(), day = day.key, amountMl = amountMl))
+        onChanged()
+        return progressOn(day)
+    }
+
+    /** Annule la dernière prise de la journée en cours ; les journées passées restent intactes. */
+    suspend fun undoLastIntake(): DayProgress {
+        val day = today()
+        dao.lastIntakeOn(day.key)?.let {
+            dao.deleteIntake(it.id)
+            onChanged()
+        }
+        return progressOn(day)
+    }
+
+    /** Nouvel objectif, effectif dès aujourd'hui ; les journées passées gardent le leur. */
+    suspend fun setGoal(goalMl: Int) {
+        dao.upsertGoalChange(GoalChangeEntity(effectiveFrom = today().key, goalMl = GoalHistory.clamp(goalMl)))
+        onChanged()
+    }
+
+    private suspend fun progressOn(day: LocalDate): DayProgress {
+        val goals = GoalHistory(dao.goalChanges().map { it.toDomain() })
+        return DayProgress(day, dao.totalOn(day.key), goals.goalOn(day))
+    }
+
+    private fun goalHistory(): Flow<GoalHistory> =
+        dao.observeGoalChanges().map { rows -> GoalHistory(rows.map { it.toDomain() }) }
+
+    private fun today(): LocalDate = LocalDate.now(clock)
+
+    /** Émet la date du jour, puis la nouvelle date à chaque passage de minuit. */
+    private fun currentDay(): Flow<LocalDate> = flow {
+        while (true) {
+            val now = ZonedDateTime.now(clock)
+            emit(now.toLocalDate())
+            val nextMidnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
+            delay(Duration.between(now, nextMidnight).toMillis() + 1_000)
+        }
+    }
+}
+
+private val LocalDate.key: String get() = toString()
+
+private fun GoalChangeEntity.toDomain() = GoalChange(LocalDate.parse(effectiveFrom), goalMl)

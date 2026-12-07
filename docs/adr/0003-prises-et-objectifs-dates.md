@@ -1,0 +1,23 @@
+# Prises et objectifs datés, pas de « reset » à minuit
+
+La spec demande un « reset quotidien à minuit et la sauvegarde de l'objectif atteint ». Plutôt
+qu'un compteur du jour remis à zéro par une tâche planifiée, on enregistre :
+
+- chaque **prise** comme une ligne (instant, journée locale, quantité) ;
+- chaque **changement d'objectif** avec la journée à partir de laquelle il s'applique.
+
+La journée en cours se déduit de l'horloge : à minuit, les écrans passent d'eux-mêmes à une journée
+vide. Chaque journée passée est jugée avec l'objectif en vigueur ce jour-là, donc relever son
+objectif ne transforme pas rétroactivement les anciens Chat-Sirène en Chat-Champion.
+
+## Options écartées
+
+- **Compteur du jour + tâche à minuit** : une tâche planifiée peut ne pas s'exécuter (téléphone
+  éteint, économie d'énergie), et le compteur serait alors faux toute la journée suivante.
+- **Un seul objectif courant** : les statistiques passées changeraient à chaque modification de l'objectif.
+
+## Conséquences
+
+- La journée d'une prise est figée à l'enregistrement, dans le fuseau du téléphone : un voyage peut
+  donner une journée un peu plus courte ou plus longue, c'est accepté.
+- Le widget peut afficher l'ancienne journée jusqu'à 30 min après minuit (rafraîchissement périodique).

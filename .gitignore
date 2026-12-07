@@ -1,0 +1,20 @@
+# Gradle / Android Studio
+.gradle/
+.kotlin/
+build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+.idea/
+*.iml
+.DS_Store
+
+# Ne jamais commiter la clé de signature (voir scripts/setup-signing.sh)
+*.jks
+*.keystore
+.env
+
+# APK produits
+*.apk
+*.aab
