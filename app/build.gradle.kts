@@ -16,7 +16,13 @@ val releaseKeystore = signingValue("POTIWOTAH_KEYSTORE_FILE")
 
 android {
     namespace = "io.github.aurelbec.potiwotah"
-    compileSdk = 37
+    // Compose (BOM 2026.12) exige une API mineure 37.1+ à la compilation ; sans effet sur les
+    // téléphones visés, fixés par minSdk/targetSdk.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "io.github.aurelbec.potiwotah"
