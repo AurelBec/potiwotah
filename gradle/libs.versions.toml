@@ -2,7 +2,7 @@
 # AGP 9 compile le Kotlin lui-même (« built-in Kotlin ») : `kotlin` fixe la version du
 # compilateur, et le plugin Compose doit avoir exactement la même.
 agp = "9.5.3"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 ksp = "2.3.15"
 coreKtx = "1.19.1"
 activityCompose = "1.13.0"
