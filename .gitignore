@@ -13,6 +13,8 @@ captures/
 # Ne jamais commiter la clé de signature (voir scripts/setup-signing.sh)
 *.jks
 *.keystore
+# …sauf la clé debug, publique par construction (docs/adr/0002-apk-signe-par-la-ci.md)
+!app/debug.keystore
 .env
 
 # APK produits

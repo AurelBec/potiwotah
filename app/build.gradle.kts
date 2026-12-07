@@ -35,6 +35,14 @@ android {
     }
 
     signingConfigs {
+        // Clé debug fixe et commitée, sans valeur secrète : chaque build debug (CI ou local)
+        // s'installe par-dessus le précédent en gardant les données de test.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (releaseKeystore != null) {
             create("release") {
                 storeFile = file(releaseKeystore)
@@ -53,8 +61,8 @@ android {
         }
         release {
             isMinifyEnabled = false
-            // Sans clé configurée, l'APK release reste installable (clé de debug) mais ne pourra
-            // pas être mis à jour par un APK signé autrement.
+            // Sans clé configurée, l'APK release reste installable (clé debug) mais ne pourra pas
+            // être mis à jour par l'APK signé avec la vraie clé : à ne pas donner à la vraie utilisatrice.
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }

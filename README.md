@@ -23,18 +23,26 @@ signée avec la clé de l'app (voir plus bas).
 
 ## Tester
 
-L'artefact `potiwotah-debug-apk` de chaque run de CI contient la version debug. Elle s'installe à
-côté de la vraie app (nom de paquet suffixé `.debug`) et ajoute en bas de l'onglet Objectifs un menu
-**🛠 Outils de test** :
+Chaque push sur `main` publie une **pré-release « Build de test N »** (page Releases du repo) avec
+l'APK debug. Elle s'installe à côté de la vraie app (« Potiwotah test », paquet suffixé `.debug`)
+et **par-dessus le build de test précédent** en gardant ses données : la clé debug est fixe
+(`app/debug.keystore`). Seules les 3 dernières pré-releases sont gardées.
+
+Sur le téléphone, deux façons de récupérer un nouveau build :
+
+- **Navigateur** connecté à GitHub : Releases → dernier « Build de test » → toucher l'APK → installer.
+- **[Obtainium](https://github.com/ImranR98/Obtainium)** (installé depuis sa page GitHub ou F-Droid) :
+  il suit les releases d'un repo et propose les mises à jour. Le repo étant privé, il lui faut un
+  token GitHub en lecture seule : un *fine-grained token* limité à ce repo, permission *Contents: Read*.
+  Ajouter l'app avec l'URL du repo, en activant l'option qui inclut les pré-releases.
+
+La version debug ajoute en bas de l'onglet Objectifs un menu **🛠 Outils de test** :
 
 - **Remplir les 14 derniers jours** : historique de démo avec tous les stades du potichat et une
   série de 3 jours, pour vérifier les stats ;
 - **Vider la journée** : repartir de zéro ;
 - **Envoyer un rappel maintenant** : voir la notification tout de suite ;
 - **Rappel via l'alarme dans 1 min** : tester le vrai circuit (alarme → notification), téléphone verrouillé.
-
-Chaque run de CI signe l'APK debug avec une clé différente : désinstalle l'ancien avant d'installer
-le nouveau.
 
 ## Développer
 

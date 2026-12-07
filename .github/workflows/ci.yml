@@ -77,8 +77,8 @@ jobs:
           path: dist/release/*.apk
           if-no-files-found: error
 
-      # Pour tester : menu debug, s'installe à côté de la vraie app (suffixe .debug). Signé avec une
-      # clé de debug propre à chaque run : désinstaller l'ancien avant d'installer le nouveau.
+      # Pour tester : menu debug, s'installe à côté de la vraie app (suffixe .debug) et par-dessus le
+      # build debug précédent (clé debug fixe, app/debug.keystore).
       - uses: actions/upload-artifact@v7
         with:
           name: potiwotah-debug-apk
@@ -91,6 +91,35 @@ jobs:
         with:
           name: reports
           path: app/build/reports/
+
+  test-build:
+    name: Pré-release du build de test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: potiwotah-debug-apk
+          path: dist
+
+      # Une pré-release par build de main, téléchargeable depuis le téléphone (ou suivie par
+      # Obtainium) ; seules les 3 plus récentes sont gardées.
+      - name: Publier le build de test
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="build-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" dist/*.apk --prerelease --target "$GITHUB_SHA" \
+            --title "Build de test ${GITHUB_RUN_NUMBER}" \
+            --notes "Version debug de ${GITHUB_SHA::7} (menu 🛠 dans l'onglet Objectifs). S'installe à côté de la vraie app."
+          gh release list --limit 100 --json tagName,isPrerelease \
+            --jq '.[] | select(.isPrerelease and (.tagName | startswith("build-"))) | .tagName' \
+            | tail -n +4 \
+            | xargs -r -I{} gh release delete {} --yes --cleanup-tag
 
   release:
     name: Release GitHub

@@ -11,7 +11,10 @@ Le `versionCode` est le numéro de run de la CI, toujours croissant.
 ## Conséquences
 
 - **Perdre la clé = perdre l'historique** au prochain changement d'APK. Elle est sauvegardée hors de GitHub.
-- La clé de debug ne convient pas : la CI en génère une nouvelle à chaque run.
+- La clé debug, elle, est fixe et commitée (`app/debug.keystore`, mot de passe `android`) : elle ne
+  protège rien, puisque la version debug est une app distincte (suffixe `.debug`), mais elle permet
+  d'installer chaque build de test par-dessus le précédent. Sans les secrets de la vraie clé,
+  l'APK release est signé avec elle : installable, mais à ne jamais donner à l'utilisatrice.
 - Renommer le workflow `ci.yml` remet `github.run_number` à 1 : il faudrait alors décaler le
   `versionCode` (ex. `VERSION_CODE = 1000 + run_number`).
 - Le build release n'est pas minifié (R8 désactivé) : la taille n'importe pas pour une installation
