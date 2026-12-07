@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE jetable (skill prototype, branche UI) : maquettes des 3 onglets de Potiwotah.
+     Ne pas porter tel quel dans l'app : seule la décision prise ici compte. -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potiwotah maquettes</title>
+<meta name="claude:search" content="Prototype cliquable des trois écrans d’une petite app Android de suivi d’hydratation avec une mascotte chat : accueil avec un bidon qui se remplit, statistiques et réglages. Plusieurs variantes par écran, à parcourir avec la barre du bas ou les flèches du clavier. Maquette de téléphone, calendrier façon contributions GitHub, graphique en barres, écran de paramètres.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE  everyday : une app de poche tendre et ludique, montrée comme une planche de maquettes
+   IDEA   la planche d'un studio : le téléphone posé au centre, les notes du designer à côté
+   PICTURE le téléphone lui-même, cliquable, qui passe d'une variante à l'autre
+   COLOUR palette de la spec : bleu eau #3A8FB7 dominant, menthe pour la réussite, corail pour la série et la sirène
+   TYPE   Nunito 800 pour les titres, Nunito pour le texte (provisoire, DA plus tard)
+   LAYOUT laptop : téléphone collant à gauche, notes à droite ; sous 760 px, téléphone puis notes */
+:root{color-scheme:light dark;--pg:light-dark(#DCEEF7,#0B151B);--pink:light-dark(#13212B,#E2ECF2);--pmut:light-dark(#45596A,#9FB2BF);--pline:light-dark(#BCD7E6,#22343F);--pcard:light-dark(#FFFFFF,#13212A);--pacc:light-dark(#2F7BA0,#7CC4E6);--ponacc:light-dark(#FFFFFF,#0B151B);--k:.8}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--pg);color:var(--pink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #E9707C;outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between;padding:24px max(4vw,16px) 12px;max-width:1240px;margin:0 auto}
+.top h1{margin:0;font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+.top p{margin:8px 0 0;color:var(--pmut);max-width:62ch}
+.screens{display:flex;gap:4px;background:var(--pcard);border:1px solid var(--pline);border-radius:999px;padding:4px;flex-wrap:wrap}
+.screens button{border:0;background:none;border-radius:999px;padding:0 18px;min-height:44px;font-weight:700;cursor:pointer;color:var(--pmut)}
+.screens button[aria-current=true]{background:var(--pacc);color:var(--ponacc)}
+.screens small{font-size:13px;opacity:.75;margin-left:2px}
+.stage{display:grid;grid-template-columns:auto minmax(0,440px);gap:40px;justify-content:center;align-items:start;padding:12px max(4vw,16px) 24px;max-width:1240px;margin:0 auto}
+.pbox{width:calc(414px*var(--k));height:calc(868px*var(--k));position:sticky;top:12px}
+.dev{width:414px;height:868px;transform:scale(var(--k));transform-origin:0 0;background:#11181D;border-radius:52px;padding:12px;box-shadow:0 24px 48px -32px rgba(10,40,60,.55)}
+.notes{background:var(--pcard);border:1px solid var(--pline);border-radius:24px;padding:24px}
+.vch{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.vch button{border:1px solid var(--pline);background:none;border-radius:999px;min-height:44px;padding:0 16px;font-weight:700;cursor:pointer;color:var(--pink)}
+.vch button[aria-current=true]{background:var(--pacc);border-color:var(--pacc);color:var(--ponacc)}
+.top .choice{color:var(--pink);font-weight:700}
+.kept{display:inline-block;margin:0 0 8px;padding:2px 12px;border-radius:999px;background:light-dark(#D6F3E8,#1B4537);color:light-dark(#1C5E47,#C8F0E0);font-weight:800;font-size:14px}
+.notes h2{margin:0 0 8px;font-size:28px;line-height:1.1;letter-spacing:-.01em;text-wrap:balance}
+.notes .idea{margin:0;font-size:17px}
+.notes h3{font-size:16px;margin:20px 0 6px}
+.notes ul{margin:0;padding-left:20px}
+.notes li{margin:5px 0}
+.common{margin-top:22px;padding-top:18px;border-top:1px solid var(--pline);color:var(--pmut);font-size:15px}
+.common h3{color:var(--pink);margin-top:0}
+.common p{margin:8px 0}
+.sws{display:flex;flex-wrap:wrap;gap:8px 16px;margin:10px 0}
+.sws span{display:flex;align-items:center;gap:6px;font-size:14px}
+.sws i{width:18px;height:18px;border-radius:6px;flex:none}
+.swbar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:var(--pink);color:var(--pg);border-radius:999px;padding:6px;z-index:10;max-width:calc(100vw - 24px);box-shadow:0 10px 30px -12px rgba(0,0,0,.5)}
+.swbar button{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:color-mix(in srgb,currentColor 14%,transparent);cursor:pointer;display:grid;place-items:center}
+.swbar .lab{padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.swbar .lab small{font-size:13px;opacity:.7;margin-left:6px}
+@media(min-width:761px){.swbar{left:auto;right:16px;transform:none}}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr);justify-items:center}.pbox{position:relative;top:0}.notes{width:100%}}
+
+/* ---------- L'app (taille réelle 390 × 844) ---------- */
+.app{--bg:#F6FBFF;--sf:#FFFFFF;--sf2:#EAF4FA;--ink:#1F2A37;--mut:#5B6B7B;--line:#DCE8F0;--p:#3A8FB7;--onp:#FFFFFF;--pc:#D3EEFA;--onpc:#0E4A66;--s:#4FA88A;--sc:#D6F3E8;--ons:#1C5E47;--t:#E9707C;--tc:#FFDDE0;--ont:#8A2632;--l0:#E6EEF3;--l1:#D3EEFA;--l2:#A6D6EE;--l3:#6DB7DC;--l4:#3A8FB7;--l5:#1F5F80;--ls:var(--t);width:390px;height:844px;border-radius:40px;overflow:hidden;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;position:relative;font:15px/1.4 Nunito,system-ui,sans-serif;color-scheme:light}
+.app[data-dark=true]{--bg:#0F1A21;--sf:#17242D;--sf2:#1F313C;--ink:#E3EDF3;--mut:#9DB0BE;--line:#2A3C48;--p:#6FBBDD;--onp:#06222F;--pc:#1D4A60;--onpc:#CBEAF8;--s:#6CC4A4;--sc:#1B4537;--ons:#C8F0E0;--t:#F08C96;--tc:#4A2328;--ont:#FFD3D8;--l0:#22323D;--l1:#1D4A60;--l2:#25617F;--l3:#3280A6;--l4:#56A8D0;--l5:#9AD6F0;color-scheme:dark}
+.sb{height:34px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 28px 0;font-weight:800;font-size:14px}
+.sb span{display:flex;gap:6px;align-items:center}
+.scr{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;scrollbar-width:none}
+.scr::-webkit-scrollbar{display:none}
+.nav{flex:none;height:82px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--sf);border-top:1px solid var(--line);padding:8px 8px 16px}
+.nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--mut);cursor:pointer}
+.nav .pill{width:60px;height:32px;border-radius:16px;display:grid;place-items:center}
+.nav button[aria-current=true]{color:var(--ink)}
+.nav button[aria-current=true] .pill{background:var(--pc);color:var(--onpc)}
+.gest{position:absolute;bottom:6px;left:50%;width:120px;height:4px;border-radius:2px;background:var(--ink);opacity:.3;transform:translateX(-50%)}
+.pad{padding:6px 16px 24px}
+.ttl{font-size:26px;font-weight:800;letter-spacing:-.01em;margin:8px 4px 12px;line-height:1.15}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.date{font-weight:800;font-size:17px;padding-left:4px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;font-weight:800;font-size:14px;background:var(--tc);color:var(--ont);white-space:nowrap}
+.card{background:var(--sf);border-radius:20px;padding:16px;margin-top:12px;border:1px solid var(--line)}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.ch h3{margin:0;font-size:16px;font-weight:800}
+.mut{color:var(--mut);font-size:13px;font-weight:700}
+.bubble{position:relative;background:var(--sf);border:1px solid var(--line);border-radius:18px;padding:10px 14px;font-weight:700;text-align:center;max-width:300px;margin:12px auto 0;text-wrap:balance}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-8px;width:14px;height:14px;background:var(--sf);border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:translateX(-50%) rotate(45deg)}
+.cat{width:84px;height:84px;border-radius:50%;background:var(--pc);display:grid;place-items:center;font-size:46px;margin:16px auto 6px}
+.cat.sm{width:48px;height:48px;font-size:26px;margin:0;flex:none}
+.stg{text-align:center;font-weight:800}
+.stg span{color:var(--mut);font-weight:700}
+/* Bidon */
+.btl-wrap{display:grid;grid-template-columns:auto 52px;align-items:end;column-gap:8px;width:max-content;margin:12px auto 0}
+.btl-wrap.lg{--bw:116px;--bh:192px;padding-left:60px}
+.btl-wrap.sm{--bw:86px;--bh:196px;margin:0}
+.btl-col{display:flex;flex-direction:column;align-items:center}
+.btl-cap{width:calc(var(--bw)*.42);height:14px;border-radius:6px 6px 2px 2px;background:var(--p)}
+.btl-neck{width:calc(var(--bw)*.56);height:10px;border:3px solid var(--l2);border-bottom:0;border-radius:4px 4px 0 0;background:var(--sf)}
+.btl{position:relative;width:var(--bw);height:var(--bh);border:3px solid var(--l2);border-radius:26px 26px 34px 34px;background:var(--sf);overflow:hidden}
+.water{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#7CCBEB,#3A8FB7);transition:height .9s cubic-bezier(.34,1.4,.5,1)}
+.water::before{content:"";position:absolute;left:0;right:0;top:-9px;height:10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='10'%3E%3Cpath d='M0 5 Q15 0 30 5 T60 5 V10 H0z' fill='%237CCBEB'/%3E%3C/svg%3E") repeat-x;background-size:60px 10px;animation:wave 2.4s linear infinite}
+.water.over{background:linear-gradient(#9BD9F0,#3A8FB7 70%,#E9707C)}
+@keyframes wave{to{background-position:60px 0}}
+.tick{position:absolute;left:0;width:14px;height:2px;background:var(--l2);transform:translateY(1px)}
+.tick.goal{width:100%;height:0;border-top:2px dashed var(--t);background:none}
+.btl-lab{position:relative;height:var(--bh);font-size:13px;font-weight:700;color:var(--mut)}
+.btl-lab span{position:absolute;left:0;transform:translateY(50%);white-space:nowrap}
+.btl-lab .g{color:var(--ont);font-weight:800}
+.bub{position:absolute;bottom:4px;border-radius:50%;border:2px solid rgba(255,255,255,.85);animation:rise 1.8s ease-in forwards}
+@keyframes rise{from{transform:translateY(0);opacity:1}to{transform:translateY(-170px);opacity:0}}
+.app[data-anim=false] .water{transition:none}
+.app[data-anim=false] .water::before,.app[data-anim=false] .bub{animation:none;display:none}
+@media(prefers-reduced-motion:reduce){.water{transition:none}.water::before{animation:none}.bub{display:none}}
+.total{text-align:center;margin-top:12px;font-size:17px;font-weight:700;color:var(--mut);white-space:nowrap}
+.total b{font-size:30px;font-weight:800;color:var(--ink);letter-spacing:-.01em}
+.left{text-align:center;color:var(--mut);font-weight:700;font-size:14px}
+.vessels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.vbtn{border:0;background:var(--pc);color:var(--onpc);border-radius:20px;padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:700;font-size:13px;cursor:pointer;transition:transform .12s}
+.vbtn:active,.dbtn:active .o{transform:scale(.94)}
+.vbtn b{font-size:16px;font-weight:800}
+.link{display:flex;align-items:center;justify-content:center;gap:6px;margin:6px auto 0;border:0;background:none;color:var(--p);font-weight:800;min-height:44px;padding:0 12px;cursor:pointer}
+.link:disabled{opacity:.4;cursor:default}
+/* Accueil B */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;padding:14px 12px 16px 12px}
+.hero .bubble{margin:0 0 2px;font-size:14px;padding:8px 10px}
+.hero .cat{width:96px;height:96px;font-size:54px;margin:14px auto 6px}
+.pctbig{text-align:center;font-size:30px;font-weight:800;color:var(--p);line-height:1.1}
+.dock{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:14px 12px 10px;background:linear-gradient(transparent,var(--bg) 24%)}
+.dbtn{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink)}
+.dbtn .o{width:58px;height:58px;border-radius:50%;background:var(--p);color:var(--onp);display:grid;place-items:center;margin-bottom:2px;transition:transform .12s}
+.dbtn.alt .o{background:var(--sf);color:var(--p);border:2px solid var(--l2)}
+.dbtn b{font-weight:800}
+.ins{list-style:none;margin:0;padding:0}
+.ins li{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-weight:700}
+.ins li:first-child{border-top:0}
+.ins .tm{width:52px;flex:none;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ic{width:34px;height:34px;border-radius:50%;background:var(--pc);color:var(--onpc);display:grid;place-items:center;flex:none}
+.ins .am{margin-left:auto;white-space:nowrap}
+.x{border:0;background:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--mut);cursor:pointer;flex:none}
+.empty{color:var(--mut);font-weight:600;margin:4px 0}
+/* Courbe de la journée */
+.cum{display:block;width:100%;height:auto;overflow:visible}
+.cum text{font-size:12px;font-weight:700;fill:var(--mut);font-family:Nunito,system-ui,sans-serif}
+.cum .ax{stroke:var(--line);stroke-width:1.5}
+.cum .goal{stroke:var(--t);stroke-width:1.5;stroke-dasharray:4 4}
+.cum .gl{fill:var(--ont)}
+.cum .area{fill:var(--pc)}
+.cum .line{fill:none;stroke:var(--p);stroke-width:2.5;stroke-linejoin:round}
+.cum .dot{fill:var(--sf);stroke:var(--p);stroke-width:2.5}
+.cum .now{stroke:var(--ink);stroke-width:1;stroke-dasharray:2 3;opacity:.55}
+.cum .rem{color:var(--mut)}
+/* Stats */
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpi{border-radius:18px;padding:12px 10px;background:var(--pc);color:var(--onpc)}
+.kpi.s{background:var(--sc);color:var(--ons)}
+.kpi.t{background:var(--tc);color:var(--ont)}
+.kpi b{display:block;font-size:21px;font-weight:800;line-height:1.15;white-space:nowrap;margin-top:4px}
+.kpi b small{font-size:14px}
+.kpi span{display:block;font-size:13px;font-weight:700;opacity:.9}
+.heat{display:grid;grid-template-columns:16px minmax(0,1fr);gap:6px}
+.hd{display:grid;grid-template-rows:18px repeat(7,18px);row-gap:4px;font-size:12px;font-weight:800;color:var(--mut);line-height:18px}
+.hs{overflow-x:auto;scrollbar-width:thin;padding-bottom:6px}
+.hmo{display:grid;grid-auto-flow:column;grid-auto-columns:18px;column-gap:4px;height:18px;margin-bottom:4px;font-size:12px;font-weight:800;color:var(--mut)}
+.hmo span{white-space:nowrap;line-height:18px}
+.hg{display:grid;grid-template-rows:repeat(7,18px);grid-auto-columns:18px;gap:4px}
+.hc{width:18px;height:18px;border-radius:5px;border:0;padding:0;cursor:pointer}
+.hc.fut{background:none;cursor:default}
+.hc.sel{outline:2.5px solid var(--ink);outline-offset:1.5px}
+.l0{background:var(--l0)}.l1{background:var(--l1)}.l2{background:var(--l2)}.l3{background:var(--l3)}.l4{background:var(--l4)}.l5{background:var(--l5)}
+.ls{background:radial-gradient(circle,var(--t) 0 3.5px,var(--l5) 4.5px)}
+.leg{display:flex;align-items:center;gap:4px;margin-top:10px;font-size:12px;font-weight:700;color:var(--mut)}
+.leg i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.leg .sp{margin-left:auto;display:flex;align-items:center;gap:4px}
+.dh{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.dt{flex:1;display:flex;flex-direction:column}
+.dt b{font-weight:800}
+.dt span,.dv span{color:var(--mut);font-size:13px;font-weight:700;white-space:nowrap}
+.dv{text-align:right;display:flex;flex-direction:column}
+.dv b{font-size:20px;font-weight:800;white-space:nowrap}
+.mh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mh b{font-size:17px;font-weight:800;text-align:center}
+.ib{width:44px;height:44px;border-radius:50%;border:0;background:var(--sf2);display:grid;place-items:center;cursor:pointer;color:var(--ink);flex:none}
+.ib:disabled{opacity:.35;cursor:default}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:10px}
+.cal .wd{text-align:center;font-size:12px;font-weight:800;color:var(--mut);padding:2px 0 4px}
+.cd{border:0;background:none;padding:3px 0;display:flex;flex-direction:column;align-items:center;cursor:pointer;border-radius:12px;color:var(--ink)}
+.cd:disabled{cursor:default;opacity:.35}
+.cd.today{background:var(--sf2)}
+.cd.sel{box-shadow:inset 0 0 0 2px var(--ink)}
+.mix{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.mix>span{display:inline-flex;align-items:center;gap:6px;background:var(--sf2);border-radius:999px;padding:3px 12px 3px 3px;font-weight:700;font-size:13px;white-space:nowrap}
+.mix .ic{width:24px;height:24px}
+.rg{position:relative;width:40px;height:40px;display:block}
+.rg svg{position:absolute;inset:0}
+.rg em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:17px}
+.rt,.rv{fill:none;stroke-width:4}
+.rt{stroke:var(--line)}
+.rv{stroke-linecap:round}
+.cd small{font-size:12px;font-weight:800;color:var(--mut)}
+.dr{display:grid;grid-template-columns:24px 104px minmax(0,1fr) 34px;align-items:center;gap:8px;padding:4px 0;font-weight:700;font-size:14px}
+.dr .n{text-align:right;white-space:nowrap;color:var(--mut)}
+.bar{height:12px;border-radius:6px;background:var(--sf2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;background:var(--p)}
+.bar i.ls{background:var(--t)}
+.big2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
+.big2 b{display:block;font-size:22px;font-weight:800;white-space:nowrap}
+.big2 span{color:var(--mut);font-size:13px;font-weight:700}
+.chart{position:relative;height:178px;margin-top:36px}
+.bars{position:absolute;inset:0;display:flex;align-items:flex-end;gap:10px}
+.bars.m{gap:3px}
+.bc{flex:1;height:100%;display:flex;flex-direction:column-reverse;border:0;background:none;padding:0;position:relative;cursor:pointer;border-radius:6px}
+.bc i{display:block;background:var(--l3);border-top:2px solid var(--sf);border-radius:4px;flex:none}
+.bc.ok i{background:var(--p)}
+.bc.sel{background:var(--sf2);box-shadow:0 0 0 2px var(--ink)}
+.bc.fut{cursor:default}
+.bv{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--h) + 3px);font-size:12px;font-weight:800;color:var(--mut);white-space:nowrap}
+.gline{position:absolute;left:0;right:0;border-top:2px dashed var(--t);pointer-events:none;z-index:1}
+.glab{position:absolute;right:0;top:-24px;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--ont)}
+.glab::before{content:"";width:16px;border-top:2px dashed var(--t)}
+.xl{display:flex;gap:10px;margin-top:6px;font-size:12px;font-weight:800;color:var(--mut)}
+.xl.m{gap:3px}
+.xl span{flex:1;text-align:center;white-space:nowrap}
+.hrs{display:flex;align-items:flex-end;gap:3px;height:72px;margin-top:6px}
+.hrs i{flex:1;background:var(--l3);border-radius:3px 3px 0 0;min-height:2px}
+.hrs i.pk{background:var(--p)}
+.hx{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:var(--mut);margin-top:4px}
+.ins-note{margin:10px 0 0;font-weight:700}
+/* Réglages */
+.sh{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:17px;font-weight:800}
+.si{width:34px;height:34px;border-radius:50%;background:var(--pc);color:var(--onpc);display:grid;place-items:center;flex:none}
+.goal{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;align-items:center;gap:8px}
+.rnd{width:56px;height:56px;border-radius:50%;border:0;background:var(--pc);color:var(--onpc);display:grid;place-items:center;cursor:pointer}
+.rnd:active{transform:scale(.94)}
+.gv{text-align:center}
+.gv b{display:block;font-size:34px;font-weight:800;line-height:1.1;white-space:nowrap}
+.gv span{color:var(--mut);font-weight:700;font-size:14px}
+.rng{width:100%;margin:14px 0 0;accent-color:var(--p);height:32px;cursor:pointer}
+.scale{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--mut)}
+.help{margin:10px 0 0;color:var(--mut);font-size:13px;font-weight:600;line-height:1.45}
+.rows>*+*{border-top:1px solid var(--line)}
+.swr{display:flex;align-items:center;gap:12px;padding:10px 0}
+.lbl{flex:1;display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+.lbl b{font-weight:700}
+.lbl>span{color:var(--mut);font-size:13px;font-weight:600}
+.tg{width:52px;height:32px;border-radius:16px;border:2px solid var(--mut);background:var(--sf2);position:relative;flex:none;cursor:pointer;padding:0}
+.tg::after{content:"";position:absolute;top:50%;left:6px;width:16px;height:16px;border-radius:50%;background:var(--mut);transform:translateY(-50%);transition:left .15s,width .15s,height .15s}
+.tg[aria-checked=true]{background:var(--p);border-color:var(--p)}
+.tg[aria-checked=true]::after{left:22px;width:24px;height:24px;background:var(--onp)}
+.seg{display:flex;background:var(--sf2);border-radius:999px;padding:4px;gap:2px}
+.seg button{flex:1;border:0;background:none;border-radius:999px;min-height:40px;font-weight:700;font-size:13px;cursor:pointer;color:var(--mut);padding:0 6px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--sf);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.sub{display:block;font-size:13px;font-weight:800;color:var(--mut);margin:16px 0 8px}
+.sub.m0{margin-top:0}
+.mt{margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips.c{justify-content:center;margin-top:14px}
+.tc{display:inline-flex;align-items:center;gap:2px;border-radius:999px;background:var(--pc);color:var(--onpc);font-weight:800;padding:0 4px 0 14px;min-height:40px;font-size:14px;white-space:nowrap;border:0}
+.tc button{border:0;background:none;color:inherit;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+.tc.st{padding:0 14px}
+button.tc{cursor:pointer}
+.tc.add{background:none;border:2px dashed var(--l3);color:var(--p);padding:0 14px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.days button{height:40px;border-radius:50%;border:2px solid var(--line);background:none;font-weight:800;cursor:pointer;color:var(--mut)}
+.days button[aria-pressed=true]{background:var(--p);border-color:var(--p);color:var(--onp)}
+.notif{background:var(--sf2);border-radius:18px;padding:12px 14px;display:grid;grid-template-columns:28px minmax(0,1fr);gap:2px 10px;margin-top:6px}
+.notif .ap{width:28px;height:28px;border-radius:50%;background:var(--p);color:var(--onp);display:grid;place-items:center;grid-row:span 3}
+.notif small{color:var(--mut);font-size:12px;font-weight:700}
+.notif span{font-size:14px}
+.coats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.coat{border:2px solid var(--line);background:var(--sf);border-radius:18px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800;cursor:pointer;color:var(--ink)}
+.coat[aria-pressed=true]{border-color:var(--p);background:var(--pc);color:var(--onpc)}
+.coat i{width:44px;height:44px;border-radius:50%;border:2px solid var(--line)}
+.c-roux{background:radial-gradient(circle at 35% 35%,#F7B977,#DD7E33)}
+.c-tux{background:radial-gradient(circle at 50% 85%,#fff 0 32%,#24292E 33%)}
+.c-tabby{background:repeating-linear-gradient(115deg,#A39585 0 6px,#6F6357 6px 10px)}
+.field input{width:100%;font:inherit;font-size:16px;font-weight:700;border:2px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--sf);color:var(--ink);min-height:48px}
+.vrow{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0}
+.mini{display:flex;align-items:center;gap:2px;background:var(--sf2);border-radius:999px;padding:2px}
+.mini button{width:36px;height:36px;border:0;background:none;border-radius:50%;cursor:pointer;color:var(--ink);display:grid;place-items:center}
+.mini b{min-width:64px;text-align:center;font-size:14px;white-space:nowrap}
+.wtag{display:inline-flex;align-items:center;gap:4px;border:2px solid var(--line);background:none;border-radius:10px;min-height:30px;padding:0 8px;margin-top:4px;font-size:12px;font-weight:800;color:var(--mut);cursor:pointer}
+.wtag[aria-pressed=true]{border-color:var(--s);background:var(--sc);color:var(--ons)}
+.lrow{display:flex;align-items:center;gap:12px;padding:10px 0;width:100%;border:0;background:none;cursor:pointer;color:var(--ink)}
+.lrow>svg{color:var(--mut);flex:none}
+.wall{border-radius:18px;padding:18px;background:linear-gradient(150deg,#5E9DBE,#8FCDB4);display:grid;place-items:center}
+.wd{background:var(--sf);border-radius:24px;padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--ink)}
+.wd.w2x2{width:156px;height:156px}
+.wd.w4x1{width:100%;flex-direction:row;height:76px;padding:8px 12px;justify-content:flex-start;gap:10px}
+.wcat{font-size:34px;line-height:1}
+.wt{font-size:13px;font-weight:700;color:var(--mut);white-space:nowrap}
+.wt b{color:var(--ink);font-size:16px}
+.wb{display:flex;gap:6px}
+.w4x1 .wb{margin-left:auto}
+.wb span{background:var(--p);color:var(--onp);border-radius:999px;padding:5px 10px;font-weight:800;font-size:13px;white-space:nowrap}
+.btn{width:100%;min-height:52px;border:0;border-radius:999px;background:var(--p);color:var(--onp);font-weight:800;font-size:16px;margin-top:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn.ton{background:var(--sf2);color:var(--ink);margin-top:10px}
+.btn.danger{background:var(--tc);color:var(--ont)}
+.tbtn{min-height:44px;border-radius:999px;border:2px solid var(--l2);background:none;font-weight:800;color:var(--p);cursor:pointer;font-size:14px;padding:0 12px}
+.tbtn.danger{border-color:var(--t);background:var(--t);color:#fff}
+.debug{border:2px dashed var(--l3);background:transparent}
+.dbg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.sum{background:var(--p);color:var(--onp);border:0}
+.sum .sh{margin-bottom:6px}
+.sum p{margin:0 0 14px;font-weight:700;font-size:16px;line-height:1.45}
+.sum .rnd{background:color-mix(in srgb,var(--onp) 20%,transparent);color:var(--onp)}
+.sum .gv span{color:inherit;opacity:.85}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.tile{border:1px solid var(--line);background:var(--sf);border-radius:20px;padding:14px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:8px;cursor:pointer;color:var(--ink);min-height:122px}
+.tile b{font-weight:800;font-size:15px;line-height:1.2}
+.tile span:last-child{font-size:13px;color:var(--mut);font-weight:700}
+.subh{display:flex;align-items:center;gap:8px;margin:4px 0 0}
+.subh .ttl{margin:0}
+/* Calques : feuille, dialogue, barre d'annulation */
+.ovl{position:absolute;inset:0;pointer-events:none;z-index:5}
+.scrim{position:absolute;inset:0;background:rgba(10,25,35,.4);pointer-events:auto;animation:fade .2s}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:84%;overflow:auto;background:var(--sf);border-radius:28px 28px 0 0;padding:8px 16px 28px;pointer-events:auto;animation:up .25s ease-out}
+.handle{width:36px;height:4px;border-radius:2px;background:var(--mut);opacity:.4;margin:4px auto 14px}
+.sth{font-size:20px;font-weight:800;margin:0 0 14px;text-align:center}
+.dlg{position:absolute;left:24px;right:24px;top:50%;transform:translateY(-50%);background:var(--sf);border-radius:28px;padding:24px;pointer-events:auto}
+.dlg h2{margin:0 0 8px;font-size:22px}
+.dlg p{margin:0;color:var(--mut);font-weight:600}
+.dlg-a{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.snack{position:absolute;left:12px;right:12px;bottom:94px;background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;min-height:52px;display:flex;align-items:center;gap:8px;font-weight:700;pointer-events:auto;animation:up .2s}
+.snack button{margin-left:auto;border:0;background:none;color:var(--l2);font-weight:800;min-height:40px;padding:0 12px;cursor:pointer}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+@keyframes fade{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.sheet,.snack,.scrim{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Potiwotah, maquettes des 3 écrans</h1>
+    <p>Prototype jetable pour choisir la structure de chaque onglet. Tout se touche dans le téléphone. Palette de la spec, police et emojis du potichat provisoires : la direction artistique viendra après.</p>
+    <p class="choice">Retenu : Accueil A, Stats B avec la fiche du jour sous le calendrier, Réglages B. Les onglets du téléphone ouvrent cette combinaison.</p>
+  </div>
+  <nav class="screens" aria-label="Écran à comparer">
+    <button data-act="nav" data-s="home">Accueil <small>2</small></button>
+    <button data-act="nav" data-s="stats">Stats <small>3</small></button>
+    <button data-act="nav" data-s="set">Réglages <small>2</small></button>
+  </nav>
+</header>
+
+<main class="stage">
+  <div class="pbox">
+    <div class="dev">
+      <div class="app" id="app">
+        <div class="sb"><span id="clock">14:32</span><span><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><path d="M1 5a12 12 0 0 1 16 0M4 8a7.5 7.5 0 0 1 10 0M7 11a3 3 0 0 1 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg width="26" height="14" viewBox="0 0 26 14" aria-hidden="true"><rect x="1" y="2" width="21" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="4" width="14" height="6" rx="1.5" fill="currentColor"/><rect x="23" y="5" width="2" height="4" rx="1" fill="currentColor"/></svg></span></div>
+        <div class="scr" id="scr"></div>
+        <nav class="nav" aria-label="Onglets de l’app">
+          <button data-act="nav" data-s="home"><span class="pill" data-i="drop"></span>Accueil</button>
+          <button data-act="nav" data-s="stats"><span class="pill" data-i="chart"></span>Stats</button>
+          <button data-act="nav" data-s="set"><span class="pill" data-i="sliders"></span>Réglages</button>
+        </nav>
+        <div class="gest"></div>
+        <div class="ovl" id="ovl"></div>
+      </div>
+    </div>
+  </div>
+
+  <aside class="notes">
+    <div id="notes"></div>
+    <div class="common">
+      <h3>Commun aux 3 écrans</h3>
+      <p>Les mêmes briques partout : cartes arrondies à 20 px sur un fond d’eau très pâle, titres de section avec leur icône dans une pastille, interrupteurs et pastilles Material 3, boutons ronds − / +. Une seule « fiche du jour » sert à l’accueil B et aux trois stats.</p>
+      <div class="sws">
+        <span><i style="background:#3A8FB7"></i>Bleu : l’eau, les actions</span>
+        <span><i style="background:#4FA88A"></i>Menthe : réussite</span>
+        <span><i style="background:#E9707C"></i>Corail : série, objectif, sirène</span>
+        <span><i style="background:#F6FBFF;border:1px solid #BCD7E6"></i>Fond #F6FBFF</span>
+      </div>
+      <p>Le thème sombre de l’app se teste dans Réglages, carte Potichat et ambiance. Historique fictif de 5 mois, généré pour la maquette ; aujourd’hui est la vraie date, figée à 14 h 32.</p>
+    </div>
+  </aside>
+</main>
+
+<div class="swbar" role="navigation" aria-label="Variantes">
+  <button id="prev" aria-label="Variante précédente"></button>
+  <div class="lab" id="swlab" aria-live="polite"></div>
+  <button id="next" aria-label="Variante suivante"></button>
+</div>
+
+<script>
+{
+/* ---------- Outils ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const fmt = n => Math.round(n).toLocaleString('fr-FR');
+const ml = n => fmt(n) + ' ml';
+const pad = n => String(n).padStart(2, '0');
+const key = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const fromKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const fmts = {};
+const fr = (d, o) => (fmts[JSON.stringify(o)] ||= new Intl.DateTimeFormat('fr-FR', o)).format(d);
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const longDate = d => cap(fr(d, {weekday: 'long', day: 'numeric', month: 'long'}));
+const mShort = d => fr(d, {month: 'short'}).replace('.', '');
+const hh = m => `${Math.floor(m / 60)} h${m % 60 ? ' ' + pad(m % 60) : ''}`;
+const hm = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+const mondayOf = d => addDays(d, -((d.getDay() + 6) % 7));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const sum = a => a.reduce((s, x) => s + x, 0);
+
+const P = d => `<path d="${d}"/>`;
+const I = {
+  drop: P('M12 3c3.5 4.2 6 7.6 6 10.5a6 6 0 0 1-12 0C6 10.6 8.5 7.2 12 3z'),
+  chart: P('M4 20h16M7 16v-5M12 16V6M17 16v-8'),
+  sliders: P('M4 7h9M17 7h3M4 17h3M11 17h9') + '<circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  bell: P('M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z') + P('M10 20.5a2 2 0 0 0 4 0'),
+  glass: P('M6 4h12l-1.6 15.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8z') + P('M6.9 10h10.2'),
+  cup: P('M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z') + P('M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16') + P('M9 3.5v2.5M12.5 3.5v2.5'),
+  flask: P('M10 2.5h4v2.5h-4z') + P('M9 5h6l1.5 3v11a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2V8z') + P('M7.5 12.5h9'),
+  plus: P('M12 5v14M5 12h14'),
+  minus: P('M5 12h14'),
+  undo: P('M9 14 4 9l5-5') + P('M4 9h10.5a5.5 5.5 0 0 1 0 11H11'),
+  chevL: P('m15 6-6 6 6 6'),
+  chevR: P('m9 6 6 6-6 6'),
+  x: P('M6 6l12 12M18 6 6 18'),
+  pencil: P('M4 20h4L19 9l-4-4L4 16z') + P('m13.5 6.5 4 4'),
+  download: P('M12 4v11m-5-5 5 5 5-5M5 20h14'),
+  upload: P('M12 16V5M7 10l5-5 5 5M5 20h14'),
+  trash: P('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'),
+  info: '<circle cx="12" cy="12" r="9"/>' + P('M12 11v6M12 7.5v.5'),
+  flame: P('M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.4 1.3-4 2.5-5 .3 2 1 3 2.2 3.4C11 9 11 6 12 3z'),
+  check: P('m5 12.5 4.5 4.5L19 7'),
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  cat: P('M4.5 20c0-4 .4-7 1.4-9L5 4l4.6 3h4.8L19 4l-.9 7c1 2 1.4 5 1.4 9z') + P('M9.5 13.5v1M14.5 13.5v1'),
+  grid: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+  db: '<ellipse cx="12" cy="6" rx="7" ry="3"/>' + P('M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3'),
+  code: P('m8 8-4 4 4 4M16 8l4 4-4 4'),
+  wrench: P('M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5L15 12l-2.5-.5L12 9z'),
+};
+const ico = (n, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+
+/* ---------- Domaine (copie de domain/ en Kotlin) ---------- */
+const STAGES = [
+  {e: '🌵', n: 'Chat-Cactus'}, {e: '🐪', n: 'Chat-Chameau'}, {e: '🏴‍☠️', n: 'Chat-Pirate'},
+  {e: '🐟', n: 'Chat-Poisson'}, {e: '🥇', n: 'Chat Champion'}, {e: '🧜‍♀️', n: 'Chat-Sirène'},
+];
+const stageOf = (t, g) => { if (g <= 0) return 0; if (t > g) return 5; const p = Math.floor(t * 100 / g); return p < 20 ? 0 : p < 50 ? 1 : p < 70 ? 2 : p < 90 ? 3 : 4; };
+const pct = (t, g) => g > 0 ? Math.floor(t * 100 / g) : 0;
+const lvl = x => { if (x.tot <= 0) return 'l0'; const s = stageOf(x.tot, x.goal); return s === 5 ? 'ls' : 'l' + (s + 1); };
+const ENC = ['Glouglou validé ! Ton rein gauche te remercie.', 'Miaou ! Une gorgée de plus pour le potichat.', 'Ton chat ronronne de bonheur.', 'Hydratation en cours… le potichat approuve.'];
+const ENC_STAGE = ['Le cactus reverdit doucement 🌱', 'Le chameau sort du désert, continue !', 'À l’abordage de la bouteille, moussaillon !', 'Le bocal se remplit, bientôt la médaille !', 'Bientôt le stade de chat-sirène !', 'Mode sirène activé, tu brilles ✨'];
+const REM = ['Miaou ! Ton chat-cactus commence à faner, bois un verre !', 'Ton chat-chameau traverse le désert… un petit verre ?', 'Moussaillon ! Le chat-pirate réclame sa bouteille d’eau 🏴‍☠️', 'Le chat-poisson veut remplir son bocal, encore un effort !', 'Presque ! Un dernier verre pour la médaille d’or ?', 'Chat-sirène au top ! Une gorgée pour garder les écailles brillantes ✨'];
+const VID = ['glass', 'cup', 'flask', 'drop'];
+const VN = ['Petit verre', 'Tasse', 'Gourde', 'Autre'];
+const VSG = ['petit verre', 'tasse', 'gourde', 'autre'];
+const VPL = ['petits verres', 'tasses', 'gourdes', 'autres'];
+const COATS = {roux: 'Roux', tux: 'Tuxedo', tabby: 'Tigré'};
+const DAYN = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+
+/* ---------- Historique fictif ---------- */
+const TODAY = new Date(); TODAY.setHours(0, 0, 0, 0);
+const TK = key(TODAY);
+const START = addDays(TODAY, -150);
+let seed = 20261207;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const hist = {};
+for (let i = 150; i >= 1; i--) {
+  const d = addDays(TODAY, -i), wd = d.getDay();
+  let f = 0.55 + rnd() * 0.75;
+  if (wd === 0 || wd === 6) f *= 0.85;
+  if (rnd() < 0.06) f = 0.12 + rnd() * 0.25;
+  if (i <= 5) f = 1 + rnd() * 0.3;
+  if (i === 6) f = 0.7;
+  const ins = []; let t = 450 + Math.floor(rnd() * 80), tot = 0;
+  while (tot < 1500 * f && t < 1350) {
+    const r = rnd(), v = r < 0.3 ? 0 : r < 0.75 ? 1 : 2, a = [100, 250, 500][v];
+    ins.push({m: t, ml: a, v}); tot += a;
+    t += 40 + Math.floor(rnd() * 120);
+  }
+  let late = 1360;
+  while (i <= 5 && tot < 1500) { ins.push({m: late, ml: 500, v: 2}); tot += 500; late += 20; }
+  while (i === 6 && tot >= 1500) tot -= ins.pop().ml;
+  hist[key(d)] = {goal: 1500, in: ins, tot};
+}
+
+/* ---------- État du prototype ---------- */
+const S = {
+  id: 'accueil-a', last: {home: 'accueil-a', stats: 'stats-b', set: 'reglages-b'},
+  goal: 1500, now: 872,
+  today: [{m: 490, ml: 250, v: 1}, {m: 605, ml: 100, v: 0}, {m: 700, ml: 500, v: 2}, {m: 800, ml: 250, v: 1}],
+  msg: ENC_STAGE[3], prevLvl: null, rise: false, snack: null, sheet: null, dialog: null,
+  selA: TK, monB: 0, selB: TK, modeC: 'week', offC: 0, selC: TK, subB: null, otherMl: 200,
+  vessels: [{id: 'glass', n: 'Petit verre', ml: 100}, {id: 'cup', n: 'Tasse', ml: 250}, {id: 'flask', n: 'Gourde', ml: 500}],
+  wv: [1, 2],
+  remOn: true, mode: 'default', times: [630, 915, 1065], every: '2', days: [1, 1, 1, 1, 1, 1, 1], quiet: true, skip: false,
+  coat: 'roux', catName: 'Potichat', enc: true, sounds: true, haptics: true, anim: true, theme: 'system', wcat: true, wsize: '2x2',
+};
+const day = k => {
+  if (k === TK) return {goal: S.goal, in: S.today, tot: sum(S.today.map(x => x.ml))};
+  return hist[k] || {goal: 1500, in: [], tot: 0, none: true};
+};
+const todayTot = () => day(TK).tot;
+const remTimes = () => {
+  if (S.mode === 'custom') return [...S.times].sort((a, b) => a - b);
+  if (S.mode === 'interval') { const st = Math.round(+S.every * 60), r = []; for (let m = 540; m <= 1140; m += st) r.push(m); return r; }
+  return [600, 720, 840, 960, 1080];
+};
+const remToday = () => {
+  const t = todayTot();
+  if (!S.remOn || !S.days[(TODAY.getDay() + 6) % 7] || (S.quiet && t >= S.goal)) return [];
+  return remTimes().filter(m => m > S.now);
+};
+function stats30() {
+  const ds = [];
+  for (let i = 30; i >= 1; i--) { const d = addDays(TODAY, -i); if (d >= START) ds.push(day(key(d))); }
+  const avg = Math.round(sum(ds.map(x => x.tot)) / Math.max(1, ds.length) / 10) * 10;
+  const rate = Math.round(ds.filter(x => x.tot >= x.goal).length * 100 / Math.max(1, ds.length));
+  let streak = 0;
+  for (let i = 1; ; i++) { const d = addDays(TODAY, -i); if (d < START) break; const x = day(key(d)); if (x.tot >= x.goal) streak++; else break; }
+  const t = day(TK); if (t.tot >= t.goal) streak++;
+  return {avg, rate, streak};
+}
+
+/* ---------- Composants partagés ---------- */
+const streakChip = () => { const s = stats30().streak; return s ? `<span class="chip">${ico('flame', 16)}Série de ${s} jours</span>` : `<span class="chip">Pas encore de série</span>`; };
+function bottle(t, g, sz) {
+  const capa = g / 0.8, to = Math.min(100, t / capa * 100).toFixed(1), step = g <= 2000 ? 500 : 1000, ticks = [];
+  for (let m = step; m < g; m += step) ticks.push(m);
+  const at = m => (m / capa * 100).toFixed(1);
+  const bubs = S.rise && S.anim ? [12, 30, 48, 64, 80, 40, 22].map((x, i) => `<span class="bub" style="left:${x}%;width:${6 + i % 3 * 3}px;height:${6 + i % 3 * 3}px;animation-delay:${i * .12}s"></span>`).join('') : '';
+  return `<div class="btl-wrap ${sz}">
+    <div class="btl-col"><div class="btl-cap"></div><div class="btl-neck"></div>
+      <div class="btl" role="img" aria-label="Bidon : ${fmt(t)} ml sur ${fmt(g)}">
+        <div class="water ${t > g ? 'over' : ''}" style="height:${S.prevLvl ?? to}%" data-to="${to}">${bubs}</div>
+        ${ticks.map(m => `<i class="tick" style="bottom:${at(m)}%"></i>`).join('')}<i class="tick goal" style="bottom:80%"></i>
+      </div></div>
+    <div class="btl-lab" aria-hidden="true">${ticks.map(m => `<span style="bottom:${at(m)}%">${fmt(m)}</span>`).join('')}<span class="g" style="bottom:80%">${fmt(g)}</span></div>
+  </div>`;
+}
+function cumChart(ins, goal, isToday) {
+  const W = 326, H = 124, L = 4, R = 6, T = 12, B = 22, x0 = 360, x1 = 1440;
+  const X = m => (L + (clamp(m, x0, x1) - x0) / (x1 - x0) * (W - L - R)).toFixed(1);
+  const srt = [...ins].sort((a, b) => a.m - b.m), tot = sum(srt.map(x => x.ml));
+  const ymax = Math.max(goal * 1.18, tot * 1.08);
+  const Y = v => (T + (1 - v / ymax) * (H - T - B)).toFixed(1);
+  let c = 0, d = `M${X(x0)} ${Y(0)}`; const dots = [];
+  for (const s of srt) { d += ` H${X(s.m)}`; c += s.ml; d += ` V${Y(c)}`; dots.push([X(s.m), Y(c)]); }
+  d += ` H${X(isToday ? S.now : x1)}`;
+  const rems = isToday ? remToday() : [];
+  return `<svg class="cum" viewBox="0 0 ${W} ${H}" role="img" aria-label="Cumul de la journée : ${fmt(tot)} ml, objectif ${fmt(goal)} ml">
+    <line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" class="ax"/>
+    <line x1="${L}" x2="${W - R}" y1="${Y(goal)}" y2="${Y(goal)}" class="goal"/>
+    <text x="${L}" y="${(+Y(goal) - 5).toFixed(1)}" class="gl">objectif ${fmt(goal)}</text>
+    <path d="${d} V${Y(0)} Z" class="area"/><path d="${d}" class="line"/>
+    ${dots.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.5" class="dot"/>`).join('')}
+    ${isToday ? `<line x1="${X(S.now)}" x2="${X(S.now)}" y1="${T}" y2="${Y(0)}" class="now"/>` : ''}
+    ${rems.map(m => `<svg x="${(+X(m) - 7).toFixed(1)}" y="${(+Y(0) - 17).toFixed(1)}" width="14" height="14" viewBox="0 0 24 24" class="rem" fill="none" stroke="currentColor" stroke-width="2.4">${I.bell}</svg>`).join('')}
+    ${[6, 12, 18, 24].map(h => `<text x="${X(h * 60)}" y="${H - 5}" text-anchor="${h === 6 ? 'start' : h === 24 ? 'end' : 'middle'}">${h} h</text>`).join('')}
+  </svg>`;
+}
+function insList(ins, del) {
+  if (!ins.length) return `<p class="empty">Aucune prise pour l’instant.</p>`;
+  const rows = ins.map((x, i) => ({...x, i})).sort((a, b) => b.m - a.m);
+  return `<ul class="ins">${rows.map(x => `<li><span class="tm">${hh(x.m)}</span><span class="ic">${ico(VID[x.v], 18)}</span>${VN[x.v]}<span class="am">+${ml(x.ml)}</span>${del ? `<button class="x" data-act="del" data-i="${x.i}" aria-label="Supprimer la prise de ${hh(x.m)}">${ico('x', 18)}</button>` : ''}</li>`).join('')}</ul>`;
+}
+function dayCard(k, bare) {
+  const d = fromKey(k), x = day(k), st = stageOf(x.tot, x.goal), isT = k === TK;
+  const wrap = h => bare ? h : `<div class="card">${h}</div>`;
+  if (x.none) return wrap(`<div class="dh"><div class="dt"><b>${longDate(d)}</b><span>${d < START ? 'Potiwotah n’était pas encore installée.' : 'Aucune prise enregistrée.'}</span></div></div>`);
+  return wrap(`<div class="dh"><div class="cat sm">${STAGES[st].e}</div>
+      <div class="dt"><b>${longDate(d)}${isT ? ', aujourd’hui' : ''}</b><span>${STAGES[st].n} · ${pct(x.tot, x.goal)} %</span></div>
+      <div class="dv"><b>${ml(x.tot)}</b><span>sur ${ml(x.goal)}</span></div></div>
+    ${cumChart(x.in, x.goal, isT)}
+    <div class="mix">${[2, 1, 0, 3].map(v => { const c = x.in.filter(i => i.v === v).length; return c ? `<span><span class="ic">${ico(VID[v], 14)}</span>${c} ${(c > 1 ? VPL : VSG)[v]}</span>` : ''; }).join('')}</div>
+    <div class="mt">${insList(x.in, false)}</div>
+    <button class="link" data-act="fix" data-k="${k}">${ico('pencil', 18)}${isT ? 'Ajouter une prise oubliée' : 'Corriger cette journée'}</button>`);
+}
+const kpis = () => { const s = stats30(); return `<div class="kpis">
+  <div class="kpi t"><span>${ico('flame', 16)}</span><b>${s.streak}<small> j</small></b><span>Série en cours</span></div>
+  <div class="kpi s"><span>${ico('check', 16)}</span><b>${s.rate}<small> %</small></b><span>Réussite, 30 j</span></div>
+  <div class="kpi"><span>${ico('drop', 16)}</span><b>${fmt(s.avg)}<small> ml</small></b><span>Moyenne, 30 j</span></div></div>`; };
+const sw = (k, label, sub) => `<div class="swr"><div class="lbl"><b>${label}</b>${sub ? `<span>${sub}</span>` : ''}</div><button class="tg" role="switch" aria-checked="${!!S[k]}" aria-label="${label}" data-act="tog" data-k="${k}"></button></div>`;
+const seg = (k, opts, label) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([v, l]) => `<button data-act="seg" data-k="${k}" data-v="${v}" aria-pressed="${S[k] === v}">${l}</button>`).join('')}</div>`;
+const lrow = (i, t, sub, act, extra = '') => `<button class="lrow" data-act="${act}" ${extra}><span class="ic">${ico(i, 18)}</span><span class="lbl"><b>${t}</b><span>${sub}</span></span>${ico('chevR', 20)}</button>`;
+const stepper = (act, b, unit, id) => `<div class="goal"><button class="rnd" data-act="${act}" data-d="-100" aria-label="Moins 100 ml">${ico('minus')}</button><div class="gv"><b ${id ? `id="${id}"` : ''}>${b}</b><span>${unit}</span></div><button class="rnd" data-act="${act}" data-d="100" aria-label="Plus 100 ml">${ico('plus')}</button></div>`;
+
+/* ---------- Accueil ---------- */
+function homeTop() {
+  return `<div class="row" style="margin-top:6px"><div class="date">${longDate(TODAY)}</div>${streakChip()}</div>`;
+}
+function homeA() {
+  const t = todayTot(), g = S.goal, st = stageOf(t, g);
+  return `<div class="pad">${homeTop()}
+    ${S.enc ? `<div class="bubble" aria-live="polite">${S.msg}</div>` : ''}
+    <div class="cat">${STAGES[st].e}</div>
+    <div class="stg">${STAGES[st].n} <span>· ${pct(t, g)} %</span></div>
+    ${bottle(t, g, 'lg')}
+    <div class="total"><b>${fmt(t)}</b> / ${ml(g)}</div>
+    <div class="left">${t >= g ? 'Objectif atteint, bravo !' : 'Encore ' + ml(g - t)}</div>
+    <div class="vessels">${S.vessels.map((v, i) => `<button class="vbtn" data-act="add" data-i="${i}">${ico(v.id, 28)}<span>${v.n}</span><b>+${fmt(v.ml)}</b></button>`).join('')}</div>
+    <button class="link" data-act="undo" ${S.today.length ? '' : 'disabled'}>${ico('undo', 18)}Annuler la dernière prise</button>
+  </div>`;
+}
+function homeB() {
+  const t = todayTot(), g = S.goal, st = stageOf(t, g);
+  return `<div class="pad" style="padding-bottom:4px">${homeTop()}
+    <div class="card hero">
+      <div>${S.enc ? `<div class="bubble" aria-live="polite">${S.msg}</div>` : ''}
+        <div class="cat">${STAGES[st].e}</div><div class="stg">${STAGES[st].n}</div><div class="pctbig">${pct(t, g)} %</div></div>
+      ${bottle(t, g, 'sm')}
+    </div>
+    <div class="card"><div class="ch"><h3>Ta journée</h3><span class="mut">${ml(t)} / ${ml(g)}</span></div>${cumChart(S.today, g, true)}</div>
+    <div class="card"><div class="ch"><h3>Prises du jour</h3><span class="mut">${S.today.length} prise${S.today.length > 1 ? 's' : ''}</span></div>${insList(S.today, true)}</div>
+  </div>
+  <div class="dock">${S.vessels.map((v, i) => `<button class="dbtn" data-act="add" data-i="${i}"><span class="o">${ico(v.id, 26)}</span>${v.n}<b>+${fmt(v.ml)}</b></button>`).join('')}
+    <button class="dbtn alt" data-act="other"><span class="o">${ico('plus', 26)}</span>Autre<b>…</b></button></div>`;
+}
+
+/* ---------- Stats ---------- */
+function statsA() {
+  const start = addDays(mondayOf(TODAY), -25 * 7);
+  let cells = '', months = '', ok = 0;
+  for (let w = 0; w < 26; w++) {
+    const wd = addDays(start, w * 7);
+    const first = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(wd, i)).find(d => d.getDate() === 1);
+    months += `<span style="grid-column:${w + 1}">${first ? cap(mShort(first)) : ''}</span>`;
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(wd, i), k = key(d), pos = `grid-column:${w + 1};grid-row:${i + 1}`;
+      if (d > TODAY) { cells += `<i class="hc fut" style="${pos}"></i>`; continue; }
+      const x = day(k), st = stageOf(x.tot, x.goal);
+      if (x.tot >= x.goal) ok++;
+      cells += `<button class="hc ${lvl(x)} ${k === S.selA ? 'sel' : ''}" style="${pos}" data-act="selA" data-k="${k}" aria-label="${longDate(d)} : ${x.none ? 'pas de donnée' : fmt(x.tot) + ' ml, ' + STAGES[st].n}"></button>`;
+    }
+  }
+  return `<div class="pad"><h2 class="ttl">Statistiques</h2>${kpis()}
+    <div class="card"><div class="ch"><h3>26 dernières semaines</h3><span class="mut">${ok} jours à l’objectif</span></div>
+      <div class="heat"><div class="hd"><span></span><span>L</span><span></span><span>M</span><span></span><span>V</span><span></span><span>D</span></div>
+        <div class="hs" id="hmscroll"><div class="hmo">${months}</div><div class="hg">${cells}</div></div></div>
+      <div class="leg">Cactus ${[1, 2, 3, 4, 5].map(i => `<i class="l${i}"></i>`).join('')} Champion<span class="sp"><i class="ls"></i>Sirène</span></div>
+    </div>
+    ${dayCard(S.selA)}</div>`;
+}
+function statsB() {
+  const m0 = new Date(TODAY.getFullYear(), TODAY.getMonth() + S.monB, 1), y = m0.getFullYear(), mo = m0.getMonth();
+  const nd = new Date(y, mo + 1, 0).getDate(), lead = (m0.getDay() + 6) % 7;
+  const canPrev = m0 > START, canNext = S.monB < 0;
+  const tracked = Array.from({length: nd}, (_, i) => new Date(y, mo, i + 1)).filter(d => d <= TODAY && d >= START).map(key);
+  if (!tracked.includes(S.selB)) S.selB = tracked[tracked.length - 1] ?? TK;
+  let cells = 'LMMJVSD'.split('').map(c => `<span class="wd">${c}</span>`).join('') + '<span></span>'.repeat(lead);
+  const past = [];
+  for (let i = 1; i <= nd; i++) {
+    const d = new Date(y, mo, i), k = key(d);
+    if (d > TODAY || d < START) { cells += `<button class="cd" disabled><span class="rg"></span><small>${i}</small></button>`; continue; }
+    const x = day(k), st = stageOf(x.tot, x.goal), f = Math.min(1, x.tot / x.goal);
+    past.push(x);
+    const col = st === 5 ? 'var(--t)' : x.tot >= x.goal ? 'var(--p)' : 'var(--l3)';
+    cells += `<button class="cd ${k === TK ? 'today' : ''} ${k === S.selB ? 'sel' : ''}" data-act="selB" data-k="${k}" aria-pressed="${k === S.selB}" aria-label="${longDate(d)} : ${fmt(x.tot)} ml, ${STAGES[st].n}"><span class="rg"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" class="rt"/><circle cx="20" cy="20" r="17" class="rv" style="stroke:${col}" stroke-dasharray="${(f * 106.8).toFixed(1)} 200" transform="rotate(-90 20 20)"/></svg><em>${x.tot ? STAGES[st].e : ''}</em></span><small>${i}</small></button>`;
+  }
+  const ok = past.filter(x => x.tot >= x.goal).length, avg = past.length ? Math.round(sum(past.map(x => x.tot)) / past.length / 10) * 10 : 0;
+  const counts = STAGES.map((_, s) => past.filter(x => x.tot > 0 && stageOf(x.tot, x.goal) === s).length), mx = Math.max(1, ...counts);
+  return `<div class="pad"><h2 class="ttl">Statistiques</h2>${kpis()}
+    <div class="card"><div class="mh"><button class="ib" data-act="monB" data-d="-1" aria-label="Mois précédent" ${canPrev ? '' : 'disabled'}>${ico('chevL')}</button><b>${cap(fr(m0, {month: 'long', year: 'numeric'}))}</b><button class="ib" data-act="monB" data-d="1" aria-label="Mois suivant" ${canNext ? '' : 'disabled'}>${ico('chevR')}</button></div>
+      <div class="cal">${cells}</div></div>
+    ${dayCard(S.selB)}
+    <div class="card"><div class="ch"><h3>Bilan du mois</h3><span class="mut">${past.length} jour${past.length > 1 ? 's' : ''} suivi${past.length > 1 ? 's' : ''}</span></div>
+      <div class="big2"><div><b>${ok} / ${past.length}</b><span>jours à l’objectif</span></div><div><b>${ml(avg)}</b><span>en moyenne par jour</span></div></div>
+      <div class="mt">${STAGES.map((s, i) => counts[i] ? `<div class="dr"><span>${s.e}</span><span>${s.n}</span><span class="bar"><i class="${i === 5 ? 'ls' : ''}" style="width:${counts[i] / mx * 100}%"></i></span><span class="n">${counts[i]} j</span></div>` : '').join('')}</div>
+    </div></div>`;
+}
+function statsC() {
+  const wk = S.modeC === 'week';
+  // Fenêtres glissantes (7 ou 30 jours jusqu'à aujourd'hui) : jamais de semaine à moitié vide un lundi.
+  const n = wk ? 7 : 30, end = addDays(TODAY, S.offC * n);
+  const days = Array.from({length: n}, (_, i) => addDays(end, i - n + 1)), a = days[0], b = days[n - 1];
+  const label = S.offC === 0 ? (wk ? '7 derniers jours' : '30 derniers jours') : `${a.getDate()}${a.getMonth() !== b.getMonth() ? ' ' + mShort(a) : ''} – ${b.getDate()} ${mShort(b)}`;
+  const canPrev = days[0] > START, canNext = S.offC < 0;
+  const vis = days.filter(d => d <= TODAY && d >= START).map(d => ({d, ...day(key(d))}));
+  const goal = vis.length ? vis[vis.length - 1].goal : S.goal;
+  if (!days.some(d => key(d) === S.selC)) S.selC = key(vis.length ? vis[vis.length - 1].d : TODAY);
+  const ymax = Math.max(goal * 1.3, ...vis.map(x => x.tot * 1.08));
+  const bars = days.map(d => {
+    const k = key(d);
+    if (d > TODAY || d < START) return `<div class="bc fut"></div>`;
+    const x = day(k), segs = [...x.in].sort((a, b) => a.m - b.m).map(i => `<i style="height:${(i.ml / ymax * 100).toFixed(2)}%"></i>`).join('');
+    return `<button class="bc ${x.tot >= x.goal ? 'ok' : ''} ${k === S.selC ? 'sel' : ''}" style="--h:${(x.tot / ymax * 100).toFixed(1)}%" data-act="selC" data-k="${k}" aria-label="${longDate(d)} : ${fmt(x.tot)} ml">${wk && x.tot ? `<span class="bv">${(x.tot / 1000).toFixed(1).replace('.', ',')} L</span>` : ''}${segs}</button>`;
+  }).join('');
+  const xl = days.map((d, i) => `<span>${wk ? 'LMMJVSD'[(d.getDay() + 6) % 7] : (n - 1 - i) % 7 === 0 ? d.getDate() : ''}</span>`).join('');
+  const ok = vis.filter(x => x.tot >= x.goal).length, avg = vis.length ? Math.round(sum(vis.map(x => x.tot)) / vis.length / 10) * 10 : 0;
+  const best = vis.reduce((a, x) => x.tot > (a?.tot ?? -1) ? x : a, null);
+  const hrs = Array(18).fill(0);
+  for (let i = 0; i < 30; i++) for (const s of day(key(addDays(TODAY, -i))).in) { const h = Math.floor(s.m / 60); if (h >= 6 && h < 24) hrs[h - 6] += s.ml; }
+  const hmax = Math.max(...hrs), peak = hrs.indexOf(hmax) + 6, after = Math.round(sum(hrs.slice(12)) * 100 / Math.max(1, sum(hrs)));
+  return `<div class="pad"><h2 class="ttl">Statistiques</h2>
+    ${seg('modeC', [['week', '7 jours'], ['month', '30 jours']], 'Période')}
+    <div class="card"><div class="mh"><button class="ib" data-act="offC" data-d="-1" aria-label="Période précédente" ${canPrev ? '' : 'disabled'}>${ico('chevL')}</button><b>${label}</b><button class="ib" data-act="offC" data-d="1" aria-label="Période suivante" ${canNext ? '' : 'disabled'}>${ico('chevR')}</button></div>
+      <div class="chart"><span class="glab">objectif ${fmt(goal)}</span><div class="gline" style="bottom:${(goal / ymax * 100).toFixed(1)}%"></div><div class="bars ${wk ? '' : 'm'}">${bars}</div></div>
+      <div class="xl ${wk ? '' : 'm'}">${xl}</div>
+      <div class="big2 mt"><div><b>${ok} / ${vis.length}</b><span>jours à l’objectif</span></div><div><b>${ml(avg)}</b><span>en moyenne${best ? `, record ${ml(best.tot)}` : ''}</span></div></div>
+    </div>
+    ${dayCard(S.selC)}
+    <div class="card"><div class="ch"><h3>Quand tu bois</h3><span class="mut">30 derniers jours</span></div>
+      <div class="hrs" role="img" aria-label="Quantité bue par heure, pic vers ${peak} h">${hrs.map((v, i) => `<i class="${i + 6 === peak ? 'pk' : ''}" style="height:${(v / hmax * 100).toFixed(1)}%"></i>`).join('')}</div>
+      <div class="hx"><span>6 h</span><span>12 h</span><span>18 h</span><span>23 h</span></div>
+      <p class="ins-note">Tu bois surtout vers ${peak} h. ${after < 20 ? `Après 18 h, seulement ${after} % de ta journée : un rappel à 19 h aiderait.` : `Après 18 h : ${after} % de ta journée.`}</p>
+    </div></div>`;
+}
+
+/* ---------- Réglages ---------- */
+function secGoal() {
+  return `${stepper('goal', fmt(S.goal), 'ml par jour', 'gv')}
+    <input class="rng" type="range" id="goal-range" min="500" max="5000" step="100" value="${S.goal}" aria-label="Objectif quotidien en ml">
+    <div class="scale"><span>500</span><span>5 000</span></div>
+    <p class="help">S’applique dès aujourd’hui ; les jours passés gardent l’objectif qu’ils avaient. Repère EFSA : 2 L d’eau par jour pour une femme adulte, dont 70 à 80 % en boissons.</p>`;
+}
+function secRem() {
+  const all = remTimes(), next = remToday()[0];
+  let h = `<div class="rows">${sw('remOn', 'Rappels « Bois de l’eau »', S.remOn ? `${all.length} par jour · ${next ? 'prochain à ' + hh(next) : 'plus rien aujourd’hui'}` : 'Désactivés')}</div>`;
+  if (!S.remOn) return h;
+  h += `<span class="sub">Quand</span>${seg('mode', [['default', 'Toutes les 2 h'], ['custom', 'Heures choisies'], ['interval', 'Intervalle']], 'Mode des rappels')}`;
+  if (S.mode === 'default') h += `<div class="chips mt">${all.map(m => `<span class="tc st">${hh(m)}</span>`).join('')}</div><p class="help">Les horaires de bureau et de pause de la spec.</p>`;
+  if (S.mode === 'custom') h += `<div class="chips mt">${all.map(m => `<span class="tc">${hh(m)}<button data-act="tdel" data-m="${m}" aria-label="Retirer ${hh(m)}">${ico('x', 16)}</button></span>`).join('')}<button class="tc add" data-act="tadd">${ico('plus', 16)}Ajouter</button></div>`;
+  if (S.mode === 'interval') h += `<div class="chips mt"><button class="tc st" data-act="toast" data-t="Sélecteur d’heure Android (prototype)">De 9 h</button><button class="tc st" data-act="toast" data-t="Sélecteur d’heure Android (prototype)">à 19 h</button></div><span class="sub">Toutes les</span>${seg('every', [['1.5', '1 h 30'], ['2', '2 h'], ['3', '3 h']], 'Intervalle')}`;
+  h += `<span class="sub">Jours</span><div class="days">${'LMMJVSD'.split('').map((c, i) => `<button data-act="day" data-i="${i}" aria-pressed="${!!S.days[i]}" aria-label="${DAYN[i]}">${c}</button>`).join('')}</div>
+    <div class="rows mt">${sw('quiet', 'Silence une fois l’objectif atteint', 'Plus de rappel quand le bidon est plein')}${sw('skip', 'Pas de rappel juste après une prise', 'Sauté si tu as bu dans les 30 dernières minutes')}${lrow('bell', 'Son et vibration', 'Réglages Android de la notification', 'toast', 'data-t="S’ouvre dans les réglages Android (prototype)"')}</div>
+    <span class="sub">Aperçu</span>
+    <div class="notif"><span class="ap">${ico('drop', 16)}</span><small>Potiwotah · ${next ? hh(next) : 'demain 10 h'}</small><b>${esc(S.catName)} a soif</b><span>${REM[stageOf(todayTot(), S.goal)]}</span></div>`;
+  return h;
+}
+function secQuick() {
+  return `<div class="rows">${S.vessels.map((v, i) => { const on = S.wv.includes(i); return `<div class="vrow"><span class="ic">${ico(v.id, 18)}</span>
+      <div class="lbl"><b>${v.n}</b><button class="wtag" data-act="vw" data-i="${i}" aria-pressed="${on}">${on ? ico('check', 14) : ''}Widget</button></div>
+      <div class="mini"><button data-act="vml" data-i="${i}" data-d="-50" aria-label="Moins 50 ml">${ico('minus', 18)}</button><b>${ml(v.ml)}</b><button data-act="vml" data-i="${i}" data-d="50" aria-label="Plus 50 ml">${ico('plus', 18)}</button></div></div>`; }).join('')}</div>
+    <p class="help">Les trois boutons de l’accueil. Les deux marqués « Widget » deviennent ceux du widget.</p>`;
+}
+function secCat() {
+  return `<span class="sub m0">Pelage</span><div class="coats">${Object.entries(COATS).map(([k, n]) => `<button class="coat" data-act="coat" data-v="${k}" aria-pressed="${S.coat === k}"><i class="c-${k}"></i>${n}</button>`).join('')}</div>
+    <label class="field"><span class="sub">Nom du potichat</span><input id="cat-name" value="${esc(S.catName)}" maxlength="20" autocomplete="off" data-in="catName"></label>
+    <div class="rows mt">${sw('enc', 'Bulles d’encouragement', 'Le potichat commente chaque prise')}${sw('sounds', 'Sons', 'Glouglou à chaque prise, miaou au stade sirène')}${sw('haptics', 'Vibration', 'Un petit retour à chaque bouton')}${sw('anim', 'Animations', 'Vague et bulles dans le bidon')}</div>
+    <span class="sub">Thème</span>${seg('theme', [['light', 'Clair'], ['dark', 'Sombre'], ['system', 'Système']], 'Thème')}`;
+}
+function secWidget() {
+  const t = todayTot(), st = stageOf(t, S.goal);
+  return `<div class="wall"><div class="wd w${S.wsize}">${S.wcat ? `<span class="wcat">${STAGES[st].e}</span>` : ''}<div class="wt"><b>${fmt(t)}</b> / ${ml(S.goal)}</div><div class="wb">${S.wv.map(i => `<span>+${fmt(S.vessels[i].ml)}</span>`).join('')}</div></div></div>
+    <span class="sub">Format</span>${seg('wsize', [['2x2', '2 × 2'], ['4x1', '4 × 1']], 'Format du widget')}
+    <div class="rows mt">${sw('wcat', 'Afficher le potichat', 'Il change de stade en direct')}</div>
+    <p class="help">Ses boutons sont les contenants marqués « Widget » dans Ajout rapide. Toucher le potichat ouvre l’app.</p>`;
+}
+function secData() {
+  return `<div class="rows">
+    ${lrow('pencil', 'Corriger une journée passée', 'Depuis la fiche d’un jour, dans Stats', 'gostats')}
+    ${lrow('download', 'Exporter l’historique', 'Fichier CSV : jour, heure, quantité', 'toast', `data-t="potiwotah-${TK}.csv prêt à partager (prototype)"`)}
+    ${lrow('upload', 'Importer une sauvegarde', 'Remplace l’historique par celui du fichier', 'toast', 'data-t="Sélecteur de fichier Android (prototype)"')}
+    <div class="swr"><span class="ic">${ico('db', 18)}</span><div class="lbl"><b>Sauvegarde Android</b><span>Activée : l’historique suit en cas de changement de téléphone</span></div></div>
+  </div><button class="btn danger" data-act="reset">${ico('trash', 18)}Tout effacer</button>`;
+}
+function secAbout() {
+  return `<div class="rows"><div class="swr"><div class="lbl"><b>Version</b><span>0.1.0 · build 42 · ${fr(TODAY, {day: 'numeric', month: 'long', year: 'numeric'})}</span></div></div>
+    ${lrow('code', 'Quoi de neuf', 'Les changements de chaque version', 'toast', 'data-t="Journal des versions (prototype)"')}
+    ${lrow('info', 'Licences', 'Bibliothèques open source utilisées', 'toast', 'data-t="Licences (prototype)"')}</div>`;
+}
+const remSentence = () => {
+  if (!S.remOn) return 'Rappels coupés';
+  const n = remTimes().length;
+  return S.mode === 'default' ? `${n} rappels, de 10 h à 18 h` : S.mode === 'custom' ? `${n} rappels à heures choisies` : `Un rappel toutes les ${S.every === '1.5' ? '1 h 30' : S.every + ' h'}, de 9 h à 19 h`;
+};
+const SEC = {
+  goal: {t: 'Objectif', i: 'target', b: secGoal},
+  rem: {t: 'Rappels', i: 'bell', b: secRem, v: () => S.remOn ? remSentence() : 'Désactivés'},
+  quick: {t: 'Ajout rapide', i: 'cup', b: secQuick, v: () => S.vessels.map(v => fmt(v.ml)).join(' · ') + ' ml'},
+  cat: {t: 'Potichat et ambiance', i: 'cat', b: secCat, v: () => `${COATS[S.coat]} · sons ${S.sounds ? 'activés' : 'coupés'}`},
+  widget: {t: 'Widget', i: 'grid', b: secWidget, v: () => S.wv.map(i => '+' + fmt(S.vessels[i].ml)).join(' · ')},
+  data: {t: 'Données', i: 'db', b: secData, v: () => 'Export, correction'},
+  about: {t: 'À propos', i: 'info', b: secAbout, v: () => 'Version 0.1.0'},
+};
+const secCard = k => `<section class="card"><h3 class="sh"><span class="si">${ico(SEC[k].i, 18)}</span>${SEC[k].t}</h3>${SEC[k].b()}</section>`;
+const debugCard = () => `<section class="card debug"><h3 class="sh"><span class="si">${ico('wrench', 18)}</span>Outils de test</h3><p class="help" style="margin:0">Version test seulement, absent de l’APK de l’utilisatrice.</p>
+  <div class="dbg">${['Remplir 14 jours', 'Vider aujourd’hui', 'Rappel maintenant', 'Rappel dans 1 min'].map(b => `<button class="tbtn" data-act="toast" data-t="${b} (prototype)">${b}</button>`).join('')}</div></section>`;
+function setA() {
+  return `<div class="pad"><h2 class="ttl">Réglages</h2>${['goal', 'rem', 'quick', 'cat', 'widget', 'data', 'about'].map(secCard).join('')}${debugCard()}</div>`;
+}
+function setB() {
+  if (S.subB) return `<div class="pad"><div class="subh"><button class="ib" data-act="back" aria-label="Retour aux réglages">${ico('chevL')}</button><h2 class="ttl">${SEC[S.subB].t}</h2></div><section class="card">${SEC[S.subB].b()}</section></div>`;
+  return `<div class="pad"><h2 class="ttl">Réglages</h2>
+    <section class="card sum"><h3 class="sh">Ton programme</h3><p>${fmt(S.goal)} ml par jour. ${remSentence()}. Potichat ${COATS[S.coat].toLowerCase()}.</p>${stepper('goal', fmt(S.goal), 'ml par jour')}</section>
+    <div class="tiles">${['rem', 'quick', 'cat', 'widget', 'data', 'about'].map(k => `<button class="tile" data-act="sub" data-s="${k}"><span class="si">${ico(SEC[k].i, 18)}</span><b>${SEC[k].t}</b><span>${SEC[k].v()}</span></button>`).join('')}</div>
+    ${debugCard()}</div>`;
+}
+
+/* ---------- Variantes et notes ---------- */
+const SCR = {home: 'Accueil', stats: 'Stats', set: 'Réglages'};
+const V = [
+  {id: 'accueil-a', scr: 'home', tag: 'A', name: 'Fidèle, en mieux', r: homeA, ok: true},
+  {id: 'accueil-b', scr: 'home', tag: 'B', name: 'Journal du jour', r: homeB},
+  {id: 'stats-a', scr: 'stats', tag: 'A', name: 'Calendrier façon GitHub', r: statsA},
+  {id: 'stats-b', scr: 'stats', tag: 'B', name: 'Mois en potichats', r: statsB, ok: true},
+  {id: 'stats-c', scr: 'stats', tag: 'C', name: 'Barres 7 / 30 jours', r: statsC},
+  {id: 'reglages-a', scr: 'set', tag: 'A', name: 'Une page, groupée', r: setA},
+  {id: 'reglages-b', scr: 'set', tag: 'B', name: 'Sommaire et sous-pages', r: setB, ok: true},
+];
+const NOTES = {
+  'accueil-a': {idea: 'L’écran actuel, dans le même ordre : bulle, potichat, bidon, trois boutons. Seulement plus fini.',
+    ch: ['Bidon gradué tous les 500 ml, ligne d’objectif à 80 % de la hauteur : la place au-dessus sert au stade sirène.', '« Encore 400 ml » sous le total, « Objectif atteint » une fois le bidon plein.', 'Après une prise, une barre « Tasse +250 ml · Annuler » pendant 4 s, en plus du lien permanent.', 'La série du moment en haut à droite, pour donner envie de ne pas la casser.'],
+    ask: ['Avec la barre d’annulation, le lien permanent sert-il encore ?', 'Le potichat reste petit au-dessus du bidon : sa taille se décidera avec ses illustrations.']},
+  'accueil-b': {idea: 'Le potichat et le bidon côte à côte, puis la courbe de la journée et la liste des prises. Les boutons restent collés en bas, à portée de pouce.',
+    ch: ['Un 4ᵉ bouton « Autre » pour une quantité libre (canette de 330 ml, grand verre…).', 'Courbe cumulée de la journée avec la ligne d’objectif, l’heure actuelle et les prochains rappels ; c’est la même que dans la fiche d’un jour des stats.', 'Chaque prise du jour se supprime d’une croix : plus besoin d’« annuler la dernière ».'],
+    ask: ['Quantité libre : utile au quotidien, ou du bruit ?', 'Supprimer n’importe quelle prise du jour change la règle actuelle (seulement la dernière). D’accord ?']},
+  'stats-a': {idea: 'Une case par jour sur 26 semaines, comme les contributions GitHub. La couleur suit le stade du potichat ; toucher une case ouvre la fiche du jour.',
+    ch: ['Les 3 indicateurs de la spec en tête : série, réussite et moyenne sur 30 jours.', 'Du plus pâle (cactus) au plus foncé (champion) ; un point corail marque les jours sirène, au-dessus de l’objectif.', 'Fiche du jour : courbe de la journée, détail des prises, objectif en vigueur ce jour-là.'],
+    ask: ['La règle de la spec rend sirène tout jour qui dépasse l’objectif, même de 50 ml. Avec des gourdes de 500 ml, presque chaque jour réussi finit sirène : les points corail le montrent. Passer le seuil à 110 % ?', 'Cases de 18 px : petites sous le doigt. Le calendrier du mois (B) les agrandit.', 'Corriger une journée passée depuis sa fiche ? C’est une question ouverte de l’architecture.']},
+  'stats-b': {idea: 'Le calendrier du mois : chaque jour montre son potichat dans un anneau de progression. Toucher un jour affiche sa fiche juste en dessous, comme dans la variante C.',
+    ch: ['C’est l’« historique avec statut chat » de la spec, en calendrier plutôt qu’en liste.', 'Fiche du jour : la courbe de la journée (son évolution heure par heure), les contenants bus, et chaque prise avec son heure.', 'Les 3 indicateurs de la spec en tête ; bilan du mois en bas : jours à l’objectif, moyenne, jours par stade.', 'Flèches pour remonter mois par mois jusqu’à l’installation.'],
+    ask: ['La spec demande aussi un graphique en barres semaine / mois : la fiche du jour le remplace-t-elle, ou faut-il le garder sous le bilan ?', 'Sirène dès qu’on dépasse l’objectif, même de 50 ml : presque chaque jour réussi finit sirène (voir les anneaux corail). Passer le seuil à 110 % ?', 'Les emojis restent lisibles à 17 px ; les vraies illustrations du potichat devront l’être aussi.']},
+  'stats-c': {idea: 'La vue de la spec : une barre par jour contre la ligne d’objectif. Chaque barre est découpée en ses prises.',
+    ch: ['Bascule 7 jours / 30 jours glissants, et flèches pour remonter le temps : jamais de semaine vide un lundi matin.', 'Une barre découpée montre d’un coup d’œil si la journée s’est faite en 2 gourdes ou en 8 petits verres.', '« Quand tu bois » sur 30 jours, avec la phrase qui en tire la leçon pour placer les rappels.'],
+    ask: ['Combiner : barres de la semaine en tête, calendrier GitHub dessous ?', '« Quand tu bois » : utile, ou trop tableau de bord pour l’app ?']},
+  'reglages-a': {idea: 'Tous les réglages sur une seule page, en 7 cartes de même style. L’objectif, le plus souvent changé, reste en haut.',
+    ch: ['Onglet renommé « Réglages » : il dépasse les « Objectifs & rappels » de la spec.', 'Rappels : 3 modes (toutes les 2 h, heures choisies, intervalle), jours actifs, silence après l’objectif, aperçu de la notification.', 'Nouveaux : contenants modifiables et ceux du widget, pelage et nom du potichat, sons, vibration, animations, thème, format du widget, export, import, effacement.', 'Le menu de test garde sa place en bas, dans la version test seulement.'],
+    ask: ['Rappels : le mode « Intervalle » vaut-il sa place ?', 'Silence une fois l’objectif atteint : activé par défaut ?', 'Le nom du potichat apparaît dans les notifications : gadget, ou vraie envie ?']},
+  'reglages-b': {idea: 'Un sommaire : le programme résumé en une phrase, l’objectif réglable sur place, puis une tuile par thème qui ouvre sa page.',
+    ch: ['Les mêmes cartes que la variante A, rangées dans des sous-pages.', 'Chaque tuile montre sa valeur actuelle : on vérifie sans ouvrir.', 'Plus court à l’ouverture ; un toucher de plus pour un réglage rare.'],
+    ask: ['Une page (A) ou un sommaire (B) ? Avec une quinzaine de réglages, A reste lisible.']},
+};
+
+/* ---------- Rendu ---------- */
+const pageDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+let lastId = null, snackT = 0;
+function render() {
+  const v = V.find(x => x.id === S.id) || V[0], scr = $('#scr'), same = lastId === v.id;
+  const top = same ? scr.scrollTop : 0, hs = $('#hmscroll'), left = same && hs ? hs.scrollLeft : null;
+  const app = $('#app');
+  app.dataset.dark = S.theme === 'dark' || (S.theme === 'system' && pageDark());
+  app.dataset.anim = S.anim;
+  $('#clock').textContent = hm(S.now);
+  scr.innerHTML = v.r();
+  scr.scrollTop = top;
+  const h2 = $('#hmscroll'); if (h2) h2.scrollLeft = left ?? h2.scrollWidth;
+  for (const el of $$('#scr [data-to]')) {
+    const to = el.dataset.to;
+    requestAnimationFrame(() => requestAnimationFrame(() => { el.style.height = to + '%'; }));
+    S.prevLvl = to;
+  }
+  S.rise = false;
+  for (const b of $$('.nav button, .screens button')) b.setAttribute('aria-current', b.dataset.s === v.scr);
+  const n = NOTES[v.id], idx = V.indexOf(v);
+  $('#notes').innerHTML = `<div class="vch">${V.filter(x => x.scr === v.scr).map(x => `<button data-act="go" data-v="${x.id}" aria-current="${x.id === v.id}">${x.tag} · ${x.name}${x.ok ? ', retenue' : ''}</button>`).join('')}</div>
+    ${v.ok ? '<p class="kept">Variante retenue</p>' : ''}<h2>${SCR[v.scr]} ${v.tag} · ${v.name}</h2><p class="idea">${n.idea}</p>
+    <h3>Ce qui change</h3><ul>${n.ch.map(c => `<li>${c}</li>`).join('')}</ul>
+    <h3>À trancher</h3><ul>${n.ask.map(c => `<li>${c}</li>`).join('')}</ul>`;
+  $('#swlab').innerHTML = `<b>${SCR[v.scr]} ${v.tag}</b> ${v.name}<small>${idx + 1}/${V.length}</small>`;
+  renderOverlay();
+  lastId = v.id;
+}
+function otherSheet() {
+  return `<h2 class="sth">Autre quantité</h2>
+    <div class="goal"><button class="rnd" data-act="otherd" data-d="-50" aria-label="Moins 50 ml">${ico('minus')}</button><div class="gv"><b>${fmt(S.otherMl)}</b><span>ml</span></div><button class="rnd" data-act="otherd" data-d="50" aria-label="Plus 50 ml">${ico('plus')}</button></div>
+    <div class="chips c">${[150, 330, 750].map(v => `<button class="tc st" data-act="otherset" data-v="${v}">${v} ml</button>`).join('')}</div>
+    <button class="btn" data-act="otheradd">Ajouter ${ml(S.otherMl)}</button>`;
+}
+function renderOverlay() {
+  let h = '';
+  if (S.sheet) h += `<div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-label="${S.sheet.k ? 'Fiche du jour' : 'Autre quantité'}"><div class="handle"></div>${S.sheet.k ? dayCard(S.sheet.k, true) : otherSheet()}<button class="btn ton" data-act="close">Fermer</button></div>`;
+  if (S.dialog) h += `<div class="scrim" data-act="close"></div><div class="dlg" role="alertdialog" aria-label="Tout effacer"><h2>Tout effacer ?</h2><p>Les ${Object.keys(hist).length + 1} jours d’historique et tous les réglages seront supprimés définitivement. Exporte d’abord si tu veux les garder.</p><div class="dlg-a"><button class="tbtn" data-act="close">Annuler</button><button class="tbtn danger" data-act="confirmReset">Effacer</button></div></div>`;
+  if (S.snack) h += `<div class="snack" role="status"><span>${S.snack.t}</span>${S.snack.undo ? '<button data-act="undo">Annuler</button>' : ''}</div>`;
+  $('#ovl').innerHTML = h;
+}
+function snack(t, undo) {
+  S.snack = {t, undo}; renderOverlay(); clearTimeout(snackT);
+  snackT = setTimeout(() => { S.snack = null; renderOverlay(); }, undo ? 4000 : 2600);
+}
+function setVar(id) {
+  const v = V.find(x => x.id === id); if (!v) return;
+  S.id = id; S.last[v.scr] = id; S.sheet = null; S.dialog = null; S.snack = null;
+  if (location.hash.slice(1) !== id) location.hash = id;
+  render();
+}
+const step = d => setVar(V[(V.findIndex(x => x.id === S.id) + d + V.length) % V.length].id);
+function addIntake(amount, v, name) {
+  const before = stageOf(todayTot(), S.goal);
+  S.now += 3; S.today.push({m: S.now, ml: amount, v});
+  const after = stageOf(todayTot(), S.goal);
+  S.msg = after !== before || Math.random() < .35 ? ENC_STAGE[after] : ENC[Math.floor(Math.random() * ENC.length)];
+  S.rise = true; S.sheet = null; render();
+  snack(`${name} +${ml(amount)}`, true);
+}
+
+/* ---------- Événements ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const d = b.dataset;
+  switch (d.act) {
+    case 'go': setVar(d.v); break;
+    case 'nav': setVar(S.last[d.s]); break;
+    case 'add': addIntake(S.vessels[+d.i].ml, +d.i, S.vessels[+d.i].n); break;
+    case 'undo': if (S.today.length) { S.today.pop(); S.msg = 'Prise annulée, pas de souci.'; S.snack = null; render(); } break;
+    case 'del': S.today.splice(+d.i, 1); S.msg = 'Prise supprimée.'; render(); break;
+    case 'other': S.sheet = {}; renderOverlay(); break;
+    case 'otherd': S.otherMl = clamp(S.otherMl + +d.d, 50, 2000); renderOverlay(); break;
+    case 'otherset': S.otherMl = +d.v; renderOverlay(); break;
+    case 'otheradd': addIntake(S.otherMl, 3, 'Autre'); break;
+    case 'close': S.sheet = null; S.dialog = null; renderOverlay(); break;
+    case 'selA': S.selA = d.k; render(); break;
+    case 'monB': S.monB += +d.d; render(); break;
+    case 'selB': S.selB = d.k; render(); break;
+    case 'offC': S.offC += +d.d; render(); break;
+    case 'selC': S.selC = d.k; render(); break;
+    case 'seg': S[d.k] = d.v; if (d.k === 'modeC') { S.offC = 0; S.selC = TK; } render(); break;
+    case 'goal': S.goal = clamp(S.goal + +d.d, 500, 5000); render(); break;
+    case 'tog': S[d.k] = !S[d.k]; render(); break;
+    case 'day': S.days[+d.i] = S.days[+d.i] ? 0 : 1; render(); break;
+    case 'tdel': S.times = S.times.filter(m => m !== +d.m); render(); break;
+    case 'tadd': { const pool = [480, 1140, 1230, 690, 780].filter(m => !S.times.includes(m)); if (pool.length) S.times.push(pool[0]); render(); break; }
+    case 'vml': { const v = S.vessels[+d.i]; v.ml = clamp(v.ml + +d.d, 50, 1500); render(); break; }
+    case 'vw': { const i = +d.i; if (S.wv.includes(i)) { if (S.wv.length > 1) S.wv = S.wv.filter(x => x !== i); } else { S.wv.push(i); if (S.wv.length > 2) S.wv.shift(); } S.wv.sort(); render(); break; }
+    case 'coat': S.coat = d.v; render(); break;
+    case 'sub': S.subB = d.s; lastId = null; render(); break;
+    case 'back': S.subB = null; lastId = null; render(); break;
+    case 'gostats': setVar(S.last.stats); break;
+    case 'reset': S.dialog = true; renderOverlay(); break;
+    case 'confirmReset': S.dialog = null; snack('Rien n’a été effacé : c’est un prototype.'); break;
+    case 'fix': snack(d.k === TK ? 'Ajout à une heure passée : à décider' : 'Correction d’une journée passée : à décider'); break;
+    case 'toast': snack(d.t); break;
+  }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'goal-range') { S.goal = +t.value; const g = $('#gv'); if (g) g.textContent = fmt(S.goal); }
+  else if (t.dataset.in) S[t.dataset.in] = t.value;
+});
+document.addEventListener('change', e => { if (e.target.id === 'goal-range' || e.target.dataset.in) render(); });
+addEventListener('keydown', e => {
+  if (e.target.matches('input, textarea')) return;
+  if (e.key === 'ArrowRight') step(1);
+  else if (e.key === 'ArrowLeft') step(-1);
+  else if (e.key === 'Escape' && (S.sheet || S.dialog)) { S.sheet = null; S.dialog = null; renderOverlay(); }
+});
+addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id !== S.id && V.some(x => x.id === id)) setVar(id); });
+function fit() {
+  const narrow = innerWidth < 760;
+  const k = narrow ? Math.min(1, (innerWidth - 32) / 414) : Math.min(1, (innerHeight - 180) / 868, (innerWidth - 520) / 414);
+  document.documentElement.style.setProperty('--k', Math.max(.5, k).toFixed(3));
+}
+addEventListener('resize', fit);
+const themeWatch = new MutationObserver(render);
+themeWatch.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
+
+/* ---------- Démarrage ---------- */
+for (const p of $$('.nav .pill')) p.innerHTML = ico(p.dataset.i, 22);
+$('#prev').innerHTML = ico('chevL'); $('#next').innerHTML = ico('chevR');
+$('#prev').addEventListener('click', () => step(-1));
+$('#next').addEventListener('click', () => step(1));
+const h0 = location.hash.slice(1);
+if (V.some(x => x.id === h0)) { S.id = h0; S.last[V.find(x => x.id === h0).scr] = h0; }
+fit(); render();
+}
+</script>
+</body>
+</html>
