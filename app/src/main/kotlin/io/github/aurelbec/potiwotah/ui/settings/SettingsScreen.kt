@@ -41,10 +41,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import io.github.aurelbec.potiwotah.data.HydrationRepository
+import io.github.aurelbec.potiwotah.debug.DebugTools
 import io.github.aurelbec.potiwotah.domain.GoalHistory
 import io.github.aurelbec.potiwotah.domain.ReminderMode
 import io.github.aurelbec.potiwotah.domain.ReminderSchedule
 import io.github.aurelbec.potiwotah.reminders.Reminders
+import io.github.aurelbec.potiwotah.ui.debug.DebugSection
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.flow.SharingStarted
@@ -83,8 +85,9 @@ class SettingsViewModel(
 
 private val HourFormat = DateTimeFormatter.ofPattern("HH'h'mm")
 
+/** [debugTools] n'est fourni que dans les builds debug. */
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel) {
+fun SettingsScreen(viewModel: SettingsViewModel, debugTools: DebugTools? = null) {
     val goal by viewModel.goalMl.collectAsStateWithLifecycle()
     val schedule by viewModel.schedule.collectAsStateWithLifecycle()
 
@@ -105,6 +108,11 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
         HorizontalDivider()
 
         schedule?.let { RemindersSection(it, viewModel) }
+
+        debugTools?.let {
+            HorizontalDivider()
+            DebugSection(it)
+        }
     }
 }
 

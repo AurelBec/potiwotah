@@ -67,6 +67,7 @@ private fun PotiwotahRoot(container: AppContainer) {
                 Tab.STATS -> StatsScreen(viewModel { StatsViewModel(container.hydrationRepository, container.clock) })
                 Tab.SETTINGS -> SettingsScreen(
                     viewModel { SettingsViewModel(container.hydrationRepository, container.reminders) },
+                    debugTools = container.debugTools.takeIf { BuildConfig.DEBUG },
                 )
             }
         }

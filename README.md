@@ -21,6 +21,21 @@ un verre en un clic, et des rappels « Bois de l'eau » sont envoyés dans la jo
 Une nouvelle version s'installe par-dessus l'ancienne en gardant l'historique, à condition d'être
 signée avec la clé de l'app (voir plus bas).
 
+## Tester
+
+L'artefact `potiwotah-debug-apk` de chaque run de CI contient la version debug. Elle s'installe à
+côté de la vraie app (nom de paquet suffixé `.debug`) et ajoute en bas de l'onglet Objectifs un menu
+**🛠 Outils de test** :
+
+- **Remplir les 14 derniers jours** : historique de démo avec tous les stades du potichat et une
+  série de 3 jours, pour vérifier les stats ;
+- **Vider la journée** : repartir de zéro ;
+- **Envoyer un rappel maintenant** : voir la notification tout de suite ;
+- **Rappel via l'alarme dans 1 min** : tester le vrai circuit (alarme → notification), téléphone verrouillé.
+
+Chaque run de CI signe l'APK debug avec une clé différente : désinstalle l'ancien avant d'installer
+le nouveau.
+
 ## Développer
 
 Prérequis : Android Studio récent (il fournit le JDK). Ouvrir le dossier du repo, tout le reste se

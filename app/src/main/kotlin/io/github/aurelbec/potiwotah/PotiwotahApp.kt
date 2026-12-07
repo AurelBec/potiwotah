@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.glance.appwidget.updateAll
 import io.github.aurelbec.potiwotah.data.HydrationDatabase
 import io.github.aurelbec.potiwotah.data.HydrationRepository
+import io.github.aurelbec.potiwotah.debug.DebugTools
 import io.github.aurelbec.potiwotah.reminders.Reminders
 import io.github.aurelbec.potiwotah.widget.HydrationWidget
 import java.time.Clock
@@ -38,6 +39,9 @@ class AppContainer(context: Context) {
     )
 
     val reminders = Reminders(appContext, hydrationRepository, clock)
+
+    /** Le menu debug ; l'interface ne l'affiche que dans les builds debug. */
+    val debugTools = DebugTools(hydrationRepository, reminders, clock)
 }
 
 fun Context.appContainer(): AppContainer = (applicationContext as PotiwotahApp).container

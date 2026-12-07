@@ -38,6 +38,12 @@ interface HydrationDao {
     @Insert
     suspend fun insertIntake(intake: IntakeEntity)
 
+    @Insert
+    suspend fun insertIntakes(intakes: List<IntakeEntity>)
+
+    @Query("DELETE FROM intake WHERE day = :day")
+    suspend fun deleteIntakesOn(day: String)
+
     @Query("SELECT * FROM intake WHERE day = :day ORDER BY timestamp DESC, id DESC LIMIT 1")
     suspend fun lastIntakeOn(day: String): IntakeEntity?
 

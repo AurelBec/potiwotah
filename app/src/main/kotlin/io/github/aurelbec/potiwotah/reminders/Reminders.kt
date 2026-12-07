@@ -28,6 +28,7 @@ import io.github.aurelbec.potiwotah.domain.ReminderMessages
 import io.github.aurelbec.potiwotah.domain.ReminderMode
 import io.github.aurelbec.potiwotah.domain.ReminderSchedule
 import java.time.Clock
+import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
 import kotlinx.coroutines.flow.Flow
@@ -76,6 +77,22 @@ class Reminders(
     suspend fun onAlarm() {
         notify(hydration.todayProgress().stage)
         reschedule()
+    }
+
+    /** Envoie tout de suite la notification de rappel, sans toucher à l'alarme. False si la permission manque. */
+    suspend fun sendNow(): Boolean {
+        if (!canPostNotifications()) return false
+        notify(hydration.todayProgress().stage)
+        return true
+    }
+
+    /**
+     * Fait sonner l'alarme des rappels dans [delay], pour tester le vrai circuit (alarme, receiver,
+     * notification). Une fois déclenchée, elle reprogramme le rappel suivant comme d'habitude.
+     */
+    fun scheduleTestAlarm(delay: Duration) {
+        val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, clock.millis() + delay.toMillis(), alarmIntent())
     }
 
     fun canPostNotifications(): Boolean =

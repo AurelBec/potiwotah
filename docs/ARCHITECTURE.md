@@ -30,7 +30,8 @@ minSdk 26 (Android 8), targetSdk 36. Dependabot propose les montées de version 
 | `data/` | Room (`HydrationDatabase`) et `HydrationRepository`, seul point d'accès aux prises et à l'objectif. |
 | `reminders/` | `Reminders` (programme persisté, alarme, notification) et ses deux receivers. |
 | `widget/` | Le widget Glance et son action « ajouter une prise ». |
-| `ui/` | Un paquet par onglet (`home`, `stats`, `settings`), chacun avec son ViewModel, plus `theme`. |
+| `ui/` | Un paquet par onglet (`home`, `stats`, `settings`), chacun avec son ViewModel, plus `theme` et `debug`. |
+| `debug/` | `DebugTools` : historique de démo, rappels de test. Affiché seulement dans les builds debug (`BuildConfig.DEBUG`). |
 | racine | `PotiwotahApp` (+ `AppContainer`) et `MainActivity` (les 3 onglets). |
 
 ## Flux

@@ -62,15 +62,27 @@ jobs:
           POTIWOTAH_KEYSTORE_PASSWORD: ${{ secrets.POTIWOTAH_KEYSTORE_PASSWORD }}
           POTIWOTAH_KEY_ALIAS: ${{ secrets.POTIWOTAH_KEY_ALIAS }}
           POTIWOTAH_KEY_PASSWORD: ${{ secrets.POTIWOTAH_KEY_PASSWORD }}
-        run: ./gradlew testDebugUnitTest lintDebug assembleRelease
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease
 
-      - name: Nommer l'APK
-        run: cp app/build/outputs/apk/release/app-release.apk "potiwotah-${VERSION_NAME}.apk"
+      - name: Nommer les APK
+        run: |
+          mkdir -p dist/release dist/debug
+          cp app/build/outputs/apk/release/app-release.apk "dist/release/potiwotah-${VERSION_NAME}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/debug/potiwotah-debug-${VERSION_NAME}.apk"
 
+      # L'APK à installer pour de vrai.
       - uses: actions/upload-artifact@v7
         with:
           name: potiwotah-apk
-          path: potiwotah-*.apk
+          path: dist/release/*.apk
+          if-no-files-found: error
+
+      # Pour tester : menu debug, s'installe à côté de la vraie app (suffixe .debug). Signé avec une
+      # clé de debug propre à chaque run : désinstaller l'ancien avant d'installer le nouveau.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: potiwotah-debug-apk
+          path: dist/debug/*.apk
           if-no-files-found: error
 
       - name: Rapports de tests et de lint

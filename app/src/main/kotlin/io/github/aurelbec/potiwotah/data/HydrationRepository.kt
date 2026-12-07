@@ -69,6 +69,26 @@ class HydrationRepository(
         return progressOn(day)
     }
 
+    /**
+     * Remplace toutes les prises de [day] par [amountsMl], espacées de 45 min à partir de 9h.
+     * Sert aux outils de test, et servira à corriger une journée passée si le besoin vient.
+     */
+    suspend fun overwriteDay(day: LocalDate, amountsMl: List<Int>) {
+        require(amountsMl.all { it > 0 }) { "amounts must be positive: $amountsMl" }
+        val firstIntake = day.atTime(9, 0).atZone(clock.zone)
+        dao.deleteIntakesOn(day.key)
+        dao.insertIntakes(
+            amountsMl.mapIndexed { index, amountMl ->
+                IntakeEntity(
+                    timestamp = firstIntake.plusMinutes(45L * index).toInstant().toEpochMilli(),
+                    day = day.key,
+                    amountMl = amountMl,
+                )
+            },
+        )
+        onChanged()
+    }
+
     /** Nouvel objectif, effectif dès aujourd'hui ; les journées passées gardent le leur. */
     suspend fun setGoal(goalMl: Int) {
         dao.upsertGoalChange(GoalChangeEntity(effectiveFrom = today().key, goalMl = GoalHistory.clamp(goalMl)))
