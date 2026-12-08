@@ -4,7 +4,7 @@ App Android (Kotlin, Compose, Glance) pour une seule utilisatrice, installée pa
 Le besoin est dans `docs/SPEC.md`. La carte du code, les modules et la suite du travail sont dans
 `docs/ARCHITECTURE.md` : lis-le avant de toucher à la structure. Avant de nommer un concept, lis
 `GLOSSARY.md` ; avant de revenir sur un choix de stack, de signature ou de modèle de données, lis
-`docs/adr/`.
+`docs/adr/`. Pour savoir où en est le travail en cours, lis `docs/PASSATION.md` et tiens-le à jour.
 
 ## Règles
 
