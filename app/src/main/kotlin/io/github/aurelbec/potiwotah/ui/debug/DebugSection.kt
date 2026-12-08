@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import io.github.aurelbec.potiwotah.debug.DebugTools
 import kotlinx.coroutines.launch
 
-/** Le menu debug, en bas de l'onglet Objectifs des builds debug. */
+/** Le menu debug, en bas des réglages des builds debug. */
 @Composable
 fun DebugSection(tools: DebugTools) {
     val scope = rememberCoroutineScope()

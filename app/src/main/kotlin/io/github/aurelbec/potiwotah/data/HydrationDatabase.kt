@@ -11,6 +11,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 /** Une prise. */
@@ -22,6 +24,8 @@ data class IntakeEntity(
     /** Journée locale de la prise (ISO yyyy-MM-dd), figée au moment de l'enregistrement. */
     val day: String,
     val amountMl: Int,
+    /** Le contenant ([io.github.aurelbec.potiwotah.domain.Vessel], par son nom), null s'il est inconnu. */
+    val vessel: String? = null,
 )
 
 /** Un changement d'objectif, effectif à partir de la journée [effectiveFrom] (ISO yyyy-MM-dd). */
@@ -46,6 +50,18 @@ interface HydrationDao {
 
     @Query("SELECT * FROM intake WHERE day = :day ORDER BY timestamp DESC, id DESC LIMIT 1")
     suspend fun lastIntakeOn(day: String): IntakeEntity?
+
+    @Query("SELECT * FROM intake ORDER BY timestamp DESC, id DESC LIMIT 1")
+    suspend fun lastIntake(): IntakeEntity?
+
+    @Query("SELECT * FROM intake WHERE day = :day ORDER BY timestamp")
+    fun observeIntakesOn(day: String): Flow<List<IntakeEntity>>
+
+    @Query("SELECT * FROM intake ORDER BY timestamp")
+    suspend fun allIntakes(): List<IntakeEntity>
+
+    @Query("SELECT MIN(day) FROM intake")
+    fun observeFirstDay(): Flow<String?>
 
     @Query("DELETE FROM intake WHERE id = :id")
     suspend fun deleteIntake(id: Long)
@@ -76,12 +92,25 @@ interface HydrationDao {
  * Toute évolution du schéma passe par une migration : une migration destructive effacerait
  * l'historique de la personne qui utilise l'app.
  */
-@Database(entities = [IntakeEntity::class, GoalChangeEntity::class], version = 1, exportSchema = true)
+@Database(entities = [IntakeEntity::class, GoalChangeEntity::class], version = 2, exportSchema = true)
 abstract class HydrationDatabase : RoomDatabase() {
     abstract fun hydrationDao(): HydrationDao
 
     companion object {
         fun build(context: Context): HydrationDatabase =
-            Room.databaseBuilder(context, HydrationDatabase::class.java, "potiwotah.db").build()
+            Room.databaseBuilder(context, HydrationDatabase::class.java, "potiwotah.db")
+                .addMigrations(MIGRATION_1_2)
+                .build()
+
+        /** v2 : chaque prise garde son contenant ; les anciennes le retrouvent d'après leur quantité. */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE intake ADD COLUMN vessel TEXT")
+                db.execSQL(
+                    "UPDATE intake SET vessel = CASE amountMl " +
+                        "WHEN 100 THEN 'SMALL_GLASS' WHEN 250 THEN 'CUP' WHEN 500 THEN 'FLASK' END",
+                )
+            }
+        }
     }
 }

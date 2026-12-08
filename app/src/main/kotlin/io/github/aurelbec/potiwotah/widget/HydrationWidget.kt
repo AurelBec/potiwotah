@@ -35,17 +35,25 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import io.github.aurelbec.potiwotah.MainActivity
 import io.github.aurelbec.potiwotah.appContainer
+import io.github.aurelbec.potiwotah.domain.Appearance
 import io.github.aurelbec.potiwotah.domain.DayProgress
+import io.github.aurelbec.potiwotah.domain.QuickAdd
 import io.github.aurelbec.potiwotah.domain.Vessel
+import kotlinx.coroutines.flow.combine
 
 /** Le widget d'écran d'accueil : le potichat, le compteur du jour et l'ajout en un clic. */
 class HydrationWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val repository = context.appContainer().hydrationRepository
+        val container = context.appContainer()
+        val content = combine(
+            container.hydrationRepository.observeToday(),
+            container.preferences.quickAdd,
+            container.preferences.appearance,
+        ) { today, quickAdd, appearance -> WidgetState(today, quickAdd, appearance) }
         provideContent {
-            val today = remember { repository.observeToday() }
-            val progress by today.collectAsState(initial = null)
-            GlanceTheme { WidgetContent(progress) }
+            val flow = remember { content }
+            val state by flow.collectAsState(initial = null)
+            GlanceTheme { WidgetContent(state) }
         }
     }
 }
@@ -59,16 +67,17 @@ class AddIntakeAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val amountMl = parameters[AmountKey] ?: return
         // Le repository rafraîchit lui-même le widget après l'écriture.
-        context.appContainer().hydrationRepository.addIntake(amountMl)
+        context.appContainer().hydrationRepository.addIntake(amountMl, Vessel.fromName(parameters[VesselKey]))
     }
 }
 
-private val AmountKey = ActionParameters.Key<Int>("amountMl")
+private data class WidgetState(val today: DayProgress, val quickAdd: QuickAdd, val appearance: Appearance)
 
-private val WidgetVessels = listOf(Vessel.CUP, Vessel.FLASK)
+private val AmountKey = ActionParameters.Key<Int>("amountMl")
+private val VesselKey = ActionParameters.Key<String>("vessel")
 
 @Composable
-private fun WidgetContent(progress: DayProgress?) {
+private fun WidgetContent(state: WidgetState?) {
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
@@ -79,18 +88,24 @@ private fun WidgetContent(progress: DayProgress?) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(text = progress?.stage?.emoji ?: "💧", style = TextStyle(fontSize = 32.sp))
+        if (state?.appearance?.widgetShowsCat != false) {
+            Text(text = state?.today?.stage?.emoji ?: "💧", style = TextStyle(fontSize = 32.sp))
+        }
         Text(
-            text = progress?.let { "${it.totalMl} / ${it.goalMl} ml" } ?: "…",
+            text = state?.today?.let { "${it.totalMl} / ${it.goalMl} ml" } ?: "…",
             style = TextStyle(color = GlanceTheme.colors.onSurface, fontWeight = FontWeight.Bold),
         )
         Spacer(GlanceModifier.height(6.dp))
+        val quickAdd = state?.quickAdd ?: QuickAdd()
         Row(verticalAlignment = Alignment.CenterVertically) {
-            WidgetVessels.forEachIndexed { index, vessel ->
+            quickAdd.widgetVessels.forEachIndexed { index, vessel ->
+                val amountMl = quickAdd.amountOf(vessel)
                 if (index > 0) Spacer(GlanceModifier.width(6.dp))
                 Button(
-                    text = "+${vessel.amountMl}",
-                    onClick = actionRunCallback<AddIntakeAction>(actionParametersOf(AmountKey to vessel.amountMl)),
+                    text = "+$amountMl",
+                    onClick = actionRunCallback<AddIntakeAction>(
+                        actionParametersOf(AmountKey to amountMl, VesselKey to vessel.name),
+                    ),
                 )
             }
         }

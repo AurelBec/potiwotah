@@ -36,7 +36,7 @@ Sur le téléphone, deux façons de récupérer un nouveau build :
   token GitHub en lecture seule : un *fine-grained token* limité à ce repo, permission *Contents: Read*.
   Ajouter l'app avec l'URL du repo, en activant l'option qui inclut les pré-releases.
 
-La version debug ajoute en bas de l'onglet Objectifs un menu **🛠 Outils de test** :
+La version debug ajoute en bas de l'onglet Réglages un menu **🛠 Outils de test** :
 
 - **Remplir les 14 derniers jours** : historique de démo avec tous les stades du potichat et une
   série de 3 jours, pour vérifier les stats ;

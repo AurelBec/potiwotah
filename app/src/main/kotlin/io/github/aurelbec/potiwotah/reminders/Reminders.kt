@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -17,6 +18,7 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -27,7 +29,9 @@ import io.github.aurelbec.potiwotah.domain.MascotStage
 import io.github.aurelbec.potiwotah.domain.ReminderMessages
 import io.github.aurelbec.potiwotah.domain.ReminderMode
 import io.github.aurelbec.potiwotah.domain.ReminderSchedule
+import io.github.aurelbec.potiwotah.preferences.UserPreferences
 import java.time.Clock
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -46,6 +50,7 @@ private val Context.reminderDataStore: DataStore<Preferences> by preferencesData
 class Reminders(
     private val context: Context,
     private val hydration: HydrationRepository,
+    private val preferences: UserPreferences,
     private val clock: Clock,
 ) {
     private val dataStore = context.reminderDataStore
@@ -73,9 +78,14 @@ class Reminders(
         }
     }
 
-    /** Appelé quand l'alarme sonne : notifie, puis programme le rappel suivant. */
+    /**
+     * Appelé quand l'alarme sonne : notifie si le programme le veut (objectif atteint, prise récente),
+     * puis programme le rappel suivant.
+     */
     suspend fun onAlarm() {
-        notify(hydration.todayProgress().stage)
+        val today = hydration.todayProgress()
+        val now = LocalDateTime.now(clock)
+        if (schedule.first().shouldNotify(today, hydration.lastIntakeTime(), now)) notify(today.stage)
         reschedule()
     }
 
@@ -95,20 +105,32 @@ class Reminders(
         alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, clock.millis() + delay.toMillis(), alarmIntent())
     }
 
+    /** L'écran Android du canal des rappels (son, vibration, importance). */
+    fun channelSettingsIntent(): Intent {
+        createChannel()
+        return Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            .putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL_ID)
+    }
+
     fun canPostNotifications(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
 
-    @SuppressLint("MissingPermission") // vérifiée par canPostNotifications()
-    private fun notify(stage: MascotStage) {
-        if (!canPostNotifications()) return
-        val manager = NotificationManagerCompat.from(context)
-        manager.createNotificationChannel(
+    private fun createChannel() {
+        NotificationManagerCompat.from(context).createNotificationChannel(
             NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
                 .setName("Rappels « Bois de l'eau »")
                 .build(),
         )
+    }
+
+    @SuppressLint("MissingPermission") // vérifiée par canPostNotifications()
+    private suspend fun notify(stage: MascotStage) {
+        if (!canPostNotifications()) return
+        val manager = NotificationManagerCompat.from(context)
+        createChannel()
         val openApp = PendingIntent.getActivity(
             context,
             0,
@@ -118,7 +140,7 @@ class Reminders(
         val message = ReminderMessages.forStage(stage)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Bois de l'eau ${stage.emoji}")
+            .setContentTitle("${ReminderMessages.title(preferences.currentAppearance().catName)} ${stage.emoji}")
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setContentIntent(openApp)
@@ -141,20 +163,42 @@ class Reminders(
         val ENABLED = booleanPreferencesKey("enabled")
         val MODE = stringPreferencesKey("mode")
         val CUSTOM_TIMES = stringSetPreferencesKey("custom_times")
+        val INTERVAL_START = stringPreferencesKey("interval_start")
+        val INTERVAL_END = stringPreferencesKey("interval_end")
+        val INTERVAL_MINUTES = intPreferencesKey("interval_minutes")
+        val DAYS = stringSetPreferencesKey("days")
+        val QUIET_ONCE_GOAL_REACHED = booleanPreferencesKey("quiet_once_goal_reached")
+        val SKIP_AFTER_RECENT_INTAKE = booleanPreferencesKey("skip_after_recent_intake")
 
-        fun Preferences.toSchedule() = ReminderSchedule(
-            enabled = this[ENABLED] ?: false,
-            mode = this[MODE]?.let { name -> ReminderMode.entries.firstOrNull { it.name == name } }
-                ?: ReminderMode.DEFAULT,
-            customTimes = this[CUSTOM_TIMES].orEmpty()
-                .mapNotNull { runCatching { LocalTime.parse(it) }.getOrNull() }
-                .sorted(),
-        )
+        fun String.toTimeOrNull(): LocalTime? = runCatching { LocalTime.parse(this) }.getOrNull()
+
+        fun Preferences.toSchedule(): ReminderSchedule {
+            val defaults = ReminderSchedule()
+            return ReminderSchedule(
+                enabled = this[ENABLED] ?: defaults.enabled,
+                mode = this[MODE]?.let { name -> ReminderMode.entries.firstOrNull { it.name == name } }
+                    ?: defaults.mode,
+                customTimes = this[CUSTOM_TIMES].orEmpty().mapNotNull { it.toTimeOrNull() }.sorted(),
+                intervalStart = this[INTERVAL_START]?.toTimeOrNull() ?: defaults.intervalStart,
+                intervalEnd = this[INTERVAL_END]?.toTimeOrNull() ?: defaults.intervalEnd,
+                intervalMinutes = this[INTERVAL_MINUTES] ?: defaults.intervalMinutes,
+                days = this[DAYS]?.mapNotNull { name -> DayOfWeek.entries.firstOrNull { it.name == name } }?.toSet()
+                    ?: defaults.days,
+                quietOnceGoalReached = this[QUIET_ONCE_GOAL_REACHED] ?: defaults.quietOnceGoalReached,
+                skipAfterRecentIntake = this[SKIP_AFTER_RECENT_INTAKE] ?: defaults.skipAfterRecentIntake,
+            )
+        }
 
         fun MutablePreferences.write(schedule: ReminderSchedule) {
             this[ENABLED] = schedule.enabled
             this[MODE] = schedule.mode.name
             this[CUSTOM_TIMES] = schedule.customTimes.map { it.toString() }.toSet()
+            this[INTERVAL_START] = schedule.intervalStart.toString()
+            this[INTERVAL_END] = schedule.intervalEnd.toString()
+            this[INTERVAL_MINUTES] = schedule.intervalMinutes
+            this[DAYS] = schedule.days.map { it.name }.toSet()
+            this[QUIET_ONCE_GOAL_REACHED] = schedule.quietOnceGoalReached
+            this[SKIP_AFTER_RECENT_INTAKE] = schedule.skipAfterRecentIntake
         }
     }
 }

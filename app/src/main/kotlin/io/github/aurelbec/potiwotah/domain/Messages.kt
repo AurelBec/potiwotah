@@ -26,6 +26,9 @@ object Encouragements {
 
 /** Le texte des notifications, incarné par le potichat. */
 object ReminderMessages {
+    /** Le titre de la notification, au nom du potichat choisi dans les réglages. */
+    fun title(catName: String): String = "${Appearance.displayName(catName)} a soif"
+
     fun forStage(stage: MascotStage): String = when (stage) {
         MascotStage.CACTUS -> "Miaou ! Ton chat-cactus commence à faner, bois un verre !"
         MascotStage.CAMEL -> "Ton chat-chameau traverse le désert… un petit verre ?"

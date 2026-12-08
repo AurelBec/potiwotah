@@ -1,109 +1,550 @@
+@file:OptIn(ExperimentalCoroutinesApi::class, ExperimentalLayoutApi::class)
+
 package io.github.aurelbec.potiwotah.ui.stats
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import io.github.aurelbec.potiwotah.data.HydrationRepository
+import io.github.aurelbec.potiwotah.domain.DayDetail
 import io.github.aurelbec.potiwotah.domain.DayProgress
 import io.github.aurelbec.potiwotah.domain.HydrationStats
+import io.github.aurelbec.potiwotah.domain.MascotStage
+import io.github.aurelbec.potiwotah.domain.MonthSummary
+import io.github.aurelbec.potiwotah.ui.EmojiBadge
+import io.github.aurelbec.potiwotah.ui.PotiCard
+import io.github.aurelbec.potiwotah.ui.SectionTitle
+import io.github.aurelbec.potiwotah.ui.formatHour
+import io.github.aurelbec.potiwotah.ui.formatLongDate
+import io.github.aurelbec.potiwotah.ui.formatMl
+import io.github.aurelbec.potiwotah.ui.formatNumber
 import java.time.Clock
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-data class StatsUiState(val stats: HydrationStats, val recentDays: List<DayProgress>)
+data class StatsUiState(
+    val today: LocalDate,
+    val firstDay: LocalDate?,
+    val stats: HydrationStats,
+    /** Les journées du mois affiché, du 1er à aujourd'hui au plus tard. */
+    val monthDays: List<DayProgress>,
+    val summary: MonthSummary,
+    val detail: DayDetail,
+) {
+    val month: YearMonth get() = YearMonth.from(monthDays.first().day)
+    val canGoBack: Boolean get() = firstDay != null && month > YearMonth.from(firstDay)
+    val canGoForward: Boolean get() = month < YearMonth.from(today)
+}
 
-class StatsViewModel(repository: HydrationRepository, clock: Clock) : ViewModel() {
+class StatsViewModel(private val repository: HydrationRepository, private val clock: Clock) : ViewModel() {
     private val today = LocalDate.now(clock)
+    private val month = MutableStateFlow(YearMonth.from(today))
+    private val selected = MutableStateFlow(today)
 
-    // Une année entière pour que la série ne soit pas tronquée ; l'historique affiché se limite au mois.
-    val state: StateFlow<StatsUiState?> = repository
-        .observeDays(from = today.minusDays(HISTORY_DAYS - 1), to = today)
-        .map { days ->
-            StatsUiState(
-                stats = HydrationStats.of(days, today),
-                recentDays = days.dropWhile { it.totalMl == 0 }.takeLast(RECENT_DAYS).reversed(),
-            )
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val state: StateFlow<StatsUiState?> = combine(
+        month.flatMapLatest { repository.observeDays(it.atDay(1), minOf(it.atEndOfMonth(), today)) },
+        selected.flatMapLatest { repository.observeDay(it) },
+        // Une année entière pour que la série ne soit pas tronquée.
+        repository.observeDays(today.minusDays(HISTORY_DAYS - 1), today).map { HydrationStats.of(it, today) },
+        repository.observeFirstDay(),
+    ) { monthDays, detail, stats, firstDay ->
+        StatsUiState(today, firstDay, stats, monthDays, MonthSummary.of(monthDays, today, firstDay), detail)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun select(day: LocalDate) {
+        if (!day.isAfter(today)) selected.value = day
+    }
+
+    fun previousMonth() = show(month.value.minusMonths(1))
+
+    fun nextMonth() = show(month.value.plusMonths(1))
+
+    /** L'heure actuelle, pour situer « maintenant » sur la courbe d'aujourd'hui. */
+    fun now(): LocalTime = LocalTime.now(clock)
+
+    private fun show(target: YearMonth) {
+        if (target > YearMonth.from(today)) return
+        month.value = target
+        selected.value = if (target == YearMonth.from(today)) today else target.atEndOfMonth()
+    }
 
     private companion object {
         const val HISTORY_DAYS = 365L
-        const val RECENT_DAYS = 30
     }
 }
 
 @Composable
 fun StatsScreen(viewModel: StatsViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    state?.let { StatsContent(it) }
+    state?.let { current ->
+        StatsContent(
+            state = current,
+            now = viewModel.now(),
+            onSelect = viewModel::select,
+            onPrevious = viewModel::previousMonth,
+            onNext = viewModel::nextMonth,
+        )
+    }
 }
 
-private val DayFormat = DateTimeFormatter.ofPattern("EEE d MMM", Locale.FRENCH)
+private val MonthFormat = DateTimeFormatter.ofPattern("LLLL yyyy", Locale.FRENCH)
 
 @Composable
-private fun StatsContent(state: StatsUiState) {
-    LazyColumn(
-        contentPadding = PaddingValues(24.dp),
+private fun StatsContent(
+    state: StatsUiState,
+    now: LocalTime,
+    onSelect: (LocalDate) -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Kpi("Moyenne", "${state.stats.averageMl} ml", Modifier.weight(1f))
-                Kpi("Réussite", "${state.stats.successRatePercent} %", Modifier.weight(1f))
-                Kpi("Série", "${state.stats.streakDays} j", Modifier.weight(1f))
+        Text("Statistiques", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+        KpiRow(state.stats)
+        PotiCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MonthArrow("‹", "Mois précédent", enabled = state.canGoBack, onClick = onPrevious)
+                Text(
+                    state.month.format(MonthFormat).replaceFirstChar { it.titlecase(Locale.FRENCH) },
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+                MonthArrow("›", "Mois suivant", enabled = state.canGoForward, onClick = onNext)
             }
+            Spacer(Modifier.height(8.dp))
+            Calendar(state, onSelect)
         }
-        item { Text("Historique", style = MaterialTheme.typography.titleMedium) }
-        if (state.recentDays.isEmpty()) {
-            item { Text("Pas encore de prise : le potichat attend son premier verre !") }
-        }
-        items(state.recentDays, key = { it.day.toString() }) { day -> DayRow(day) }
+        DayCard(state.detail, isToday = state.detail.progress.day == state.today, now = now)
+        MonthSummaryCard(state.summary)
     }
 }
 
 @Composable
-private fun Kpi(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier) {
-        Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value, style = MaterialTheme.typography.titleMedium)
+private fun KpiRow(stats: HydrationStats) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Kpi("${stats.streakDays} j", "Série en cours", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer, Modifier.weight(1f))
+        Kpi("${stats.successRatePercent} %", "Réussite, 30 j", MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer, Modifier.weight(1f))
+        Kpi(formatMl(stats.averageMl), "Moyenne, 30 j", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun Kpi(value: String, label: String, color: Color, onColor: Color, modifier: Modifier = Modifier) {
+    Surface(modifier, shape = RoundedCornerShape(18.dp), color = color, contentColor = onColor) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 12.dp)) {
+            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
             Text(label, style = MaterialTheme.typography.labelMedium)
         }
     }
 }
 
 @Composable
-private fun DayRow(day: DayProgress) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+private fun MonthArrow(symbol: String, description: String, enabled: Boolean, onClick: () -> Unit) {
+    FilledTonalIconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.semantics { contentDescription = description },
     ) {
-        Text(day.stage.emoji, style = MaterialTheme.typography.titleLarge)
-        Column(Modifier.weight(1f)) {
-            Text(day.day.format(DayFormat), style = MaterialTheme.typography.bodyLarge)
-            Text(day.stage.label, style = MaterialTheme.typography.bodySmall)
+        Text(symbol, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** Le calendrier du mois : chaque jour suivi montre son potichat dans un anneau de progression. */
+@Composable
+private fun Calendar(state: StatsUiState, onSelect: (LocalDate) -> Unit) {
+    val month = state.month
+    val byDay = state.monthDays.associateBy { it.day }
+    val lead = month.atDay(1).dayOfWeek.value - 1
+    val cells: List<LocalDate?> = List(lead) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) }
+    Row {
+        listOf("L", "M", "M", "J", "V", "S", "D").forEach {
+            Text(
+                it,
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        Text("${day.totalMl} / ${day.goalMl} ml", style = MaterialTheme.typography.bodyMedium)
+    }
+    cells.chunked(7).forEach { week ->
+        Row(Modifier.padding(top = 2.dp)) {
+            week.forEach { day ->
+                val tracked = day != null && !day.isAfter(state.today) &&
+                    state.firstDay != null && !day.isBefore(state.firstDay)
+                DayCell(
+                    day = day,
+                    progress = day?.let(byDay::get)?.takeIf { tracked },
+                    isToday = day == state.today,
+                    isSelected = day == state.detail.progress.day,
+                    onClick = { day?.let(onSelect) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            repeat(7 - week.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+@Composable
+private fun DayCell(
+    day: LocalDate?,
+    progress: DayProgress?,
+    isToday: Boolean,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (day == null) {
+        Spacer(modifier)
+        return
+    }
+    val shape = RoundedCornerShape(12.dp)
+    val track = MaterialTheme.colorScheme.outlineVariant
+    val ring = when {
+        progress == null -> Color.Transparent
+        progress.stage == MascotStage.MERMAID -> MaterialTheme.colorScheme.tertiary
+        progress.goalReached -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+    }
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(if (isToday) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
+            .border(2.dp, if (isSelected) MaterialTheme.colorScheme.onSurface else Color.Transparent, shape)
+            .clickable(enabled = progress != null, onClick = onClick)
+            .semantics {
+                contentDescription = formatLongDate(day) +
+                    (progress?.let { " : ${formatNumber(it.totalMl)} ml, ${it.stage.label}" } ?: "")
+                selected = isSelected
+            }
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(40.dp)) {
+                val width = 4.dp.toPx()
+                val inset = Offset(width / 2, width / 2)
+                val arcSize = Size(size.width - width, size.height - width)
+                drawArc(track, 0f, 360f, useCenter = false, topLeft = inset, size = arcSize, style = Stroke(width))
+                if (progress != null) {
+                    drawArc(
+                        color = ring,
+                        startAngle = -90f,
+                        sweepAngle = 360f * progress.fraction.coerceIn(0f, 1f),
+                        useCenter = false,
+                        topLeft = inset,
+                        size = arcSize,
+                        style = Stroke(width, cap = StrokeCap.Round),
+                    )
+                }
+            }
+            if (progress != null && progress.totalMl > 0) Text(progress.stage.emoji, fontSize = 16.sp)
+        }
+        Text(
+            "${day.dayOfMonth}",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.ExtraBold,
+            color = if (progress != null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.outline,
+        )
+    }
+}
+
+/** La fiche du jour : son évolution, ses contenants, et chaque prise avec son heure. */
+@Composable
+private fun DayCard(detail: DayDetail, isToday: Boolean, now: LocalTime) {
+    val progress = detail.progress
+    PotiCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            EmojiBadge(progress.stage.emoji, 48.dp)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    formatLongDate(progress.day) + if (isToday) ", aujourd'hui" else "",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+                Text(
+                    "${progress.stage.label} · ${progress.percent} %",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(formatMl(progress.totalMl), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                Text(
+                    "sur ${formatMl(progress.goalMl)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (detail.intakes.isEmpty()) {
+            Text(
+                if (isToday) "Aucune prise pour l'instant." else "Aucune prise ce jour-là.",
+                modifier = Modifier.padding(top = 12.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            return@PotiCard
+        }
+        DayChart(detail, now = now.takeIf { isToday }, modifier = Modifier.padding(top = 12.dp))
+        FlowRow(
+            modifier = Modifier.padding(top = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            detail.countByVessel.forEach { (vessel, count) ->
+                val name = when {
+                    vessel == null -> if (count > 1) "autres quantités" else "autre quantité"
+                    count > 1 -> vessel.plural
+                    else -> vessel.label.lowercase(Locale.FRENCH)
+                }
+                Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceVariant) {
+                    Text(
+                        "${vessel?.emoji ?: "💧"} $count $name",
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
+        }
+        Column(Modifier.padding(top = 6.dp)) {
+            detail.chronological.asReversed().forEachIndexed { index, intake ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        formatHour(intake.time),
+                        modifier = Modifier.width(56.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(intake.vessel?.emoji ?: "💧")
+                    Text(intake.vessel?.label ?: "Autre quantité", Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                    Text("+${formatMl(intake.amountMl)}", fontWeight = FontWeight.ExtraBold)
+                }
+            }
+        }
+    }
+}
+
+/** L'évolution de la journée : le total cumulé de 6 h à minuit, contre la ligne d'objectif. */
+@Composable
+private fun DayChart(detail: DayDetail, now: LocalTime?, modifier: Modifier = Modifier) {
+    val line = MaterialTheme.colorScheme.primary
+    val area = MaterialTheme.colorScheme.primaryContainer
+    val dot = MaterialTheme.colorScheme.surface
+    val axis = MaterialTheme.colorScheme.outlineVariant
+    val goalColor = MaterialTheme.colorScheme.tertiary
+    val nowColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontWeight = FontWeight.Bold,
+    )
+    val goalStyle = labelStyle.copy(color = goalColor, fontWeight = FontWeight.ExtraBold)
+    val measurer = rememberTextMeasurer()
+    val goalMl = detail.progress.goalMl
+    val points = detail.cumulative
+    val totalMl = detail.progress.totalMl
+
+    Canvas(
+        modifier
+            .fillMaxWidth()
+            .height(124.dp)
+            .semantics { contentDescription = "Évolution de la journée : ${formatNumber(totalMl)} ml sur ${formatNumber(goalMl)}" },
+    ) {
+        val start = 6 * 60f
+        val end = 24 * 60f
+        val top = 14.dp.toPx()
+        val bottom = size.height - 20.dp.toPx()
+        val yMax = maxOf(goalMl * 1.18f, totalMl * 1.08f, 1f)
+        fun x(minutes: Float) = (minutes.coerceIn(start, end) - start) / (end - start) * size.width
+        fun y(ml: Int) = bottom - ml / yMax * (bottom - top)
+        fun minutes(time: LocalTime) = time.hour * 60f + time.minute
+
+        drawLine(axis, Offset(0f, bottom), Offset(size.width, bottom), strokeWidth = 1.5.dp.toPx())
+        val goalY = y(goalMl)
+        drawLine(
+            goalColor,
+            Offset(0f, goalY),
+            Offset(size.width, goalY),
+            strokeWidth = 1.5.dp.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())),
+        )
+        val goalLabel = measurer.measure("objectif ${formatNumber(goalMl)}", goalStyle)
+        drawText(goalLabel, topLeft = Offset(0f, goalY - goalLabel.size.height - 2.dp.toPx()))
+
+        val endX = x(now?.let(::minutes) ?: end)
+        val step = Path().apply {
+            moveTo(x(start), bottom)
+            var previousY = bottom
+            points.forEach { (time, cumulated) ->
+                lineTo(x(minutes(time)), previousY)
+                previousY = y(cumulated)
+                lineTo(x(minutes(time)), previousY)
+            }
+            lineTo(endX, previousY)
+        }
+        val fill = Path().apply {
+            addPath(step)
+            lineTo(endX, bottom)
+            close()
+        }
+        drawPath(fill, area)
+        drawPath(step, line, style = Stroke(width = 2.5.dp.toPx()))
+        points.forEach { (time, cumulated) ->
+            val center = Offset(x(minutes(time)), y(cumulated))
+            drawCircle(dot, radius = 4.dp.toPx(), center = center)
+            drawCircle(line, radius = 4.dp.toPx(), center = center, style = Stroke(width = 2.dp.toPx()))
+        }
+        if (now != null) {
+            drawLine(
+                nowColor,
+                Offset(endX, top),
+                Offset(endX, bottom),
+                strokeWidth = 1.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx())),
+            )
+        }
+        listOf(6, 12, 18, 24).forEach { hour ->
+            val label = measurer.measure("$hour h", labelStyle)
+            val left = when (hour) {
+                6 -> 0f
+                24 -> size.width - label.size.width
+                else -> x(hour * 60f) - label.size.width / 2f
+            }
+            drawText(label, topLeft = Offset(left, size.height - label.size.height))
+        }
+    }
+}
+
+@Composable
+private fun MonthSummaryCard(summary: MonthSummary) {
+    PotiCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionTitle("Bilan du mois", Modifier.weight(1f))
+            Text(
+                "${summary.trackedDays} jour${if (summary.trackedDays > 1) "s" else ""} terminé${if (summary.trackedDays > 1) "s" else ""}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (summary.trackedDays == 0) {
+            Text(
+                "Le bilan se remplit à la fin de chaque journée.",
+                modifier = Modifier.padding(top = 8.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            return@PotiCard
+        }
+        Row(Modifier.padding(top = 8.dp)) {
+            BigFigure("${summary.reachedDays} / ${summary.trackedDays}", "jours à l'objectif", Modifier.weight(1f))
+            BigFigure(formatMl(summary.averageMl), "en moyenne par jour", Modifier.weight(1f))
+        }
+        val most = summary.daysByStage.values.maxOrNull() ?: 1
+        Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            MascotStage.entries.forEach { stage ->
+                val count = summary.daysByStage[stage] ?: return@forEach
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stage.emoji, Modifier.width(24.dp))
+                    Text(stage.label, Modifier.width(112.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(12.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxHeight()
+                                .fillMaxWidth(count / most.toFloat())
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(
+                                    if (stage == MascotStage.MERMAID) MaterialTheme.colorScheme.tertiary
+                                    else MaterialTheme.colorScheme.primary,
+                                ),
+                        )
+                    }
+                    Text("$count j", Modifier.width(36.dp), textAlign = TextAlign.End, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BigFigure(value: String, label: String, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

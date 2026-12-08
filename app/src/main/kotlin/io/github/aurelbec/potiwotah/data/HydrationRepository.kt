@@ -2,12 +2,17 @@
 
 package io.github.aurelbec.potiwotah.data
 
+import io.github.aurelbec.potiwotah.domain.DayDetail
 import io.github.aurelbec.potiwotah.domain.DayProgress
 import io.github.aurelbec.potiwotah.domain.GoalChange
 import io.github.aurelbec.potiwotah.domain.GoalHistory
+import io.github.aurelbec.potiwotah.domain.Intake
+import io.github.aurelbec.potiwotah.domain.Vessel
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZonedDateTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -47,14 +52,34 @@ class HydrationRepository(
                 .toList()
         }
 
+    /** La fiche de [day] : sa progression et chacune de ses prises. */
+    fun observeDay(day: LocalDate): Flow<DayDetail> =
+        combine(dao.observeIntakesOn(day.key), goalHistory()) { rows, goals ->
+            val intakes = rows.map { it.toDomain() }
+            DayDetail(DayProgress(day, intakes.sumOf { it.amountMl }, goals.goalOn(day)), intakes)
+        }
+
+    /** La journée de la toute première prise, null tant qu'il n'y en a aucune. */
+    fun observeFirstDay(): Flow<LocalDate?> = dao.observeFirstDay().map { it?.let(LocalDate::parse) }
+
     fun observeGoal(): Flow<Int> = observeToday().map { it.goalMl }.distinctUntilChanged()
 
     suspend fun todayProgress(): DayProgress = progressOn(today())
 
-    suspend fun addIntake(amountMl: Int): DayProgress {
+    /** L'heure de la dernière prise, toutes journées confondues, ou null. */
+    suspend fun lastIntakeTime(): LocalDateTime? =
+        dao.lastIntake()?.let { LocalDateTime.ofInstant(Instant.ofEpochMilli(it.timestamp), clock.zone) }
+
+    /** Toutes les prises, de la plus ancienne à la plus récente : pour l'export. */
+    suspend fun allIntakes(): List<Intake> = dao.allIntakes().map { it.toDomain() }
+
+    /** [vessel] : le contenant du bouton touché, null pour une quantité sans contenant. */
+    suspend fun addIntake(amountMl: Int, vessel: Vessel?): DayProgress {
         require(amountMl > 0) { "amountMl must be positive, was $amountMl" }
         val day = today()
-        dao.insertIntake(IntakeEntity(timestamp = clock.millis(), day = day.key, amountMl = amountMl))
+        dao.insertIntake(
+            IntakeEntity(timestamp = clock.millis(), day = day.key, amountMl = amountMl, vessel = vessel?.name),
+        )
         onChanged()
         return progressOn(day)
     }
@@ -70,8 +95,9 @@ class HydrationRepository(
     }
 
     /**
-     * Remplace toutes les prises de [day] par [amountsMl], espacées de 45 min à partir de 9h.
-     * Sert aux outils de test, et servira à corriger une journée passée si le besoin vient.
+     * Remplace toutes les prises de [day] par [amountsMl], espacées de 45 min à partir de 9h, avec le
+     * contenant de la quantité par défaut correspondante. Sert aux outils de test, et servira à corriger
+     * une journée passée si le besoin vient.
      */
     suspend fun overwriteDay(day: LocalDate, amountsMl: List<Int>) {
         require(amountsMl.all { it > 0 }) { "amounts must be positive: $amountsMl" }
@@ -83,6 +109,7 @@ class HydrationRepository(
                     timestamp = firstIntake.plusMinutes(45L * index).toInstant().toEpochMilli(),
                     day = day.key,
                     amountMl = amountMl,
+                    vessel = Vessel.withDefaultAmount(amountMl)?.name,
                 )
             },
         )
@@ -114,6 +141,14 @@ class HydrationRepository(
             delay(Duration.between(now, nextMidnight).toMillis() + 1_000)
         }
     }
+
+    private fun IntakeEntity.toDomain() = Intake(
+        id = id,
+        day = LocalDate.parse(day),
+        time = LocalDateTime.ofInstant(Instant.ofEpochMilli(timestamp), clock.zone).toLocalTime(),
+        amountMl = amountMl,
+        vessel = Vessel.fromName(vessel),
+    )
 }
 
 private val LocalDate.key: String get() = toString()

@@ -10,8 +10,13 @@ Une quantité d'eau bue et enregistrée à un instant donné.
 _Avoid_ : verre, ajout, boisson, conso
 
 **Contenant** :
-Une quantité prédéfinie qu'on enregistre d'un geste : Petit verre (100 ml), Tasse (250 ml), Gourde (500 ml).
+Une quantité prédéfinie qu'on enregistre d'un geste : Petit verre, Tasse, Gourde (100, 250 et 500 ml par
+défaut, réglables). Chaque prise garde son contenant.
 _Avoid_ : bouton, format, verre (quand on parle du contenant en général)
+
+**Ajout rapide** :
+Les boutons des trois contenants sur l'accueil ; deux d'entre eux sont aussi sur le widget.
+_Avoid_ : raccourcis, presets
 
 **Annulation** :
 Le retrait de la dernière prise de la journée en cours ; les journées passées ne bougent jamais.
@@ -55,6 +60,14 @@ _Avoid_ : message, toast
 
 ## Statistiques
 
+**Fiche du jour** :
+Le détail d'une journée sous le calendrier : son évolution heure par heure, ses contenants et chacune de ses prises.
+_Avoid_ : détail, répartition (ambigu)
+
+**Bilan du mois** :
+Les journées terminées du mois affiché : combien ont atteint l'objectif, la moyenne, et les journées par stade.
+_Avoid_ : récap, résumé
+
 **Série** :
 Le nombre de journées consécutives à objectif atteint, jusqu'à aujourd'hui si l'objectif y est déjà atteint, sinon jusqu'à hier.
 _Avoid_ : streak, combo
@@ -70,5 +83,16 @@ Une notification « Bois de l'eau » envoyée à un horaire de rappel.
 _Avoid_ : alerte, alarme (l'alarme est le mécanisme technique)
 
 **Programme de rappels** :
-L'ensemble des horaires de rappel actifs : le mode par défaut (10h, 12h, 14h, 16h, 18h) ou une liste personnalisée.
+Quand les rappels sonnent : toutes les 2 h de 10h à 18h, à des heures choisies, ou à intervalle régulier,
+les jours actifs ; avec silence une fois l'objectif atteint et, au choix, pas de rappel juste après une prise.
 _Avoid_ : planning, réglages des notifs
+
+## Réglages
+
+**Réglages** :
+Le troisième onglet : l'objectif, le programme de rappels, l'ajout rapide, l'ambiance, le widget, les données.
+_Avoid_ : objectifs (l'ancien nom de l'onglet), paramètres
+
+**Ambiance** :
+Le nom du potichat, ses encouragements, la vibration, les animations et le thème.
+_Avoid_ : apparence, personnalisation

@@ -132,7 +132,7 @@ jobs:
           tag="build-${GITHUB_RUN_NUMBER}"
           gh release create "$tag" dist/*.apk --prerelease --target "$GITHUB_SHA" \
             --title "Build de test ${GITHUB_RUN_NUMBER}" \
-            --notes "Version debug de ${GITHUB_SHA::7} (menu 🛠 dans l'onglet Objectifs). S'installe à côté de la vraie app."
+            --notes "Version debug de ${GITHUB_SHA::7} (menu 🛠 en bas des Réglages). S'installe à côté de la vraie app."
           gh release list --limit 100 --json tagName,isPrerelease \
             --jq '.[] | select(.isPrerelease and (.tagName | startswith("build-"))) | .tagName' \
             | tail -n +4 \

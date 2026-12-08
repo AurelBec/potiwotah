@@ -36,9 +36,21 @@ enum class MascotStage(val emoji: String, val label: String) {
     }
 }
 
-/** Les contenants de l'ajout rapide. */
-enum class Vessel(val emoji: String, val label: String, val amountMl: Int) {
-    SMALL_GLASS("🥛", "Petit verre", 100),
-    CUP("☕", "Tasse", 250),
-    FLASK("🧴", "Gourde", 500),
+/**
+ * Les contenants de l'ajout rapide. Leur quantité se règle dans les réglages ([QuickAdd]) ;
+ * [defaultMl] est celle de la spec.
+ */
+enum class Vessel(val emoji: String, val label: String, val plural: String, val defaultMl: Int) {
+    SMALL_GLASS("🥛", "Petit verre", "petits verres", 100),
+    CUP("☕", "Tasse", "tasses", 250),
+    FLASK("🧴", "Gourde", "gourdes", 500),
+    ;
+
+    companion object {
+        /** Le contenant enregistré sous [name], ou null (prise sans contenant connu). */
+        fun fromName(name: String?): Vessel? = entries.firstOrNull { it.name == name }
+
+        /** Le contenant dont la quantité par défaut vaut [amountMl], pour les prises écrites sans contenant. */
+        fun withDefaultAmount(amountMl: Int): Vessel? = entries.firstOrNull { it.defaultMl == amountMl }
+    }
 }

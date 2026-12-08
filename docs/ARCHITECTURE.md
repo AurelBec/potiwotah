@@ -10,7 +10,7 @@ les décisions difficiles à défaire dans [adr/](adr/), le besoin dans [SPEC.md
 | Langage, UI | Kotlin, Jetpack Compose, Material 3 | Natif Android, animations fluides ([ADR 0001](adr/0001-kotlin-natif-compose-glance.md)) |
 | Widget d'écran d'accueil | Jetpack Glance | Widget en Compose, actions sans ouvrir l'app |
 | Données | Room (SQLite) | Agrégats par journée en SQL pour les stats |
-| Réglages des rappels | DataStore Preferences | Quelques valeurs clé/valeur |
+| Réglages (rappels, ajout rapide, ambiance) | DataStore Preferences | Quelques valeurs clé/valeur |
 | Rappels | `AlarmManager` (alarme inexacte) + `BroadcastReceiver` | Heures précises, aucune permission spéciale |
 | Navigation | Aucune lib : un état `Tab` + `NavigationBar` | 3 onglets, pas de pile d'écrans |
 | Injection | `AppContainer` écrit à la main | Une dizaine d'objets, pas besoin de Hilt |
@@ -26,11 +26,12 @@ minSdk 26 (Android 8), targetSdk 36. Dependabot propose les montées de version 
 
 | Paquet | Rôle |
 |---|---|
-| `domain/` | Kotlin pur, sans Android : stades du potichat, contenants, historique d'objectifs, stats, programme de rappels, textes. Testé en JVM. |
-| `data/` | Room (`HydrationDatabase`) et `HydrationRepository`, seul point d'accès aux prises et à l'objectif. |
+| `domain/` | Kotlin pur, sans Android : stades du potichat, contenants et ajout rapide, historique d'objectifs, stats, fiche du jour, bilan du mois, programme de rappels, export CSV, textes. Testé en JVM. |
+| `data/` | Room (`HydrationDatabase`), `HydrationRepository`, seul point d'accès aux prises et à l'objectif, et `HistoryExporter`. |
+| `preferences/` | `UserPreferences` : ajout rapide et ambiance, en DataStore ; chaque changement rafraîchit le widget. |
 | `reminders/` | `Reminders` (programme persisté, alarme, notification) et ses deux receivers. |
 | `widget/` | Le widget Glance et son action « ajouter une prise ». |
-| `ui/` | Un paquet par onglet (`home`, `stats`, `settings`), chacun avec son ViewModel, plus `theme` et `debug`. |
+| `ui/` | Un paquet par onglet (`home`, `stats`, `settings`), chacun avec son ViewModel, plus `theme`, `debug` et les briques communes (`Components.kt`). |
 | `debug/` | `DebugTools` : historique de démo, rappels de test. Affiché seulement dans les builds debug (`BuildConfig.DEBUG`). |
 | racine | `PotiwotahApp` (+ `AppContainer`) et `MainActivity` (les 3 onglets). |
 
@@ -54,8 +55,8 @@ Deux modules concentrent la complexité derrière une petite interface ; l'UI, l
 receivers restent minces.
 
 **`HydrationRepository`**
-- Interface : `observeToday`, `observeDays`, `observeGoal`, `todayProgress`, `addIntake`,
-  `undoLastIntake`, `setGoal`.
+- Interface : `observeToday`, `observeDays`, `observeDay`, `observeFirstDay`, `observeGoal`,
+  `todayProgress`, `lastIntakeTime`, `allIntakes`, `addIntake`, `undoLastIntake`, `setGoal`.
 - Cache : la journée déduite de l'horloge, le passage de minuit sur les flux, l'objectif en vigueur
   chaque jour ([ADR 0003](adr/0003-prises-et-objectifs-dates.md)), et le rafraîchissement du widget
   après chaque écriture (`onChanged`). Un nouvel écran ou une nouvelle source de prises n'a rien à
@@ -63,8 +64,9 @@ receivers restent minces.
 
 **`Reminders`**
 - Interface : `schedule`, `updateSchedule`, `reschedule`, `onAlarm`, `canPostNotifications`.
-- Cache : la persistance DataStore, l'alarme unique toujours posée sur le prochain rappel, le canal
-  de notification, le texte selon le stade du potichat, la permission Android 13+.
+- Cache : la persistance DataStore, l'alarme unique toujours posée sur le prochain rappel (jours
+  actifs compris), le tri au moment de sonner (objectif atteint, prise récente), le canal de
+  notification, le texte au nom du potichat selon son stade, la permission Android 13+.
 
 Le **domaine** est le seam de test : toute règle métier (paliers, série, horaires) s'y écrit en
 fonction pure et se teste sans Android. Une règle qui se glisse dans un ViewModel ou un écran
@@ -74,8 +76,8 @@ n'est plus testable.
 
 | Glossaire | Code |
 |---|---|
-| Prise | `IntakeEntity`, `addIntake` |
-| Contenant | `Vessel` |
+| Prise | `Intake`, `IntakeEntity`, `addIntake` |
+| Contenant, ajout rapide | `Vessel`, `QuickAdd` |
 | Annulation | `undoLastIntake` |
 | Journée, progression | `DayProgress` |
 | Objectif | `GoalChange`, `GoalHistory` |
@@ -83,7 +85,10 @@ n'est plus testable.
 | Bidon | `Bidon` (composable) |
 | Encouragement | `Encouragements` |
 | Série, taux de réussite | `HydrationStats` |
+| Fiche du jour | `DayDetail`, `observeDay` |
+| Bilan du mois | `MonthSummary` |
 | Rappel, programme de rappels | `Reminders`, `ReminderSchedule` |
+| Ambiance | `Appearance`, `UserPreferences` |
 
 ## Règles
 
@@ -96,23 +101,56 @@ n'est plus testable.
 
 ## État actuel et suite
 
-Le squelette relie toutes les briques de bout en bout : 3 onglets, bidon animé, mascotte, widget 2×2
-avec +250 / +500, rappels par défaut et personnalisés, stats sous forme de liste.
+Les 3 onglets suivent les écrans retenus ci-dessous : accueil avec bidon gradué, stats en calendrier
+du mois avec fiche du jour, réglages en sommaire et sous-pages. Le widget 2×2 prend ses deux boutons
+dans l'ajout rapide. Pas encore vus sur un vrai téléphone : seule la CI les compile et teste le domaine.
+
+### Écrans retenus
+
+Choisis le 8 décembre 2026 sur un prototype HTML jetable, gardé hors de `main` : branche
+`prototype/ecrans`, fichier `docs/prototypes/ecrans.prototype.html`. Le commit de la branche liste
+aussi les variantes écartées. La direction artistique (illustrations, police, palette finale) reste à
+faire : le prototype garde la palette de la spec et les emojis.
+
+- **Accueil** : l'écran actuel, fini. Bidon gradué tous les 500 ml, ligne d'objectif à 80 % de sa
+  hauteur (la place au-dessus sert au stade sirène), « Encore X ml » sous le total, barre « Annuler »
+  pendant 4 s après chaque prise, série en cours en haut.
+- **Stats** : calendrier du mois, chaque jour avec son potichat dans un anneau de progression. Toucher
+  un jour affiche sa fiche dessous : courbe cumulée de la journée, contenants bus, heure de chaque
+  prise, objectif en vigueur ce jour-là. En tête, série, réussite et moyenne sur 30 jours ; en bas,
+  le bilan du mois (jours à l'objectif, moyenne, jours par stade). Flèches pour changer de mois.
+- **Réglages** (l'onglet Objectifs, renommé) : un sommaire « Ton programme » avec l'objectif − / +
+  sur place, puis une tuile par thème qui ouvre sa page.
+  - Rappels : interrupteur ; toutes les 2 h, heures choisies ou intervalle ; jours actifs ; silence
+    une fois l'objectif atteint ; pas de rappel juste après une prise ; son et vibration (réglages
+    Android du canal) ; aperçu de la notification.
+  - Ajout rapide : la quantité de chaque contenant, et les deux qui vont sur le widget.
+  - Potichat et ambiance : pelage (roux, tuxedo, tigré), nom, bulles d'encouragement, sons,
+    vibration, animations, thème.
+  - Widget : format 2×2 ou 4×1, potichat affiché ou non.
+  - Données : corriger une journée, exporter et importer en CSV, sauvegarde Android, tout effacer.
+  - À propos : version, nouveautés, licences. Les outils de test restent en bas, en debug seulement.
 
 Reste à faire, à peu près par ordre d'impact :
 
-1. **Illustrations du potichat** (6 stades) : remplacer les emojis par des vector drawables ou des
+1. **Réglages prévus mais pas encore faits** : pelage du potichat (avec ses illustrations), sons,
+   import d'une sauvegarde, tout effacer, correction d'une journée passée.
+2. **Illustrations du potichat** (6 stades) : remplacer les emojis par des vector drawables ou des
    animations Lottie, partagées entre l'app et le widget.
-2. **Micro-interactions** : bulles qui remontent dans le bidon, rebond des boutons, son glouglou /
-   miaou (`SoundPool`) avec un réglage pour le couper.
-3. **Graphique semaine / mois** dans les stats (barres + ligne d'objectif), par exemple avec Vico.
+3. **Micro-interactions** : bulles qui remontent dans le bidon, rebond des boutons, son glouglou /
+   miaou (`SoundPool`), coupés par les réglages Sons et Animations.
 4. **Widget** : mise en page 4×1 (`SizeMode.Responsive`), image du potichat, rafraîchissement pile à minuit.
 5. **Tests de `HydrationRepository`** avec Room en mémoire (Robolectric), en particulier
    l'annulation et le passage de minuit.
 
 ### Questions produit ouvertes
 
-- Envoyer quand même les rappels une fois l'objectif atteint ? (aujourd'hui : oui)
-- Les rappels sont désactivés au premier lancement, à activer dans l'onglet Objectifs : faut-il les
+- Stade sirène dès qu'on dépasse l'objectif, même de 50 ml (spec) : avec des gourdes de 500 ml,
+  presque chaque jour réussi finit sirène. Passer le seuil à 110 % ?
+- La spec demande un graphique en barres semaine / mois ; le calendrier retenu le remplace. À confirmer.
+- Silence une fois l'objectif atteint : activé par défaut (choix provisoire ; avant, les rappels continuaient).
+- Les rappels sont désactivés au premier lancement, à activer dans les réglages : faut-il les
   proposer dès l'ouverture ?
-- L'annulation ne retire que la dernière prise du jour : faut-il pouvoir corriger une journée passée ?
+- Corriger une journée passée (depuis sa fiche dans Stats) : jusqu'où remonter, et avec quel écran ?
+- Rappels : le mode « intervalle » vaut-il sa place ? Le nom du potichat sert-il ailleurs que dans
+  les notifications ?
