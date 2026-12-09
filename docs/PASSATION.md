@@ -2,7 +2,7 @@
 
 Où en est le travail, pour reprendre sur une autre machine (ou dans une nouvelle session Claude).
 L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITECTURE.md`, section
-« État actuel et suite » : ce fichier ne garde que ce qui n'y est pas. Mis à jour le 9 décembre 2026.
+« État actuel et suite » : ce fichier ne garde que ce qui n'y est pas. Mis à jour le 9 décembre 2026 (build local installé).
 
 ## Où on en est
 
@@ -25,12 +25,15 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
 
 ## Comment on travaille
 
-- **Sans JDK ni SDK Android en local**, la CI sert de compilateur : pousser sur une branche, puis
-  `gh workflow run ci.yml --ref <branche>` et `gh run watch`. Avec Android Studio installé,
-  `./gradlew testDebugUnitTest lintDebug assembleRelease` fait la même vérification en local.
-- **Changement de schéma Room** : monter la version et écrire la migration. Le JSON du schéma est
-  produit par le build : la CI le publie dans l'artefact `room-schemas` et échoue tant qu'il n'est pas
-  commité dans `app/schemas/` (`gh run download <run> -n room-schemas`).
+- **Build local** sur le Mac (Intel, macOS 13), sans Android Studio : JDK Temurin 21 et SDK Android
+  en ligne de commande dans `/usr/local/share/android-commandlinetools` (plateforme `android-37.2`,
+  build-tools 37.0.0, platform-tools), pointé par `local.properties` (non commité).
+  `./gradlew testDebugUnitTest lintDebug assembleRelease` fait la même vérification que la CI
+  (environ 6 min la première fois). Sur une machine sans SDK, la CI sert de compilateur :
+  pousser sur une branche, puis `gh workflow run ci.yml --ref <branche>` et `gh run watch`.
+- **Changement de schéma Room** : monter la version et écrire la migration. Le build écrit le JSON du
+  schéma dans `app/schemas/` : le commiter. La CI échoue tant qu'il ne l'est pas, et le publie dans
+  l'artefact `room-schemas` (`gh run download <run> -n room-schemas`) pour une machine sans SDK.
 - **Choix d'interface** : prototype HTML jetable d'abord (plusieurs variantes), puis l'implémentation
   de la variante choisie. Le prototype vit sur une branche à part, jamais sur `main`.
 - Les pushes sur `main` ont été faits directement, avec l'accord de l'utilisateur, une fois la CI
