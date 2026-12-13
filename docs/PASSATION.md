@@ -6,18 +6,18 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
 
 ## Où on en est
 
-- La refonte locale utilise les visuels de `docs/preview/` dans Compose. Dans Réglages, choisir
+- La refonte locale utilise les visuels de `docs/preview/` dans Compose. Dans Réglages → Potichat et ambiance, choisir
   Photo ou Cartoon, puis vérifier le même style après redémarrage, dans la fiche du jour et sur le widget.
   Tester les six stades via les outils debug, le toucher du chat, une prise, son annulation et le mode
   sans animations. Vérifier la lisibilité en mode sombre et avec les grandes polices.
 - Le schéma Room reste en v2. Le style est enregistré dans DataStore sous `cat_style`.
   Les trois poses Cartoon (repos, clignement et réaction) sont des PNG issus des dessins SVG.
 
-- `main` contient les 3 écrans retenus (accueil, stats en calendrier, réglages en sommaire) et le
-  schéma Room v2. CI verte, pré-release « Build de test 13 » publiée.
-- Premier test sur téléphone effectué. À revérifier après les corrections du 13 décembre :
-  barre système masquée et rappelable par balayage, bras de la sirène, heures avec grande police,
-  trois actions du widget avec volumes distincts, affichage au-delà de 100 % et redimensionnement.
+- Après les tests du build 14 sur Xiaomi, vérifier en portrait et en paysage que la barre d’état
+  reste visible et que l’accueil tient sans défilement. Une prise met à jour la bulle et le total.
+  Le bouton d’annulation reste disponible sous les trois contenants.
+- Tester l’icône Cartoon avec un masque rond et un masque carré arrondi. Redimensionner le widget
+  pour vérifier les contours, les marges et les trois actions avec des volumes distincts.
 
 ## À décider ou nettoyer
 

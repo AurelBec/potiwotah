@@ -7,25 +7,42 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
-import android.graphics.Typeface
 import androidx.core.graphics.createBitmap
 import io.github.aurelbec.potiwotah.R
 import io.github.aurelbec.potiwotah.domain.Appearance
 import io.github.aurelbec.potiwotah.domain.DayProgress
 import io.github.aurelbec.potiwotah.domain.Vessel
 import io.github.aurelbec.potiwotah.ui.picture
+import kotlin.math.sqrt
 
 private const val INK = 0xff172e50.toInt()
 
 // Same geometry for the launcher's touch targets and the preview in Settings.
 fun actionHeight(height: Float) = (height * .38f).coerceIn(48f, 68f).coerceAtMost(height / 2)
 
-/** Draw at most 384 px per side to keep RemoteViews small, even on tablets. */
+// Allow some oversampling on launchers that enlarge the widget. Leave room in
+// RemoteViews for the other orientation, and cap allocations on tablets.
+internal fun renderScale(width: Float, height: Float, density: Float, screenPixels: Int): Float {
+    val pixelBudget = minOf(1_000_000f, screenPixels * .4f)
+    return minOf(density * 1.5f, sqrt(pixelBudget / (width * height)))
+}
+
+internal class WidgetButtons(width: Float, height: Float) {
+    private val row = actionHeight(height)
+    private val count = Vessel.entries.size
+    val gap = minOf((width * .05f).coerceIn(6f, 14f), row * .19f)
+    val buttonWidth = (width - (count + 1) * gap) / count
+    val buttonHeight = minOf(buttonWidth, row - 1.5f * gap)
+    val top = height - gap - buttonHeight
+    fun left(index: Int) = gap + index * (buttonWidth + gap)
+}
+
 fun widgetArt(context: Context, day: DayProgress, appearance: Appearance, width: Float, height: Float): Bitmap {
-    val scale = 384f / maxOf(width, height)
+    val metrics = context.resources.displayMetrics
+    val scale = renderScale(width, height, metrics.density, metrics.widthPixels * metrics.heightPixels)
     val result = createBitmap((width * scale).toInt().coerceAtLeast(1), (height * scale).toInt().coerceAtLeast(1))
     val canvas = Canvas(result)
-    canvas.scale(scale, scale)
+    canvas.scale(result.width / width, result.height / height)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     val header = height - actionHeight(height)
     val radius = minOf(24f, width / 6, height / 5)
@@ -63,7 +80,8 @@ fun widgetArt(context: Context, day: DayProgress, appearance: Appearance, width:
 
     val catSize = if (appearance.widgetShowsCat) minOf(header * .87f, width * .41f) else 0f
     val label = "${day.percent}%"
-    paint.typeface = Typeface.create(context.resources.getFont(R.font.fredoka), Typeface.BOLD)
+    paint.typeface = context.resources.getFont(R.font.fredoka)
+    paint.setFontVariationSettings("'wght' 600")
     paint.textSize = minOf(header * .46f, 44f)
     val available = width - catSize - 24f
     paint.textSize *= minOf(1f, available / paint.measureText(label))
@@ -71,13 +89,11 @@ fun widgetArt(context: Context, day: DayProgress, appearance: Appearance, width:
     if (catSize > 0) picture(day.stage.picture(appearance.catStyle), left + catSize * .45f, header * .52f, catSize)
     canvas.drawText(label, left + catSize, header * .52f - (paint.ascent() + paint.descent()) / 2, paint)
 
-    val cell = width / Vessel.entries.size
-    val edge = minOf(cell * .83f, actionHeight(height) - 9f)
-    val centerY = header + actionHeight(height) / 2 - 2
+    val buttons = WidgetButtons(width, height)
+    val edge = buttons.buttonHeight
     Vessel.entries.forEachIndexed { index, vessel ->
-        val x = cell * (index + .5f)
-        val halfWidth = minOf(edge * .68f, cell * .42f)
-        val rect = RectF(x - halfWidth, centerY - edge / 2, x + halfWidth, centerY + edge / 2)
+        val start = buttons.left(index)
+        val rect = RectF(start, buttons.top, start + buttons.buttonWidth, buttons.top + edge)
         paint.style = Paint.Style.FILL
         paint.color = when (vessel) {
             Vessel.SMALL_GLASS -> 0xffaaeddc.toInt()
@@ -89,7 +105,7 @@ fun widgetArt(context: Context, day: DayProgress, appearance: Appearance, width:
         paint.strokeWidth = 1.7f
         paint.color = INK
         canvas.drawRoundRect(rect, edge * .3f, edge * .3f, paint)
-        picture(vessel.picture, x, centerY, edge * .8f)
+        picture(vessel.picture, rect.centerX(), rect.centerY(), edge * .8f)
     }
     paint.strokeWidth = 3.6f
     canvas.drawPath(outline, paint)

@@ -22,7 +22,7 @@ Transcription de la spec d'origine (PDF). Les écarts et décisions prises depui
   - 20 % à 49 % : 🐪 **Chat-Chameau**, avec une petite bosse, en mode désert.
   - 50 % à 69 % : 🏴‍☠️ **Chat-Pirate**, bandeau sur l'œil, brandissant une bouteille d'eau à la place du rhum.
   - 70 % à 89 % : 🐟 **Chat-Poisson**, dans un bocal ou avec des nageoires.
-  - 90 % à 100 % : 🥇 **Chat Champion**, un chat normal tout fier avec une médaille d'or autour du cou.
+  - 90 % à 100 % : 🥇 **Chat-Champion**, un chat normal tout fier avec une médaille d'or autour du cou.
   - \> 100 % (bonus) : 🧜‍♀️ **Chat-Sirène**, queue de poisson brillante, mode hydratation ultime.
 - **Le bidon quotidien** : jauge visuelle type gourde graduée ou bocal qui se remplit progressivement
   avec une animation de vague/niveau d'eau, affichant la quantité actuelle vs l'objectif

@@ -16,7 +16,7 @@ enum class MascotStage(val emoji: String, val label: String) {
     CAMEL("🐪", "Chat-Chameau"),
     PIRATE("🏴‍☠️", "Chat-Pirate"),
     FISH("🐟", "Chat-Poisson"),
-    CHAMPION("🥇", "Chat Champion"),
+    CHAMPION("🥇", "Chat-Champion"),
     MERMAID("🧜‍♀️", "Chat-Sirène"),
     ;
 

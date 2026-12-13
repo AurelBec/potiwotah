@@ -82,7 +82,6 @@ import io.github.aurelbec.potiwotah.domain.Appearance
 import io.github.aurelbec.potiwotah.domain.CatStyle
 import io.github.aurelbec.potiwotah.domain.DayProgress
 import io.github.aurelbec.potiwotah.domain.GoalHistory
-import io.github.aurelbec.potiwotah.domain.MascotStage
 import io.github.aurelbec.potiwotah.domain.QuickAdd
 import io.github.aurelbec.potiwotah.domain.ReminderMessages
 import io.github.aurelbec.potiwotah.domain.ReminderMode
@@ -92,7 +91,6 @@ import io.github.aurelbec.potiwotah.domain.Vessel
 import io.github.aurelbec.potiwotah.preferences.UserPreferences
 import io.github.aurelbec.potiwotah.reminders.Reminders
 import io.github.aurelbec.potiwotah.ui.PotiCard
-import io.github.aurelbec.potiwotah.ui.Potichat
 import io.github.aurelbec.potiwotah.ui.SectionTitle
 import io.github.aurelbec.potiwotah.ui.SingleLineValue
 import io.github.aurelbec.potiwotah.ui.debug.DebugSection
@@ -198,9 +196,6 @@ fun SettingsScreen(viewModel: SettingsViewModel, debugTools: DebugTools? = null)
         val open = page
         if (open == null) {
             Text("Réglages", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-            CatStylePicker(current.appearance.catStyle) { style ->
-                viewModel.updateAppearance { it.copy(catStyle = style) }
-            }
             ProgramCard(current, onGoalChange = viewModel::changeGoal)
             SettingsPage.entries.forEach { item ->
                 Tile(item, summary(item, current), onClick = { page = item })
@@ -279,7 +274,7 @@ private fun summary(page: SettingsPage, state: SettingsUiState): String = when (
     SettingsPage.REMINDERS -> reminderSentence(state.schedule)
     SettingsPage.QUICK_ADD -> Vessel.entries.joinToString(" · ") { formatNumber(state.quickAdd.amountOf(it)) } + " ml"
     SettingsPage.AMBIANCE ->
-        "${Appearance.displayName(state.appearance.catName)} · thème ${state.appearance.theme.label.lowercase(Locale.FRENCH)}"
+        "${Appearance.displayName(state.appearance.catName)} · ${state.appearance.catStyle.label} · thème ${state.appearance.theme.label.lowercase(Locale.FRENCH)}"
     SettingsPage.WIDGET -> "Progression et trois contenants"
     SettingsPage.DATA -> "Export CSV, sauvegarde"
     SettingsPage.ABOUT -> "Version ${BuildConfig.VERSION_NAME}"
@@ -506,6 +501,8 @@ private fun QuickAddPage(quickAdd: QuickAdd, update: ((QuickAdd) -> QuickAdd) ->
 
 @Composable
 private fun AmbiancePage(appearance: Appearance, update: ((Appearance) -> Appearance) -> Unit) {
+    CatStylePicker(appearance.catStyle) { style -> update { it.copy(catStyle = style) } }
+    Spacer(Modifier.size(16.dp))
     var name by rememberSaveable { mutableStateOf(appearance.catName) }
     OutlinedTextField(
         value = name,
@@ -724,7 +721,7 @@ private fun Help(text: String) {
 
 @Composable
 private fun CatStylePicker(selected: CatStyle, onChange: (CatStyle) -> Unit) {
-    Text("Style du potichat", style = MaterialTheme.typography.titleLarge)
+    Text("Style du potichat", Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.titleMedium)
     Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         CatStyle.entries.forEach { style ->
             val active = selected == style
@@ -736,8 +733,12 @@ private fun CatStylePicker(selected: CatStyle, onChange: (CatStyle) -> Unit) {
                 border = BorderStroke(2.dp, if (active) colors.onSurface else colors.outlineVariant),
             ) {
                 Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Potichat(MascotStage.PIRATE, style, Modifier.size(88.dp))
-                    Text(style.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    val portrait = when (style) {
+                        CatStyle.PHOTO -> R.drawable.portrait_photo
+                        CatStyle.CARTOON -> R.drawable.portrait_cartoon
+                    }
+                    Image(painterResource(portrait), null, Modifier.size(88.dp))
+                    SingleLineValue(style.label, MaterialTheme.typography.titleMedium)
                 }
             }
         }

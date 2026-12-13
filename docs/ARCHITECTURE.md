@@ -105,17 +105,19 @@ Les 3 onglets suivent les écrans retenus ci-dessous : accueil avec bidon gradu�
 du mois avec fiche du jour, réglages en sommaire et sous-pages. Le widget Glance reprend
 les trois contenants de l’accueil. Son dessin et son aperçu utilisent `WidgetArt.kt`. Le niveau
 d’eau est plafonné à 100 % et le pourcentage reste exact au-delà. Les zones de toucher du
-lanceur sont calculées avec la même hauteur de rangée que les illustrations.
+lanceur sont calculées avec la même hauteur de rangée que les illustrations. La résolution
+suit les dimensions du widget et la densité de l’écran, avec un plafond pour les bitmaps de Glance.
 
 ### Écrans retenus
 
 La maquette dans `docs/preview/` sert de référence. Android utilise Compose, les polices Nunito
 et Fredoka et les illustrations locales dans `drawable-nodpi`. Le style du chat (Cartoon par défaut
 ou Photo) est mémorisé par DataStore indépendamment du mode clair ou sombre. Le style BD est
-réservé à la maquette.
+réservé à la maquette. L’icône du lanceur garde le portrait Cartoon avec le gobelet.
 
 - **Accueil** avec décor marin, bulle, chat interactif, bidon gradué (100 % au sommet), total,
-  trois contenants configurables, annulation et série.
+  trois contenants configurables, annulation et série. L’accueil reste fixe sous la barre d’état
+  visible. Le décor occupe l’espace disponible et passe à gauche des commandes en paysage.
 - **Stats** : calendrier du mois, chaque jour avec son potichat dans un anneau de progression. Toucher
   un jour affiche sa fiche dédiée : courbe cumulée de la journée, contenants bus, heure de chaque
   prise, objectif en vigueur ce jour-là. En tête, série, réussite et moyenne sur 30 jours ; en bas,
@@ -126,8 +128,8 @@ réservé à la maquette.
     une fois l'objectif atteint ; pas de rappel juste après une prise ; son et vibration (réglages
     Android du canal) ; aperçu de la notification.
   - Ajout rapide : la quantité de chacun des trois contenants sur l’accueil et le widget.
-  - Potichat et ambiance : pelage (roux, tuxedo, tigré), nom, bulles d'encouragement, sons,
-    vibration, animations, thème.
+  - Potichat et ambiance regroupe le choix Photo ou Cartoon, le nom, les bulles d’encouragement,
+    la vibration, les animations et le thème clair, sombre ou système.
   - Widget : format initial 2×2 redimensionnable, potichat affiché ou non.
   - Données : corriger une journée, exporter et importer en CSV, sauvegarde Android, tout effacer.
   - À propos : version, nouveautés, licences. Les outils de test restent en bas, en debug seulement.
