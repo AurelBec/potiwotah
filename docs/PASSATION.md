@@ -2,14 +2,21 @@
 
 Où en est le travail, pour reprendre sur une autre machine (ou dans une nouvelle session Claude).
 L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITECTURE.md`, section
-« État actuel et suite » : ce fichier ne garde que ce qui n'y est pas. Mis à jour le 9 décembre 2026 (build local installé).
+« État actuel et suite » : ce fichier ne garde que ce qui n'y est pas. Mis à jour le 13 décembre 2026 (refonte locale).
 
 ## Où on en est
+
+- La refonte locale utilise les visuels de `docs/preview/` dans Compose. Dans Réglages, choisir
+  Photo ou Cartoon, puis vérifier le même style après redémarrage, dans la fiche du jour et sur le widget.
+  Tester les six stades via les outils debug, le toucher du chat, une prise, son annulation et le mode
+  sans animations. Vérifier la lisibilité en mode sombre et avec les grandes polices.
+- Le schéma Room reste en v2. Le style est enregistré dans DataStore sous `cat_style`.
+  Les trois poses Cartoon (repos, clignement et réaction) sont des PNG issus des dessins SVG.
 
 - `main` contient les 3 écrans retenus (accueil, stats en calendrier, réglages en sommaire) et le
   schéma Room v2. CI verte, pré-release « Build de test 10 » publiée.
 - **Jamais lancée sur un vrai téléphone ni sur un émulateur.** Première chose à faire : installer le
-  Build de test 10 et noter ce qui cloche (rendu du bidon, calendrier, sous-pages des réglages,
+  nouvel APK debug et noter ce qui cloche (rendu du bidon, calendrier, sous-pages des réglages,
   widget, rappels, export CSV).
 
 ## À décider ou nettoyer

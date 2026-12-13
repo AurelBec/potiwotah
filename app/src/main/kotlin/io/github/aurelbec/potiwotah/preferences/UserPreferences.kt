@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.aurelbec.potiwotah.domain.Appearance
+import io.github.aurelbec.potiwotah.domain.CatStyle
 import io.github.aurelbec.potiwotah.domain.QuickAdd
 import io.github.aurelbec.potiwotah.domain.ThemeMode
 import io.github.aurelbec.potiwotah.domain.Vessel
@@ -48,6 +49,7 @@ class UserPreferences(
         dataStore.edit { prefs ->
             val updated = transform(prefs.toAppearance())
             prefs[CAT_NAME] = updated.catName
+            prefs[CAT_STYLE] = updated.catStyle.name
             prefs[ENCOURAGEMENTS] = updated.encouragements
             prefs[HAPTICS] = updated.haptics
             prefs[ANIMATIONS] = updated.animations
@@ -60,6 +62,7 @@ class UserPreferences(
     private companion object {
         val ON_WIDGET = stringPreferencesKey("widget_vessels")
         val CAT_NAME = stringPreferencesKey("cat_name")
+        val CAT_STYLE = stringPreferencesKey("cat_style")
         val ENCOURAGEMENTS = booleanPreferencesKey("encouragements")
         val HAPTICS = booleanPreferencesKey("haptics")
         val ANIMATIONS = booleanPreferencesKey("animations")
@@ -80,6 +83,7 @@ class UserPreferences(
             val defaults = Appearance()
             return Appearance(
                 catName = this[CAT_NAME] ?: defaults.catName,
+                catStyle = CatStyle.entries.firstOrNull { it.name == this[CAT_STYLE] } ?: defaults.catStyle,
                 encouragements = this[ENCOURAGEMENTS] ?: defaults.encouragements,
                 haptics = this[HAPTICS] ?: defaults.haptics,
                 animations = this[ANIMATIONS] ?: defaults.animations,

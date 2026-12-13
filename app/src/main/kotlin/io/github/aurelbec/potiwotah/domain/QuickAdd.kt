@@ -30,6 +30,8 @@ data class QuickAdd(
     }
 }
 
+enum class CatStyle(val label: String) { PHOTO("Photo"), CARTOON("Cartoon") }
+
 enum class ThemeMode(val label: String) { LIGHT("Clair"), DARK("Sombre"), SYSTEM("Système") }
 
 /** L'ambiance de l'app : le potichat, ses bulles, les retours au toucher, le thème. */
@@ -40,6 +42,7 @@ data class Appearance(
     val animations: Boolean = true,
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val widgetShowsCat: Boolean = true,
+    val catStyle: CatStyle = CatStyle.CARTOON,
 ) {
     companion object {
         const val DEFAULT_CAT_NAME = "Potichat"

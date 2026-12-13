@@ -1,10 +1,8 @@
 package io.github.aurelbec.potiwotah.ui.home
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -48,7 +45,25 @@ import io.github.aurelbec.potiwotah.domain.HydrationStats
 import io.github.aurelbec.potiwotah.domain.QuickAdd
 import io.github.aurelbec.potiwotah.domain.Vessel
 import io.github.aurelbec.potiwotah.preferences.UserPreferences
-import io.github.aurelbec.potiwotah.ui.EmojiBadge
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import io.github.aurelbec.potiwotah.R
+import io.github.aurelbec.potiwotah.ui.AnimatedCat
+import io.github.aurelbec.potiwotah.ui.picture
+import io.github.aurelbec.potiwotah.ui.theme.Ink
+import io.github.aurelbec.potiwotah.ui.theme.DisplayFont
 import io.github.aurelbec.potiwotah.ui.formatLongDate
 import io.github.aurelbec.potiwotah.ui.formatMl
 import io.github.aurelbec.potiwotah.ui.formatNumber
@@ -153,118 +168,108 @@ private fun HomeContent(
     onUndo: () -> Unit,
 ) {
     val today = state.today
-    val stage = today.stage
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                formatLongDate(today.day),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
-            )
-            Spacer(Modifier.weight(1f))
-            StreakChip(state.streakDays)
-        }
-        if (state.appearance.encouragements) SpeechBubble(bubble ?: "Miaou ! On commence ?")
-        // Placeholder : les illustrations du potichat remplaceront l'emoji (docs/ARCHITECTURE.md).
-        EmojiBadge(stage.emoji, 88.dp)
-        Text(
-            buildAnnotatedString {
-                withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold)) { append(stage.label) }
-                withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) { append(" · ${today.percent} %") }
-            },
-            style = MaterialTheme.typography.titleSmall,
-        )
-        Bidon(totalMl = today.totalMl, goalMl = today.goalMl, animated = state.appearance.animations)
-        Text(
-            buildAnnotatedString {
-                withStyle(SpanStyle(fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)) {
-                    append(formatNumber(today.totalMl))
-                }
-                withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) {
-                    append(" / ${formatMl(today.goalMl)}")
-                }
-            },
-            style = MaterialTheme.typography.titleMedium,
-        )
-        Text(
-            if (today.goalReached) "Objectif atteint, bravo !" else "Encore ${formatMl(today.goalMl - today.totalMl)}",
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val sky = if (dark) Color(0xFF173650) else Color(0xFFB8EAFF)
+    var reaction by remember { mutableIntStateOf(0) }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val sceneHeight = (maxHeight - 305.dp).coerceIn(280.dp, 510.dp)
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Vessel.entries.forEach { vessel ->
-                VesselButton(
-                    vessel = vessel,
-                    amountMl = state.quickAdd.amountOf(vessel),
-                    onClick = { onAdd(vessel) },
-                    modifier = Modifier.weight(1f),
-                )
+            Row(
+                Modifier.fillMaxWidth().background(sky).padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Image(painterResource(R.drawable.icon_drop), null, Modifier.size(32.dp))
+                Text("Potiwotah", Modifier.weight(1f), fontFamily = DisplayFont, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                if (state.streakDays > 0) {
+                    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.tertiaryContainer) {
+                        Text("🔥 ${state.streakDays} j", Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+                    }
+                }
             }
-        }
-        TextButton(onClick = onUndo, enabled = today.totalMl > 0) {
-            Text("↶ Annuler la dernière prise", fontWeight = FontWeight.ExtraBold)
-        }
-    }
-}
-
-@Composable
-private fun StreakChip(streakDays: Int) {
-    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.tertiaryContainer) {
-        Text(
-            text = when (streakDays) {
-                0 -> "Pas encore de série"
-                1 -> "🔥 Série de 1 jour"
-                else -> "🔥 Série de $streakDays jours"
-            },
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.onTertiaryContainer,
-        )
-    }
-}
-
-@Composable
-private fun SpeechBubble(text: String) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Crossfade(targetState = text, label = "bubble") { message ->
+            Box(Modifier.fillMaxWidth().background(sky)) {
+                Image(
+                    painterResource(if (dark) R.drawable.sea_night else R.drawable.sea),
+                    null, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds,
+                )
+                Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
+                    if (state.appearance.encouragements) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(0.86f).rotate(-2f),
+                            shape = RoundedCornerShape(20.dp),
+                            color = Color.White, contentColor = Ink, border = BorderStroke(2.dp, Ink),
+                        ) {
+                            Text(
+                                bubble ?: Encouragements.greeting(today.stage),
+                                Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                textAlign = TextAlign.Center, fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp, lineHeight = 19.sp,
+                            )
+                        }
+                    }
+                    val space = if (state.appearance.encouragements) 60.dp else 0.dp
+                    Row(
+                        Modifier.fillMaxWidth().height(sceneHeight - space)
+                            .padding(top = 8.dp, bottom = 22.dp),
+                        verticalAlignment = Alignment.Bottom,
+                    ) {
+                        AnimatedCat(
+                            today.stage, state.appearance.catStyle, state.appearance.animations,
+                            reaction, Modifier.weight(1.7f).fillMaxHeight(),
+                        )
+                        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
+                            Bidon(today.totalMl, today.goalMl, state.appearance.animations,
+                                Modifier.fillMaxWidth(0.75f).fillMaxHeight(0.78f).rotate(6f))
+                        }
+                    }
+                }
+            }
             Text(
-                text = message,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                textAlign = TextAlign.Center,
-                fontWeight = FontWeight.Bold,
+                buildAnnotatedString {
+                    withStyle(SpanStyle(fontSize = 43.sp, fontWeight = FontWeight.Bold)) { append(formatNumber(today.totalMl)) }
+                    append(" / ${formatMl(today.goalMl)}")
+                },
+                fontFamily = DisplayFont, fontSize = 22.sp, lineHeight = 48.sp,
             )
+            Text(
+                if (today.goalReached) "Objectif atteint, mission accomplie !" else "Encore ${formatMl(today.goalMl - today.totalMl)} pour aujourd’hui",
+                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                Vessel.entries.forEach { vessel ->
+                    VesselButton(vessel, state.quickAdd.amountOf(vessel), {
+                        reaction++
+                        onAdd(vessel)
+                    }, Modifier.weight(1f))
+                }
+            }
+            TextButton(onClick = onUndo, enabled = today.totalMl > 0) {
+                Text("↶ Annuler la dernière prise", fontWeight = FontWeight.ExtraBold)
+            }
+            Text(formatLongDate(today.day), style = MaterialTheme.typography.labelMedium)
         }
     }
 }
 
 @Composable
-private fun VesselButton(vessel: Vessel, amountMl: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    FilledTonalButton(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp),
+private fun VesselButton(vessel: Vessel, amountMl: Int, onClick: () -> Unit, modifier: Modifier) {
+    val tint = when (vessel) {
+        Vessel.SMALL_GLASS -> Color(0xFFAAEDDC)
+        Vessel.CUP -> Color(0xFFFFE38D)
+        Vessel.FLASK -> Color(0xFFFFB29F)
+    }
+    Surface(
+        onClick = onClick, modifier = modifier, shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(2.dp, Ink), color = tint, contentColor = Ink, shadowElevation = 3.dp,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(vessel.emoji, fontSize = 26.sp)
-            Text(vessel.label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
-            Text("+${formatNumber(amountMl)}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
+        Column(Modifier.padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(painterResource(vessel.picture), null, Modifier.size(46.dp))
+            Text(vessel.label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+            Text("+ ${formatMl(amountMl)}", fontFamily = DisplayFont, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

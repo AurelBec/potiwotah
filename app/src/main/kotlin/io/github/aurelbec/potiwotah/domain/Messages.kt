@@ -20,6 +20,14 @@ object Encouragements {
         MascotStage.MERMAID to "Mode sirène activé, tu brilles ✨",
     )
 
+    fun greeting(stage: MascotStage): String = when (stage) {
+        MascotStage.CACTUS -> "J’ai voulu faire plante verte. J’ai raté la couleur."
+        MascotStage.CAMEL -> "Une oasis ! Ah non, c’est ta tasse. Encore mieux."
+        MascotStage.PIRATE -> "On prend l’eau, capitaine. Pour une fois, c’est le but."
+        MascotStage.FISH -> "Moi qui déteste l’eau, j’ai pris un appart dedans."
+        MascotStage.CHAMPION -> "Tu fais tout le boulot. Je porte la médaille. Quel duo !"
+        MascotStage.MERMAID -> "J’ai des écailles et zéro pantalon à acheter. Merci."
+    }
     fun after(stage: MascotStage, random: Random = Random.Default): String =
         (common + byStage.getValue(stage)).random(random)
 }

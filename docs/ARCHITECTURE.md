@@ -107,18 +107,17 @@ dans l'ajout rapide. Pas encore vus sur un vrai téléphone : seule la CI les co
 
 ### Écrans retenus
 
-Choisis le 8 décembre 2026 sur un prototype HTML jetable, gardé hors de `main` : branche
-`prototype/ecrans`, fichier `docs/prototypes/ecrans.prototype.html`. Le commit de la branche liste
-aussi les variantes écartées. La direction artistique (illustrations, police, palette finale) reste à
-faire : le prototype garde la palette de la spec et les emojis.
+La maquette dans `docs/preview/` sert de référence. Android utilise Compose, les polices Nunito
+et Fredoka et les illustrations locales dans `drawable-nodpi`. Le style du chat (Cartoon par défaut
+ou Photo) est mémorisé par DataStore indépendamment du mode clair ou sombre. Le style BD est
+réservé à la maquette.
 
-- **Accueil** : l'écran actuel, fini. Bidon gradué tous les 500 ml, ligne d'objectif à 80 % de sa
-  hauteur (la place au-dessus sert au stade sirène), « Encore X ml » sous le total, barre « Annuler »
-  pendant 4 s après chaque prise, série en cours en haut.
+- **Accueil** avec décor marin, bulle, chat interactif, bidon gradué (100 % au sommet), total,
+  trois contenants configurables, annulation et série.
 - **Stats** : calendrier du mois, chaque jour avec son potichat dans un anneau de progression. Toucher
-  un jour affiche sa fiche dessous : courbe cumulée de la journée, contenants bus, heure de chaque
+  un jour affiche sa fiche dédiée : courbe cumulée de la journée, contenants bus, heure de chaque
   prise, objectif en vigueur ce jour-là. En tête, série, réussite et moyenne sur 30 jours ; en bas,
-  le bilan du mois (jours à l'objectif, moyenne, jours par stade). Flèches pour changer de mois.
+  le bilan du mois (jours à l'objectif, moyenne, meilleure série, jours par stade). Flèches pour changer de mois.
 - **Réglages** (l'onglet Objectifs, renommé) : un sommaire « Ton programme » avec l'objectif − / +
   sur place, puis une tuile par thème qui ouvre sa page.
   - Rappels : interrupteur ; toutes les 2 h, heures choisies ou intervalle ; jours actifs ; silence
@@ -135,12 +134,10 @@ Reste à faire, à peu près par ordre d'impact :
 
 1. **Réglages prévus mais pas encore faits** : pelage du potichat (avec ses illustrations), sons,
    import d'une sauvegarde, tout effacer, correction d'une journée passée.
-2. **Illustrations du potichat** (6 stades) : remplacer les emojis par des vector drawables ou des
-   animations Lottie, partagées entre l'app et le widget.
-3. **Micro-interactions** : bulles qui remontent dans le bidon, rebond des boutons, son glouglou /
+2. **Micro-interactions** : bulles qui remontent dans le bidon, rebond des boutons, son glouglou /
    miaou (`SoundPool`), coupés par les réglages Sons et Animations.
-4. **Widget** : mise en page 4×1 (`SizeMode.Responsive`), image du potichat, rafraîchissement pile à minuit.
-5. **Tests de `HydrationRepository`** avec Room en mémoire (Robolectric), en particulier
+3. **Widget** : mise en page 4×1 (`SizeMode.Responsive`), rafraîchissement pile à minuit.
+4. **Tests de `HydrationRepository`** avec Room en mémoire (Robolectric), en particulier
    l'annulation et le passage de minuit.
 
 ### Questions produit ouvertes

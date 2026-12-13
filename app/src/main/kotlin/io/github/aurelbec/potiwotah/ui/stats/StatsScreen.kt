@@ -2,6 +2,16 @@
 
 package io.github.aurelbec.potiwotah.ui.stats
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.painterResource
+import io.github.aurelbec.potiwotah.domain.CatStyle
+import io.github.aurelbec.potiwotah.ui.Potichat
+import io.github.aurelbec.potiwotah.ui.art
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -58,7 +68,6 @@ import io.github.aurelbec.potiwotah.domain.DayProgress
 import io.github.aurelbec.potiwotah.domain.HydrationStats
 import io.github.aurelbec.potiwotah.domain.MascotStage
 import io.github.aurelbec.potiwotah.domain.MonthSummary
-import io.github.aurelbec.potiwotah.ui.EmojiBadge
 import io.github.aurelbec.potiwotah.ui.PotiCard
 import io.github.aurelbec.potiwotah.ui.SectionTitle
 import io.github.aurelbec.potiwotah.ui.formatHour
@@ -132,13 +141,21 @@ class StatsViewModel(private val repository: HydrationRepository, private val cl
 }
 
 @Composable
-fun StatsScreen(viewModel: StatsViewModel) {
+fun StatsScreen(viewModel: StatsViewModel, style: CatStyle) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     state?.let { current ->
-        StatsContent(
+        var detailDay by remember { mutableStateOf<String?>(null) }
+        BackHandler(enabled = detailDay != null) { detailDay = null }
+        if (detailDay != null) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+                TextButton(onClick = { detailDay = null }) { Text("‹ Calendrier") }
+                if (current.detail.progress.day.toString() == detailDay) {
+                    DayCard(current.detail, current.detail.progress.day == current.today, viewModel.now(), style)
+                }
+            }
+        } else StatsContent(
             state = current,
-            now = viewModel.now(),
-            onSelect = viewModel::select,
+            onSelect = { viewModel.select(it); detailDay = it.toString() },
             onPrevious = viewModel::previousMonth,
             onNext = viewModel::nextMonth,
         )
@@ -150,7 +167,6 @@ private val MonthFormat = DateTimeFormatter.ofPattern("LLLL yyyy", Locale.FRENCH
 @Composable
 private fun StatsContent(
     state: StatsUiState,
-    now: LocalTime,
     onSelect: (LocalDate) -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
@@ -179,7 +195,7 @@ private fun StatsContent(
             Spacer(Modifier.height(8.dp))
             Calendar(state, onSelect)
         }
-        DayCard(state.detail, isToday = state.detail.progress.day == state.today, now = now)
+
         MonthSummaryCard(state.summary)
     }
 }
@@ -236,8 +252,8 @@ private fun Calendar(state: StatsUiState, onSelect: (LocalDate) -> Unit) {
     cells.chunked(7).forEach { week ->
         Row(Modifier.padding(top = 2.dp)) {
             week.forEach { day ->
-                val tracked = day != null && !day.isAfter(state.today) &&
-                    state.firstDay != null && !day.isBefore(state.firstDay)
+                val tracked = day == state.today || (day != null && !day.isAfter(state.today) &&
+                    state.firstDay != null && !day.isBefore(state.firstDay))
                 DayCell(
                     day = day,
                     progress = day?.let(byDay::get)?.takeIf { tracked },
@@ -269,9 +285,9 @@ private fun DayCell(
     val track = MaterialTheme.colorScheme.outlineVariant
     val ring = when {
         progress == null -> Color.Transparent
-        progress.stage == MascotStage.MERMAID -> MaterialTheme.colorScheme.tertiary
-        progress.goalReached -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+        progress.stage == MascotStage.MERMAID -> Color(0xFF9964DF)
+        progress.goalReached -> Color(0xFF04AD85)
+        else -> Color(0xFF159FDF)
     }
     Column(
         modifier = modifier
@@ -305,7 +321,7 @@ private fun DayCell(
                     )
                 }
             }
-            if (progress != null && progress.totalMl > 0) Text(progress.stage.emoji, fontSize = 16.sp)
+            if (progress != null && progress.totalMl > 0) Image(painterResource(progress.stage.art.badge), null, Modifier.size(21.dp))
         }
         Text(
             "${day.dayOfMonth}",
@@ -318,11 +334,11 @@ private fun DayCell(
 
 /** La fiche du jour : son évolution, ses contenants, et chaque prise avec son heure. */
 @Composable
-private fun DayCard(detail: DayDetail, isToday: Boolean, now: LocalTime) {
+private fun DayCard(detail: DayDetail, isToday: Boolean, now: LocalTime, style: CatStyle) {
     val progress = detail.progress
     PotiCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            EmojiBadge(progress.stage.emoji, 48.dp)
+            Potichat(progress.stage, style, Modifier.size(74.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     formatLongDate(progress.day) + if (isToday) ", aujourd'hui" else "",
@@ -352,6 +368,7 @@ private fun DayCard(detail: DayDetail, isToday: Boolean, now: LocalTime) {
             )
             return@PotiCard
         }
+        SectionTitle("Volume cumulé", Modifier.padding(top = 12.dp))
         DayChart(detail, now = now.takeIf { isToday }, modifier = Modifier.padding(top = 12.dp))
         FlowRow(
             modifier = Modifier.padding(top = 10.dp),
@@ -403,7 +420,7 @@ private fun DayChart(detail: DayDetail, now: LocalTime?, modifier: Modifier = Mo
     val area = MaterialTheme.colorScheme.primaryContainer
     val dot = MaterialTheme.colorScheme.surface
     val axis = MaterialTheme.colorScheme.outlineVariant
-    val goalColor = MaterialTheme.colorScheme.tertiary
+    val goalColor = MaterialTheme.colorScheme.secondary
     val nowColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
     val labelStyle = MaterialTheme.typography.labelSmall.copy(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -421,7 +438,7 @@ private fun DayChart(detail: DayDetail, now: LocalTime?, modifier: Modifier = Mo
             .height(124.dp)
             .semantics { contentDescription = "Évolution de la journée : ${formatNumber(totalMl)} ml sur ${formatNumber(goalMl)}" },
     ) {
-        val start = 6 * 60f
+        val start = 0f
         val end = 24 * 60f
         val top = 14.dp.toPx()
         val bottom = size.height - 20.dp.toPx()
@@ -474,10 +491,10 @@ private fun DayChart(detail: DayDetail, now: LocalTime?, modifier: Modifier = Mo
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx())),
             )
         }
-        listOf(6, 12, 18, 24).forEach { hour ->
+        listOf(0, 6, 12, 18, 24).forEach { hour ->
             val label = measurer.measure("$hour h", labelStyle)
             val left = when (hour) {
-                6 -> 0f
+                0 -> 0f
                 24 -> size.width - label.size.width
                 else -> x(hour * 60f) - label.size.width / 2f
             }
@@ -507,6 +524,7 @@ private fun MonthSummaryCard(summary: MonthSummary) {
         }
         Row(Modifier.padding(top = 8.dp)) {
             BigFigure("${summary.reachedDays} / ${summary.trackedDays}", "jours à l'objectif", Modifier.weight(1f))
+            BigFigure("${summary.bestStreak} j", "meilleure série", Modifier.weight(1f))
             BigFigure(formatMl(summary.averageMl), "en moyenne par jour", Modifier.weight(1f))
         }
         val most = summary.daysByStage.values.maxOrNull() ?: 1

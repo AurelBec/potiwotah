@@ -7,26 +7,28 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import io.github.aurelbec.potiwotah.domain.ThemeMode
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import io.github.aurelbec.potiwotah.R
 
-// DA kawaii (spec § 1) : bleu pastel, blanc, touches de menthe et de corail. Provisoire : la
-// direction artistique reste à faire (docs/ARCHITECTURE.md).
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF3A8FB7),
+    primary = Color(0xFF006A99),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFD3EEFA),
     onPrimaryContainer = Color(0xFF0E4A66),
-    secondary = Color(0xFF4FA88A),
+    secondary = Color(0xFF007864),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFD6F3E8),
+    secondaryContainer = Color(0xFFAAEDDC),
     onSecondaryContainer = Color(0xFF1C5E47),
-    tertiary = Color(0xFFE9707C),
+    tertiary = Color(0xFFB34252),
     onTertiary = Color.White,
     tertiaryContainer = Color(0xFFFFDDE0),
     onTertiaryContainer = Color(0xFF8A2632),
-    background = Color(0xFFF6FBFF),
-    onBackground = Color(0xFF1F2A37),
-    surface = Color(0xFFF6FBFF),
-    onSurface = Color(0xFF1F2A37),
+    background = Color(0xFFFFFCF2),
+    onBackground = Color(0xFF172E50),
+    surface = Color(0xFFFFFCF2),
+    onSurface = Color(0xFF172E50),
     surfaceVariant = Color(0xFFEAF4FA),
     onSurfaceVariant = Color(0xFF5B6B7B),
     outline = Color(0xFF8FB4C8),
@@ -75,5 +77,23 @@ fun isDark(mode: ThemeMode): Boolean = when (mode) {
 
 @Composable
 fun PotiwotahTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isDark(mode)) DarkColors else LightColors, content = content)
+    MaterialTheme(typography = PotiType, colorScheme = if (isDark(mode)) DarkColors else LightColors, content = content)
+}
+
+val Ink = Color(0xFF172E50)
+val DisplayFont = FontFamily(Font(R.font.fredoka))
+private val BodyFont = FontFamily(Font(R.font.nunito))
+private val PotiType = Typography().run {
+    copy(
+        headlineSmall = headlineSmall.copy(fontFamily = DisplayFont),
+        titleLarge = titleLarge.copy(fontFamily = DisplayFont),
+        titleMedium = titleMedium.copy(fontFamily = DisplayFont),
+        titleSmall = titleSmall.copy(fontFamily = DisplayFont),
+        bodyLarge = bodyLarge.copy(fontFamily = BodyFont),
+        bodyMedium = bodyMedium.copy(fontFamily = BodyFont),
+        bodySmall = bodySmall.copy(fontFamily = BodyFont),
+        labelLarge = labelLarge.copy(fontFamily = BodyFont),
+        labelMedium = labelMedium.copy(fontFamily = BodyFont),
+        labelSmall = labelSmall.copy(fontFamily = BodyFont),
+    )
 }

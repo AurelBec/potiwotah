@@ -8,6 +8,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.Button
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.layout.size
+import io.github.aurelbec.potiwotah.ui.picture
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
@@ -89,7 +93,9 @@ private fun WidgetContent(state: WidgetState?) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (state?.appearance?.widgetShowsCat != false) {
-            Text(text = state?.today?.stage?.emoji ?: "💧", style = TextStyle(fontSize = 32.sp))
+            if (state != null) {
+                Image(ImageProvider(state.today.stage.picture(state.appearance.catStyle)), state.today.stage.label, GlanceModifier.size(44.dp))
+            }
         }
         Text(
             text = state?.today?.let { "${it.totalMl} / ${it.goalMl} ml" } ?: "…",

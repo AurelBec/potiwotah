@@ -77,6 +77,12 @@ import io.github.aurelbec.potiwotah.data.HistoryExporter
 import io.github.aurelbec.potiwotah.data.HydrationRepository
 import io.github.aurelbec.potiwotah.debug.DebugTools
 import io.github.aurelbec.potiwotah.domain.Appearance
+import io.github.aurelbec.potiwotah.domain.CatStyle
+import io.github.aurelbec.potiwotah.domain.MascotStage
+import io.github.aurelbec.potiwotah.ui.Potichat
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import io.github.aurelbec.potiwotah.domain.DayProgress
 import io.github.aurelbec.potiwotah.domain.GoalHistory
 import io.github.aurelbec.potiwotah.domain.QuickAdd
@@ -189,6 +195,9 @@ fun SettingsScreen(viewModel: SettingsViewModel, debugTools: DebugTools? = null)
         val open = page
         if (open == null) {
             Text("Réglages", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+            CatStylePicker(current.appearance.catStyle) { style ->
+                viewModel.updateAppearance { it.copy(catStyle = style) }
+            }
             ProgramCard(current, onGoalChange = viewModel::changeGoal)
             SettingsPage.entries.chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -518,7 +527,7 @@ private fun AmbiancePage(appearance: Appearance, update: ((Appearance) -> Appear
         update { it.copy(haptics = value) }
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    SwitchRow("Animations", "La vague dans le bidon", appearance.animations) { value ->
+    SwitchRow("Animations", "Le potichat et la vague dans le bidon", appearance.animations) { value ->
         update { it.copy(animations = value) }
     }
     Label("Thème")
@@ -548,7 +557,7 @@ private fun WidgetPage(state: SettingsUiState, update: ((Appearance) -> Appearan
                 verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (state.appearance.widgetShowsCat) Text(state.today.stage.emoji, fontSize = 32.sp)
+                if (state.appearance.widgetShowsCat) Potichat(state.today.stage, state.appearance.catStyle, Modifier.size(44.dp))
                 Text(
                     "${state.today.totalMl} / ${state.today.goalMl} ml",
                     fontWeight = FontWeight.Bold,
@@ -739,4 +748,26 @@ private fun Help(text: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Start,
     )
+}
+
+@Composable
+private fun CatStylePicker(selected: CatStyle, onChange: (CatStyle) -> Unit) {
+    Text("Style du potichat", style = MaterialTheme.typography.titleLarge)
+    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        CatStyle.entries.forEach { style ->
+            val active = selected == style
+            val colors = MaterialTheme.colorScheme
+            Surface(
+                modifier = Modifier.weight(1f).selectable(active, role = Role.RadioButton) { onChange(style) },
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                color = if (active) colors.secondaryContainer else colors.surfaceContainerLow,
+                border = BorderStroke(2.dp, if (active) colors.onSurface else colors.outlineVariant),
+            ) {
+                Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Potichat(MascotStage.PIRATE, style, Modifier.size(88.dp))
+                    Text(style.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
 }

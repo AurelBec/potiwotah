@@ -20,7 +20,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.aurelbec.potiwotah.domain.Appearance
@@ -49,19 +52,19 @@ class MainActivity : ComponentActivity() {
                     navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
                 )
             }
-            PotiwotahTheme(appearance.theme) { PotiwotahRoot(container) }
+            PotiwotahTheme(appearance.theme) { PotiwotahRoot(container, appearance) }
         }
     }
 }
 
-private enum class Tab(val emoji: String, val label: String) {
-    HOME("💧", "Accueil"),
-    STATS("📊", "Stats"),
-    SETTINGS("⚙️", "Réglages"),
+private enum class Tab(val icon: Int, val label: String) {
+    HOME(R.drawable.icon_cat, "Accueil"),
+    STATS(R.drawable.icon_chart, "Stats"),
+    SETTINGS(R.drawable.icon_settings, "Réglages"),
 }
 
 @Composable
-private fun PotiwotahRoot(container: AppContainer) {
+private fun PotiwotahRoot(container: AppContainer, appearance: Appearance) {
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     Scaffold(
         bottomBar = {
@@ -70,7 +73,7 @@ private fun PotiwotahRoot(container: AppContainer) {
                     NavigationBarItem(
                         selected = tab == item,
                         onClick = { tab = item },
-                        icon = { Text(item.emoji, fontSize = 22.sp) },
+                        icon = { Icon(painterResource(item.icon), null, Modifier.size(26.dp)) },
                         label = { Text(item.label) },
                     )
                 }
@@ -82,7 +85,7 @@ private fun PotiwotahRoot(container: AppContainer) {
                 Tab.HOME -> HomeScreen(
                     viewModel { HomeViewModel(container.hydrationRepository, container.preferences, container.clock) },
                 )
-                Tab.STATS -> StatsScreen(viewModel { StatsViewModel(container.hydrationRepository, container.clock) })
+                Tab.STATS -> StatsScreen(viewModel { StatsViewModel(container.hydrationRepository, container.clock) }, appearance.catStyle)
                 Tab.SETTINGS -> SettingsScreen(
                     viewModel {
                         SettingsViewModel(
