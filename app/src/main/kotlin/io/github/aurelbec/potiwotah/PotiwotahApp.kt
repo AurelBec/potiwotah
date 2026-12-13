@@ -36,13 +36,14 @@ class AppContainer(context: Context) {
 
     private val refreshWidget: suspend () -> Unit = { HydrationWidget().updateAll(appContext) }
 
+    val preferences = UserPreferences(appContext, onChanged = refreshWidget)
+
     val hydrationRepository = HydrationRepository(
         dao = HydrationDatabase.build(appContext).hydrationDao(),
         clock = clock,
+        preferences = preferences,
         onChanged = refreshWidget,
     )
-
-    val preferences = UserPreferences(appContext, onChanged = refreshWidget)
 
     val reminders = Reminders(appContext, hydrationRepository, preferences, clock)
 

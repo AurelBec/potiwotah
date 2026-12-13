@@ -68,7 +68,6 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -97,20 +96,22 @@ class HomeViewModel(
         HomeUiState(today, HydrationStats.of(days, today.day).streakDays, quickAdd, appearance)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private val _bubble = MutableStateFlow<String?>(null)
-    val bubble: StateFlow<String?> = _bubble.asStateFlow()
+    // Une réaction ne vaut que pour la progression qui l'a déclenchée.
+    private val reaction = MutableStateFlow<Pair<DayProgress, String>?>(null)
+    val bubble: StateFlow<String?> = combine(state, reaction) { current, message ->
+        message?.takeIf { it.first == current?.today }?.second
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun add(vessel: Vessel, amountMl: Int) {
         viewModelScope.launch {
             val progress = repository.addIntake(amountMl, vessel)
-            _bubble.value = Encouragements.after(progress.stage)
+            reaction.value = progress to Encouragements.after(progress.stage)
         }
     }
 
     fun undo() {
         viewModelScope.launch {
-            repository.undoLastIntake()
-            _bubble.value = "Oups, c'est annulé ! 🙀"
+            reaction.value = repository.undoLastIntake() to "Oups, c'est annulé ! 🙀"
         }
     }
 
@@ -203,7 +204,7 @@ private fun HomeScene(state: HomeUiState, bubble: String?, reaction: Int, modifi
                 verticalAlignment = Alignment.Bottom,
             ) {
                 AnimatedCat(
-                    today.stage, state.appearance.catStyle, state.appearance.animations,
+                    today.stage, state.appearance,
                     reaction, Modifier.weight(1.7f).fillMaxHeight(),
                 )
                 Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {

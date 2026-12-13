@@ -79,13 +79,16 @@ import io.github.aurelbec.potiwotah.data.HistoryExporter
 import io.github.aurelbec.potiwotah.data.HydrationRepository
 import io.github.aurelbec.potiwotah.debug.DebugTools
 import io.github.aurelbec.potiwotah.domain.Appearance
+import io.github.aurelbec.potiwotah.domain.CatCoat
 import io.github.aurelbec.potiwotah.domain.CatStyle
 import io.github.aurelbec.potiwotah.domain.DayProgress
 import io.github.aurelbec.potiwotah.domain.GoalHistory
+import io.github.aurelbec.potiwotah.domain.MascotStage
 import io.github.aurelbec.potiwotah.domain.QuickAdd
 import io.github.aurelbec.potiwotah.domain.ReminderMessages
 import io.github.aurelbec.potiwotah.domain.ReminderMode
 import io.github.aurelbec.potiwotah.domain.ReminderSchedule
+import io.github.aurelbec.potiwotah.domain.StageThresholds
 import io.github.aurelbec.potiwotah.domain.ThemeMode
 import io.github.aurelbec.potiwotah.domain.Vessel
 import io.github.aurelbec.potiwotah.preferences.UserPreferences
@@ -93,6 +96,7 @@ import io.github.aurelbec.potiwotah.reminders.Reminders
 import io.github.aurelbec.potiwotah.ui.PotiCard
 import io.github.aurelbec.potiwotah.ui.SectionTitle
 import io.github.aurelbec.potiwotah.ui.SingleLineValue
+import io.github.aurelbec.potiwotah.ui.art
 import io.github.aurelbec.potiwotah.ui.debug.DebugSection
 import io.github.aurelbec.potiwotah.ui.formatHour
 import io.github.aurelbec.potiwotah.ui.formatMl
@@ -154,6 +158,10 @@ class SettingsViewModel(
         viewModelScope.launch { preferences.updateAppearance(transform) }
     }
 
+    fun setThresholds(thresholds: StageThresholds) {
+        viewModelScope.launch { hydration.setThresholds(thresholds) }
+    }
+
     fun export(uri: Uri) {
         viewModelScope.launch {
             _exportStatus.value = runCatching { exporter.exportTo(uri) }.fold(
@@ -208,7 +216,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, debugTools: DebugTools? = null)
                 when (open) {
                     SettingsPage.REMINDERS -> RemindersPage(current, viewModel)
                     SettingsPage.QUICK_ADD -> QuickAddPage(current.quickAdd, viewModel::updateQuickAdd)
-                    SettingsPage.AMBIANCE -> AmbiancePage(current.appearance, viewModel::updateAppearance)
+                    SettingsPage.AMBIANCE -> AmbiancePage(current, viewModel::updateAppearance, viewModel::setThresholds)
                     SettingsPage.WIDGET -> WidgetPage(current, viewModel::updateAppearance)
                     SettingsPage.DATA -> DataPage(viewModel)
                     SettingsPage.ABOUT -> AboutPage()
@@ -284,7 +292,6 @@ private fun reminderSentence(schedule: ReminderSchedule): String {
     if (!schedule.enabled) return "Rappels coupés"
     val count = schedule.times.size
     return when (schedule.mode) {
-        ReminderMode.DEFAULT -> "$count rappels, de 10 h à 18 h"
         ReminderMode.CUSTOM -> if (count == 0) "Aucune heure de rappel choisie" else "$count rappel${if (count > 1) "s" else ""} à heures choisies"
         ReminderMode.INTERVAL ->
             "Un rappel toutes les ${intervalLabel(schedule.intervalMinutes)}, de ${formatHour(schedule.intervalStart)} à ${formatHour(schedule.intervalEnd)}"
@@ -332,7 +339,6 @@ private fun RemindersPage(state: SettingsUiState, viewModel: SettingsViewModel) 
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         when (schedule.mode) {
-            ReminderMode.DEFAULT -> schedule.times.forEach { Pill(formatHour(it)) }
             ReminderMode.CUSTOM -> {
                 schedule.times.forEach { time ->
                     InputChip(
@@ -500,9 +506,47 @@ private fun QuickAddPage(quickAdd: QuickAdd, update: ((QuickAdd) -> QuickAdd) ->
 // ---------- Potichat et ambiance ----------
 
 @Composable
-private fun AmbiancePage(appearance: Appearance, update: ((Appearance) -> Appearance) -> Unit) {
-    CatStylePicker(appearance.catStyle) { style -> update { it.copy(catStyle = style) } }
-    Spacer(Modifier.size(16.dp))
+private fun AmbiancePage(
+    state: SettingsUiState,
+    update: ((Appearance) -> Appearance) -> Unit,
+    setThresholds: (StageThresholds) -> Unit,
+) {
+    val appearance = state.appearance
+    CatPicker(
+        title = "Style du potichat",
+        options = CatStyle.entries,
+        selected = appearance.catStyle,
+        label = CatStyle::label,
+        portrait = { style ->
+            when (style) {
+                CatStyle.PHOTO -> R.drawable.portrait_photo
+                CatStyle.CARTOON -> R.drawable.portrait_cartoon
+            }
+        },
+    ) { style -> update { it.copy(catStyle = style) } }
+    if (appearance.catStyle == CatStyle.CARTOON) {
+        Spacer(Modifier.size(16.dp))
+        CatPicker(
+            title = "Pelage",
+            options = CatCoat.entries,
+            selected = appearance.catCoat,
+            label = CatCoat::label,
+            portrait = { MascotStage.CAMEL.art.poses(it).idle },
+        ) { coat -> update { it.copy(catCoat = coat) } }
+    }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    LinkRow("Seuils de changement", "Quand ton potichat change de stade") { editing = true }
+    if (editing) {
+        StageThresholdDialog(
+            state.today, appearance,
+            onDismiss = { editing = false },
+            onSave = {
+                setThresholds(it)
+                editing = false
+            },
+        )
+    }
+    Spacer(Modifier.size(6.dp))
     var name by rememberSaveable { mutableStateOf(appearance.catName) }
     OutlinedTextField(
         value = name,
@@ -686,18 +730,6 @@ private fun StepButton(symbol: String, description: String, onClick: () -> Unit,
 }
 
 @Composable
-private fun Pill(text: String) {
-    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primaryContainer) {
-        Text(
-            text,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-            fontWeight = FontWeight.ExtraBold,
-        )
-    }
-}
-
-@Composable
 private fun Label(text: String) {
     Text(
         text,
@@ -720,25 +752,29 @@ private fun Help(text: String) {
 }
 
 @Composable
-private fun CatStylePicker(selected: CatStyle, onChange: (CatStyle) -> Unit) {
-    Text("Style du potichat", Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.titleMedium)
-    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        CatStyle.entries.forEach { style ->
-            val active = selected == style
+private fun <T> CatPicker(
+    title: String,
+    options: List<T>,
+    selected: T,
+    label: (T) -> String,
+    portrait: (T) -> Int,
+    onChange: (T) -> Unit,
+) {
+    val compact = options.size > 2
+    Text(title, Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.titleMedium)
+    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)) {
+        options.forEach { option ->
+            val active = selected == option
             val colors = MaterialTheme.colorScheme
             Surface(
-                modifier = Modifier.weight(1f).selectable(active, role = Role.RadioButton) { onChange(style) },
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                modifier = Modifier.weight(1f).selectable(active, role = Role.RadioButton) { onChange(option) },
+                shape = RoundedCornerShape(18.dp),
                 color = if (active) colors.secondaryContainer else colors.surfaceContainerLow,
                 border = BorderStroke(2.dp, if (active) colors.onSurface else colors.outlineVariant),
             ) {
-                Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    val portrait = when (style) {
-                        CatStyle.PHOTO -> R.drawable.portrait_photo
-                        CatStyle.CARTOON -> R.drawable.portrait_cartoon
-                    }
-                    Image(painterResource(portrait), null, Modifier.size(88.dp))
-                    SingleLineValue(style.label, MaterialTheme.typography.titleMedium)
+                Column(Modifier.padding(if (compact) 6.dp else 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Image(painterResource(portrait(option)), null, Modifier.size(if (compact) 72.dp else 88.dp))
+                    SingleLineValue(label(option), if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium)
                 }
             }
         }

@@ -88,7 +88,7 @@ private fun PotiwotahRoot(container: AppContainer, appearance: Appearance) {
                 Tab.HOME -> HomeScreen(
                     viewModel { HomeViewModel(container.hydrationRepository, container.preferences, container.clock) },
                 )
-                Tab.STATS -> StatsScreen(viewModel { StatsViewModel(container.hydrationRepository, container.clock) }, appearance.catStyle)
+                Tab.STATS -> StatsScreen(viewModel { StatsViewModel(container.hydrationRepository, container.clock) }, appearance)
                 Tab.SETTINGS -> SettingsScreen(
                     viewModel {
                         SettingsViewModel(

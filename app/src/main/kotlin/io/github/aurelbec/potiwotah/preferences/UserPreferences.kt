@@ -7,12 +7,17 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.aurelbec.potiwotah.domain.Appearance
+import io.github.aurelbec.potiwotah.domain.CatCoat
 import io.github.aurelbec.potiwotah.domain.CatStyle
 import io.github.aurelbec.potiwotah.domain.QuickAdd
+import io.github.aurelbec.potiwotah.domain.StageHistory
+import io.github.aurelbec.potiwotah.domain.StageThresholds
 import io.github.aurelbec.potiwotah.domain.ThemeMode
 import io.github.aurelbec.potiwotah.domain.Vessel
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -34,6 +39,18 @@ class UserPreferences(
 
     val appearance: Flow<Appearance> = dataStore.data.map { it.toAppearance() }.distinctUntilChanged()
 
+    val stageHistory: Flow<StageHistory> = dataStore.data.map { it[STAGES].orEmpty() }
+        .distinctUntilChanged()
+        .map { rows -> StageHistory(rows.mapNotNull(::decodeThresholds).toMap()) }
+
+    suspend fun saveThresholds(day: LocalDate, thresholds: StageThresholds) {
+        dataStore.edit { prefs ->
+            val others = prefs[STAGES].orEmpty().filterNot { it.startsWith("$day:") }
+            prefs[STAGES] = others.toSet() + encodeThresholds(day, thresholds)
+        }
+        onChanged()
+    }
+
     suspend fun currentAppearance(): Appearance = appearance.first()
 
     suspend fun updateQuickAdd(transform: (QuickAdd) -> QuickAdd) {
@@ -49,6 +66,7 @@ class UserPreferences(
             val updated = transform(prefs.toAppearance())
             prefs[CAT_NAME] = updated.catName
             prefs[CAT_STYLE] = updated.catStyle.name
+            prefs[CAT_COAT] = updated.catCoat.name
             prefs[ENCOURAGEMENTS] = updated.encouragements
             prefs[HAPTICS] = updated.haptics
             prefs[ANIMATIONS] = updated.animations
@@ -61,6 +79,8 @@ class UserPreferences(
     private companion object {
         val CAT_NAME = stringPreferencesKey("cat_name")
         val CAT_STYLE = stringPreferencesKey("cat_style")
+        val CAT_COAT = stringPreferencesKey("cat_coat")
+        val STAGES = stringSetPreferencesKey("stage_thresholds_by_day")
         val ENCOURAGEMENTS = booleanPreferencesKey("encouragements")
         val HAPTICS = booleanPreferencesKey("haptics")
         val ANIMATIONS = booleanPreferencesKey("animations")
@@ -80,6 +100,7 @@ class UserPreferences(
             return Appearance(
                 catName = this[CAT_NAME] ?: defaults.catName,
                 catStyle = CatStyle.entries.firstOrNull { it.name == this[CAT_STYLE] } ?: defaults.catStyle,
+                catCoat = CatCoat.entries.firstOrNull { it.name == this[CAT_COAT] } ?: defaults.catCoat,
                 encouragements = this[ENCOURAGEMENTS] ?: defaults.encouragements,
                 haptics = this[HAPTICS] ?: defaults.haptics,
                 animations = this[ANIMATIONS] ?: defaults.animations,
@@ -88,4 +109,13 @@ class UserPreferences(
             )
         }
     }
+}
+
+internal fun encodeThresholds(day: LocalDate, thresholds: StageThresholds): String =
+    "$day:${thresholds.values().joinToString(",")}"
+
+internal fun decodeThresholds(row: String): Pair<LocalDate, StageThresholds>? {
+    val day = runCatching { LocalDate.parse(row.substringBefore(':')) }.getOrNull() ?: return null
+    val starts = row.substringAfter(':').split(',').map { it.toIntOrNull() ?: return null }
+    return day to (StageThresholds.from(starts) ?: return null)
 }

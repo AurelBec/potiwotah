@@ -156,32 +156,34 @@ class Reminders(
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    private companion object {
-        const val CHANNEL_ID = "reminders"
-        const val NOTIFICATION_ID = 1
+    internal companion object {
+        private const val CHANNEL_ID = "reminders"
+        private const val NOTIFICATION_ID = 1
 
-        val ENABLED = booleanPreferencesKey("enabled")
-        val MODE = stringPreferencesKey("mode")
-        val CUSTOM_TIMES = stringSetPreferencesKey("custom_times")
-        val INTERVAL_START = stringPreferencesKey("interval_start")
-        val INTERVAL_END = stringPreferencesKey("interval_end")
-        val INTERVAL_MINUTES = intPreferencesKey("interval_minutes")
-        val DAYS = stringSetPreferencesKey("days")
-        val QUIET_ONCE_GOAL_REACHED = booleanPreferencesKey("quiet_once_goal_reached")
-        val SKIP_AFTER_RECENT_INTAKE = booleanPreferencesKey("skip_after_recent_intake")
+        private val ENABLED = booleanPreferencesKey("enabled")
+        private val MODE = stringPreferencesKey("mode")
+        private val CUSTOM_TIMES = stringSetPreferencesKey("custom_times")
+        private val INTERVAL_START = stringPreferencesKey("interval_start")
+        private val INTERVAL_END = stringPreferencesKey("interval_end")
+        private val INTERVAL_MINUTES = intPreferencesKey("interval_minutes")
+        private val DAYS = stringSetPreferencesKey("days")
+        private val QUIET_ONCE_GOAL_REACHED = booleanPreferencesKey("quiet_once_goal_reached")
+        private val SKIP_AFTER_RECENT_INTAKE = booleanPreferencesKey("skip_after_recent_intake")
 
-        fun String.toTimeOrNull(): LocalTime? = runCatching { LocalTime.parse(this) }.getOrNull()
+        private fun String.toTimeOrNull(): LocalTime? = runCatching { LocalTime.parse(this) }.getOrNull()
 
         fun Preferences.toSchedule(): ReminderSchedule {
             val defaults = ReminderSchedule()
+            // Le mode fixe de 10 h à 18 h ignorait les anciens champs de l'intervalle.
+            val savedInterval = takeUnless { it[MODE] == "DEFAULT" }
             return ReminderSchedule(
                 enabled = this[ENABLED] ?: defaults.enabled,
                 mode = this[MODE]?.let { name -> ReminderMode.entries.firstOrNull { it.name == name } }
                     ?: defaults.mode,
                 customTimes = this[CUSTOM_TIMES].orEmpty().mapNotNull { it.toTimeOrNull() }.sorted(),
-                intervalStart = this[INTERVAL_START]?.toTimeOrNull() ?: defaults.intervalStart,
-                intervalEnd = this[INTERVAL_END]?.toTimeOrNull() ?: defaults.intervalEnd,
-                intervalMinutes = this[INTERVAL_MINUTES] ?: defaults.intervalMinutes,
+                intervalStart = savedInterval?.get(INTERVAL_START)?.toTimeOrNull() ?: defaults.intervalStart,
+                intervalEnd = savedInterval?.get(INTERVAL_END)?.toTimeOrNull() ?: defaults.intervalEnd,
+                intervalMinutes = savedInterval?.get(INTERVAL_MINUTES) ?: defaults.intervalMinutes,
                 days = this[DAYS]?.mapNotNull { name -> DayOfWeek.entries.firstOrNull { it.name == name } }?.toSet()
                     ?: defaults.days,
                 quietOnceGoalReached = this[QUIET_ONCE_GOAL_REACHED] ?: defaults.quietOnceGoalReached,

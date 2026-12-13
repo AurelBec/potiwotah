@@ -62,7 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import io.github.aurelbec.potiwotah.R
 import io.github.aurelbec.potiwotah.data.HydrationRepository
-import io.github.aurelbec.potiwotah.domain.CatStyle
+import io.github.aurelbec.potiwotah.domain.Appearance
 import io.github.aurelbec.potiwotah.domain.DayDetail
 import io.github.aurelbec.potiwotah.domain.DayProgress
 import io.github.aurelbec.potiwotah.domain.HydrationStats
@@ -145,7 +145,7 @@ class StatsViewModel(private val repository: HydrationRepository, private val cl
 }
 
 @Composable
-fun StatsScreen(viewModel: StatsViewModel, style: CatStyle) {
+fun StatsScreen(viewModel: StatsViewModel, appearance: Appearance) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     state?.let { current ->
         var detailDay by remember { mutableStateOf<String?>(null) }
@@ -154,7 +154,7 @@ fun StatsScreen(viewModel: StatsViewModel, style: CatStyle) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
                 TextButton(onClick = { detailDay = null }) { Text("‹ Calendrier") }
                 if (current.detail.progress.day.toString() == detailDay) {
-                    DayCard(current.detail, current.detail.progress.day == current.today, viewModel.now(), style)
+                    DayCard(current.detail, current.detail.progress.day == current.today, viewModel.now(), appearance)
                 }
             }
         } else StatsContent(
@@ -289,7 +289,7 @@ private fun DayCell(
     val track = MaterialTheme.colorScheme.outlineVariant
     val ring = when {
         progress == null -> Color.Transparent
-        progress.stage == MascotStage.MERMAID -> Color(0xFF9964DF)
+        progress.goalReached && progress.stage == MascotStage.MERMAID -> Color(0xFF9964DF)
         progress.goalReached -> Color(0xFF04AD85)
         else -> Color(0xFF159FDF)
     }
@@ -338,7 +338,7 @@ private fun DayCell(
 
 /** La fiche du jour : son évolution, ses contenants, et chaque prise avec son heure. */
 @Composable
-private fun DayCard(detail: DayDetail, isToday: Boolean, now: LocalTime, style: CatStyle) {
+private fun DayCard(detail: DayDetail, isToday: Boolean, now: LocalTime, appearance: Appearance) {
     val progress = detail.progress
     PotiCard {
         SectionTitle(formatLongDate(progress.day) + if (isToday) " · aujourd’hui" else "")
@@ -347,7 +347,7 @@ private fun DayCard(detail: DayDetail, isToday: Boolean, now: LocalTime, style: 
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Potichat(progress.stage, style, Modifier.size(74.dp))
+            Potichat(progress.stage, appearance, Modifier.size(74.dp))
             Column(Modifier.weight(1f)) {
                 Text("${progress.stage.label} · ${progress.percent} %", style = MaterialTheme.typography.titleSmall)
                 SingleLineValue(formatMl(progress.totalMl), MaterialTheme.typography.titleLarge)

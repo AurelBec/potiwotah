@@ -86,7 +86,7 @@ fun widgetArt(context: Context, day: DayProgress, appearance: Appearance, width:
     val available = width - catSize - 24f
     paint.textSize *= minOf(1f, available / paint.measureText(label))
     val left = (width - catSize - paint.measureText(label)) / 2
-    if (catSize > 0) picture(day.stage.picture(appearance.catStyle), left + catSize * .45f, header * .52f, catSize)
+    if (catSize > 0) picture(day.stage.picture(appearance), left + catSize * .45f, header * .52f, catSize)
     canvas.drawText(label, left + catSize, header * .52f - (paint.ascent() + paint.descent()) / 2, paint)
 
     val buttons = WidgetButtons(width, height)

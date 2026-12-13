@@ -15,23 +15,76 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import io.github.aurelbec.potiwotah.R
+import io.github.aurelbec.potiwotah.domain.Appearance
+import io.github.aurelbec.potiwotah.domain.CatCoat
 import io.github.aurelbec.potiwotah.domain.CatStyle
 import io.github.aurelbec.potiwotah.domain.MascotStage
 import io.github.aurelbec.potiwotah.domain.Vessel
 import kotlinx.coroutines.delay
 
-data class CatArt(val photo: Int, val idle: Int, val blink: Int, val cheer: Int, val badge: Int)
+data class CatPoses(val idle: Int, val blink: Int, val cheer: Int)
 
-val MascotStage.art: CatArt get() = when (this) {
-    MascotStage.CACTUS -> CatArt(R.drawable.photo_cactus, R.drawable.toon_cactus_idle, R.drawable.toon_cactus_blink, R.drawable.toon_cactus_cheer, R.drawable.stage_0)
-    MascotStage.CAMEL -> CatArt(R.drawable.photo_camel, R.drawable.toon_camel_idle, R.drawable.toon_camel_blink, R.drawable.toon_camel_cheer, R.drawable.stage_1)
-    MascotStage.PIRATE -> CatArt(R.drawable.photo_pirate, R.drawable.toon_pirate_idle, R.drawable.toon_pirate_blink, R.drawable.toon_pirate_cheer, R.drawable.stage_2)
-    MascotStage.FISH -> CatArt(R.drawable.photo_fish, R.drawable.toon_fish_idle, R.drawable.toon_fish_blink, R.drawable.toon_fish_cheer, R.drawable.stage_3)
-    MascotStage.CHAMPION -> CatArt(R.drawable.photo_champion, R.drawable.toon_champion_idle, R.drawable.toon_champion_blink, R.drawable.toon_champion_cheer, R.drawable.stage_4)
-    MascotStage.MERMAID -> CatArt(R.drawable.photo_mermaid, R.drawable.toon_mermaid_idle, R.drawable.toon_mermaid_blink, R.drawable.toon_mermaid_cheer, R.drawable.stage_5)
+data class CatArt(
+    val photo: Int,
+    val badge: Int,
+    val ginger: CatPoses,
+    val tuxedo: CatPoses,
+    val grayTabby: CatPoses,
+) {
+    fun poses(coat: CatCoat): CatPoses = when (coat) {
+        CatCoat.GINGER -> ginger
+        CatCoat.TUXEDO -> tuxedo
+        CatCoat.GRAY_TABBY -> grayTabby
+    }
 }
 
-fun MascotStage.picture(style: CatStyle) = if (style == CatStyle.PHOTO) art.photo else art.idle
+private fun illustrations(stage: MascotStage): CatArt = when (stage) {
+    MascotStage.CACTUS -> CatArt(
+        R.drawable.photo_cactus, R.drawable.stage_0,
+        ginger = CatPoses(R.drawable.toon_cactus_idle, R.drawable.toon_cactus_blink, R.drawable.toon_cactus_cheer),
+        tuxedo = CatPoses(R.drawable.toon_tux_cactus_idle, R.drawable.toon_tux_cactus_blink, R.drawable.toon_tux_cactus_cheer),
+        grayTabby = CatPoses(R.drawable.toon_gray_cactus_idle, R.drawable.toon_gray_cactus_blink, R.drawable.toon_gray_cactus_cheer),
+    )
+    MascotStage.CAMEL -> CatArt(
+        R.drawable.photo_camel, R.drawable.stage_1,
+        ginger = CatPoses(R.drawable.toon_camel_idle, R.drawable.toon_camel_blink, R.drawable.toon_camel_cheer),
+        tuxedo = CatPoses(R.drawable.toon_tux_camel_idle, R.drawable.toon_tux_camel_blink, R.drawable.toon_tux_camel_cheer),
+        grayTabby = CatPoses(R.drawable.toon_gray_camel_idle, R.drawable.toon_gray_camel_blink, R.drawable.toon_gray_camel_cheer),
+    )
+    MascotStage.PIRATE -> CatArt(
+        R.drawable.photo_pirate, R.drawable.stage_2,
+        ginger = CatPoses(R.drawable.toon_pirate_idle, R.drawable.toon_pirate_blink, R.drawable.toon_pirate_cheer),
+        tuxedo = CatPoses(R.drawable.toon_tux_pirate_idle, R.drawable.toon_tux_pirate_blink, R.drawable.toon_tux_pirate_cheer),
+        grayTabby = CatPoses(R.drawable.toon_gray_pirate_idle, R.drawable.toon_gray_pirate_blink, R.drawable.toon_gray_pirate_cheer),
+    )
+    MascotStage.FISH -> CatArt(
+        R.drawable.photo_fish, R.drawable.stage_3,
+        ginger = CatPoses(R.drawable.toon_fish_idle, R.drawable.toon_fish_blink, R.drawable.toon_fish_cheer),
+        tuxedo = CatPoses(R.drawable.toon_tux_fish_idle, R.drawable.toon_tux_fish_blink, R.drawable.toon_tux_fish_cheer),
+        grayTabby = CatPoses(R.drawable.toon_gray_fish_idle, R.drawable.toon_gray_fish_blink, R.drawable.toon_gray_fish_cheer),
+    )
+    MascotStage.CHAMPION -> CatArt(
+        R.drawable.photo_champion, R.drawable.stage_4,
+        ginger = CatPoses(R.drawable.toon_champion_idle, R.drawable.toon_champion_blink, R.drawable.toon_champion_cheer),
+        tuxedo = CatPoses(R.drawable.toon_tux_champion_idle, R.drawable.toon_tux_champion_blink, R.drawable.toon_tux_champion_cheer),
+        grayTabby = CatPoses(R.drawable.toon_gray_champion_idle, R.drawable.toon_gray_champion_blink, R.drawable.toon_gray_champion_cheer),
+    )
+    MascotStage.MERMAID -> CatArt(
+        R.drawable.photo_mermaid, R.drawable.stage_5,
+        ginger = CatPoses(R.drawable.toon_mermaid_idle, R.drawable.toon_mermaid_blink, R.drawable.toon_mermaid_cheer),
+        tuxedo = CatPoses(R.drawable.toon_tux_mermaid_idle, R.drawable.toon_tux_mermaid_blink, R.drawable.toon_tux_mermaid_cheer),
+        grayTabby = CatPoses(R.drawable.toon_gray_mermaid_idle, R.drawable.toon_gray_mermaid_blink, R.drawable.toon_gray_mermaid_cheer),
+    )
+}
+
+private val illustrationsByStage = MascotStage.entries.associateWith(::illustrations)
+
+val MascotStage.art: CatArt get() = illustrationsByStage.getValue(this)
+
+fun MascotStage.picture(appearance: Appearance): Int = when (appearance.catStyle) {
+    CatStyle.PHOTO -> art.photo
+    CatStyle.CARTOON -> art.poses(appearance.catCoat).idle
+}
 
 val Vessel.picture: Int get() = when (this) {
     Vessel.SMALL_GLASS -> R.drawable.glass
@@ -40,21 +93,21 @@ val Vessel.picture: Int get() = when (this) {
 }
 
 @Composable
-fun Potichat(stage: MascotStage, style: CatStyle, modifier: Modifier = Modifier) {
-    Image(painterResource(stage.picture(style)), stage.label, modifier)
+fun Potichat(stage: MascotStage, appearance: Appearance, modifier: Modifier = Modifier) {
+    Image(painterResource(stage.picture(appearance)), stage.label, modifier)
 }
 
 @Composable
-fun AnimatedCat(stage: MascotStage, style: CatStyle, animated: Boolean, reaction: Int, modifier: Modifier) {
-    if (!animated) {
-        Potichat(stage, style, modifier)
+fun AnimatedCat(stage: MascotStage, appearance: Appearance, reaction: Int, modifier: Modifier) {
+    if (!appearance.animations) {
+        Potichat(stage, appearance, modifier)
         return
     }
     var taps by remember { mutableIntStateOf(0) }
     val bounce = remember { Animatable(0f) }
     var blinking by remember { mutableIntStateOf(0) }
-    LaunchedEffect(style) {
-        if (style == CatStyle.CARTOON) while (true) {
+    LaunchedEffect(appearance.catStyle) {
+        if (appearance.catStyle == CatStyle.CARTOON) while (true) {
             delay(3900)
             blinking = 1
             delay(130)
@@ -72,12 +125,12 @@ fun AnimatedCat(stage: MascotStage, style: CatStyle, animated: Boolean, reaction
             })
         }
     }
-    val art = stage.art
+    val poses = stage.art.poses(appearance.catCoat)
     val frame = when {
-        style == CatStyle.PHOTO -> art.photo
-        bounce.value > 0.22f -> art.cheer
-        blinking == 1 -> art.blink
-        else -> art.idle
+        appearance.catStyle == CatStyle.PHOTO -> stage.art.photo
+        bounce.value > 0.22f -> poses.cheer
+        blinking == 1 -> poses.blink
+        else -> poses.idle
     }
     Image(
         painterResource(frame), stage.label,

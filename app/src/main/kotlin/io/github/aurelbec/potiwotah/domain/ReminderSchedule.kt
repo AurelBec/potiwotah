@@ -6,18 +6,17 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 
 enum class ReminderMode(val label: String) {
-    DEFAULT("Toutes les 2 h"),
-    CUSTOM("Heures choisies"),
     INTERVAL("Intervalle"),
+    CUSTOM("Heures custom"),
 }
 
 /** Le programme des rappels « Bois de l'eau » (spec § Onglet 3). */
 data class ReminderSchedule(
     val enabled: Boolean = false,
-    val mode: ReminderMode = ReminderMode.DEFAULT,
+    val mode: ReminderMode = ReminderMode.INTERVAL,
     val customTimes: List<LocalTime> = emptyList(),
-    val intervalStart: LocalTime = LocalTime.of(9, 0),
-    val intervalEnd: LocalTime = LocalTime.of(19, 0),
+    val intervalStart: LocalTime = LocalTime.of(10, 0),
+    val intervalEnd: LocalTime = LocalTime.of(18, 0),
     val intervalMinutes: Int = 120,
     val days: Set<DayOfWeek> = DayOfWeek.entries.toSet(),
     /** Plus de rappel une fois l'objectif du jour atteint. */
@@ -27,7 +26,6 @@ data class ReminderSchedule(
 ) {
     val times: List<LocalTime>
         get() = when (mode) {
-            ReminderMode.DEFAULT -> DEFAULT_TIMES
             ReminderMode.CUSTOM -> customTimes.distinct().sorted()
             ReminderMode.INTERVAL -> {
                 val start = intervalStart.toSecondOfDay() / 60
@@ -60,7 +58,6 @@ data class ReminderSchedule(
     }
 
     companion object {
-        val DEFAULT_TIMES: List<LocalTime> = listOf(10, 12, 14, 16, 18).map { LocalTime.of(it, 0) }
         val INTERVAL_CHOICES = listOf(90, 120, 180)
         const val MIN_INTERVAL_MINUTES = 30
         val RECENT_INTAKE: Duration = Duration.ofMinutes(30)

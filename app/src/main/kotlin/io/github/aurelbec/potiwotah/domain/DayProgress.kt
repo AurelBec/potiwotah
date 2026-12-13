@@ -3,11 +3,16 @@ package io.github.aurelbec.potiwotah.domain
 import java.time.LocalDate
 
 /** Une journée : ce qui a été bu, comparé à l'objectif en vigueur ce jour-là. */
-data class DayProgress(val day: LocalDate, val totalMl: Int, val goalMl: Int) {
+data class DayProgress(
+    val day: LocalDate,
+    val totalMl: Int,
+    val goalMl: Int,
+    val thresholds: StageThresholds = StageThresholds.DEFAULT,
+) {
     val fraction: Float get() = if (goalMl <= 0) 0f else totalMl.toFloat() / goalMl
     val percent: Int get() = if (goalMl <= 0) 0 else totalMl * 100 / goalMl
     val goalReached: Boolean get() = goalMl > 0 && totalMl >= goalMl
-    val stage: MascotStage get() = MascotStage.of(totalMl, goalMl)
+    val stage: MascotStage get() = thresholds.stageAt(totalMl, goalMl)
 }
 
 /** Le stade du potichat, déduit de la progression de la journée (spec § Onglet 1). */
@@ -21,18 +26,7 @@ enum class MascotStage(val emoji: String, val label: String) {
     ;
 
     companion object {
-        fun of(totalMl: Int, goalMl: Int): MascotStage {
-            if (goalMl <= 0) return CACTUS
-            if (totalMl > goalMl) return MERMAID
-            val percent = totalMl * 100 / goalMl
-            return when {
-                percent < 20 -> CACTUS
-                percent < 50 -> CAMEL
-                percent < 70 -> PIRATE
-                percent < 90 -> FISH
-                else -> CHAMPION
-            }
-        }
+        fun of(totalMl: Int, goalMl: Int): MascotStage = StageThresholds.DEFAULT.stageAt(totalMl, goalMl)
     }
 }
 

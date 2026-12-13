@@ -7,7 +7,9 @@ import io.github.aurelbec.potiwotah.domain.DayProgress
 import io.github.aurelbec.potiwotah.domain.GoalChange
 import io.github.aurelbec.potiwotah.domain.GoalHistory
 import io.github.aurelbec.potiwotah.domain.Intake
+import io.github.aurelbec.potiwotah.domain.StageThresholds
 import io.github.aurelbec.potiwotah.domain.Vessel
+import io.github.aurelbec.potiwotah.preferences.UserPreferences
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -19,6 +21,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -34,29 +37,30 @@ import kotlinx.coroutines.flow.map
 class HydrationRepository(
     private val dao: HydrationDao,
     private val clock: Clock,
+    private val preferences: UserPreferences,
     private val onChanged: suspend () -> Unit = {},
 ) {
     fun observeToday(): Flow<DayProgress> = currentDay().flatMapLatest { day ->
-        combine(dao.observeTotalOn(day.key), goalHistory()) { total, goals ->
-            DayProgress(day, total, goals.goalOn(day))
+        combine(dao.observeTotalOn(day.key), goalHistory(), preferences.stageHistory) { total, goals, stages ->
+            DayProgress(day, total, goals.goalOn(day), stages.on(day))
         }
     }
 
     /** Une [DayProgress] par journée de [from] à [to] inclus, à 0 ml pour les journées sans prise. */
     fun observeDays(from: LocalDate, to: LocalDate): Flow<List<DayProgress>> =
-        combine(dao.observeTotalsBetween(from.key, to.key), goalHistory()) { rows, goals ->
+        combine(dao.observeTotalsBetween(from.key, to.key), goalHistory(), preferences.stageHistory) { rows, goals, stages ->
             val totals = rows.associate { LocalDate.parse(it.day) to it.totalMl }
             generateSequence(from) { it.plusDays(1) }
                 .takeWhile { !it.isAfter(to) }
-                .map { day -> DayProgress(day, totals[day] ?: 0, goals.goalOn(day)) }
+                .map { day -> DayProgress(day, totals[day] ?: 0, goals.goalOn(day), stages.on(day)) }
                 .toList()
         }
 
     /** La fiche de [day] : sa progression et chacune de ses prises. */
     fun observeDay(day: LocalDate): Flow<DayDetail> =
-        combine(dao.observeIntakesOn(day.key), goalHistory()) { rows, goals ->
+        combine(dao.observeIntakesOn(day.key), goalHistory(), preferences.stageHistory) { rows, goals, stages ->
             val intakes = rows.map { it.toDomain() }
-            DayDetail(DayProgress(day, intakes.sumOf { it.amountMl }, goals.goalOn(day)), intakes)
+            DayDetail(DayProgress(day, intakes.sumOf { it.amountMl }, goals.goalOn(day), stages.on(day)), intakes)
         }
 
     /** La journée de la toute première prise, null tant qu'il n'y en a aucune. */
@@ -122,9 +126,13 @@ class HydrationRepository(
         onChanged()
     }
 
+    suspend fun setThresholds(thresholds: StageThresholds) {
+        preferences.saveThresholds(today(), thresholds)
+    }
+
     private suspend fun progressOn(day: LocalDate): DayProgress {
         val goals = GoalHistory(dao.goalChanges().map { it.toDomain() })
-        return DayProgress(day, dao.totalOn(day.key), goals.goalOn(day))
+        return DayProgress(day, dao.totalOn(day.key), goals.goalOn(day), preferences.stageHistory.first().on(day))
     }
 
     private fun goalHistory(): Flow<GoalHistory> =

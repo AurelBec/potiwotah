@@ -82,6 +82,7 @@ n'est plus testable.
 | Journée, progression | `DayProgress` |
 | Objectif | `GoalChange`, `GoalHistory` |
 | Potichat, stade | `MascotStage` |
+| Pelage, seuils et historique des seuils | `CatCoat`, `StageThresholds`, `StageHistory` |
 | Bidon | `Bidon` (composable) |
 | Encouragement | `Encouragements` |
 | Série, taux de réussite | `HydrationStats` |
@@ -113,7 +114,15 @@ suit les dimensions du widget et la densité de l’écran, avec un plafond pour
 La maquette dans `docs/preview/` sert de référence. Android utilise Compose, les polices Nunito
 et Fredoka et les illustrations locales dans `drawable-nodpi`. Le style du chat (Cartoon par défaut
 ou Photo) est mémorisé par DataStore indépendamment du mode clair ou sombre. Le style BD est
-réservé à la maquette. L’icône du lanceur garde le portrait Cartoon avec le gobelet.
+réservé à la maquette. Le pelage Cartoon (roux, tuxedo ou gris tigré) est conservé quand on
+passe en Photo. L’icône du lanceur garde le portrait Cartoon roux avec le gobelet.
+
+Les cinq seuils de changement du potichat se règlent en pourcentage de l’objectif. Le cactus
+commence à zéro. Les quatre premiers seuils sont ordonnés entre 1 et 100 %. La sirène peut
+aller jusqu’à 150 %, avec un cran « > 100 % » pour conserver le passage au premier ml de
+dépassement. Par défaut, les seuils suivent la spec. Le bilan de réussite reste lié à l’objectif.
+`HydrationRepository` associe à chaque journée les seuils en vigueur à sa date. DataStore
+conserve une entrée par date de modification, y compris pour un retour aux valeurs par défaut.
 
 - **Accueil** avec décor marin, bulle, chat interactif, bidon gradué (100 % au sommet), total,
   trois contenants configurables, annulation et série. L’accueil reste fixe sous la barre d’état
@@ -124,19 +133,19 @@ réservé à la maquette. L’icône du lanceur garde le portrait Cartoon avec l
   le bilan du mois (jours à l'objectif, moyenne, meilleure série, jours par stade). Flèches pour changer de mois.
 - **Réglages** (l'onglet Objectifs, renommé) : un sommaire « Ton programme » avec l'objectif − / +
   sur place, puis une ligne illustrée par thème qui ouvre sa page.
-  - Rappels : interrupteur ; toutes les 2 h, heures choisies ou intervalle ; jours actifs ; silence
-    une fois l'objectif atteint ; pas de rappel juste après une prise ; son et vibration (réglages
-    Android du canal) ; aperçu de la notification.
+  - Rappels propose « Intervalle » (par défaut, toutes les 2 h de 10 h à 18 h) puis « Heures custom ».
+    On peut choisir les jours actifs, couper les rappels après une prise ou une fois l’objectif
+    atteint, régler le son et la vibration dans Android et voir un aperçu de la notification.
   - Ajout rapide : la quantité de chacun des trois contenants sur l’accueil et le widget.
-  - Potichat et ambiance regroupe le choix Photo ou Cartoon, le nom, les bulles d’encouragement,
-    la vibration, les animations et le thème clair, sombre ou système.
+  - Potichat et ambiance regroupe le choix Photo ou Cartoon, le pelage, les seuils, le nom,
+    les bulles d’encouragement, la vibration, les animations et le thème clair, sombre ou système.
   - Widget : format initial 2×2 redimensionnable, potichat affiché ou non.
   - Données : corriger une journée, exporter et importer en CSV, sauvegarde Android, tout effacer.
   - À propos : version, nouveautés, licences. Les outils de test restent en bas, en debug seulement.
 
 Reste à faire, à peu près par ordre d'impact :
 
-1. **Réglages prévus mais pas encore faits** : pelage du potichat (avec ses illustrations), sons,
+1. **Réglages prévus mais pas encore faits** : sons,
    import d'une sauvegarde, tout effacer, correction d'une journée passée.
 2. **Micro-interactions** : bulles qui remontent dans le bidon, rebond des boutons, son glouglou /
    miaou (`SoundPool`), coupés par les réglages Sons et Animations.
@@ -146,12 +155,9 @@ Reste à faire, à peu près par ordre d'impact :
 
 ### Questions produit ouvertes
 
-- Stade sirène dès qu'on dépasse l'objectif, même de 50 ml (spec) : avec des gourdes de 500 ml,
-  presque chaque jour réussi finit sirène. Passer le seuil à 110 % ?
 - La spec demande un graphique en barres semaine / mois ; le calendrier retenu le remplace. À confirmer.
 - Silence une fois l'objectif atteint : activé par défaut (choix provisoire ; avant, les rappels continuaient).
 - Les rappels sont désactivés au premier lancement, à activer dans les réglages : faut-il les
   proposer dès l'ouverture ?
 - Corriger une journée passée (depuis sa fiche dans Stats) : jusqu'où remonter, et avec quel écran ?
-- Rappels : le mode « intervalle » vaut-il sa place ? Le nom du potichat sert-il ailleurs que dans
-  les notifications ?
+- Le nom du potichat sert-il ailleurs que dans les notifications et le résumé des réglages ?
