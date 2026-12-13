@@ -40,7 +40,6 @@ class UserPreferences(
         dataStore.edit { prefs ->
             val updated = transform(prefs.toQuickAdd())
             Vessel.entries.forEach { prefs[amountKey(it)] = updated.amountOf(it) }
-            prefs[ON_WIDGET] = updated.onWidget.joinToString(",") { it.name }
         }
         onChanged()
     }
@@ -60,7 +59,6 @@ class UserPreferences(
     }
 
     private companion object {
-        val ON_WIDGET = stringPreferencesKey("widget_vessels")
         val CAT_NAME = stringPreferencesKey("cat_name")
         val CAT_STYLE = stringPreferencesKey("cat_style")
         val ENCOURAGEMENTS = booleanPreferencesKey("encouragements")
@@ -72,10 +70,8 @@ class UserPreferences(
         fun amountKey(vessel: Vessel) = intPreferencesKey("amount_${vessel.name}")
 
         fun Preferences.toQuickAdd(): QuickAdd {
-            val onWidget = this[ON_WIDGET]?.split(",")?.mapNotNull { Vessel.fromName(it) }.orEmpty()
             return QuickAdd(
                 amounts = Vessel.entries.mapNotNull { vessel -> this[amountKey(vessel)]?.let { vessel to it } }.toMap(),
-                onWidget = onWidget.ifEmpty { QuickAdd.DEFAULT_WIDGET },
             )
         }
 

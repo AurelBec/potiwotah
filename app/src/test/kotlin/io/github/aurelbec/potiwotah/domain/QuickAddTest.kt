@@ -17,17 +17,9 @@ class QuickAddTest {
     }
 
     @Test
-    fun `un troisieme contenant sur le widget remplace le plus ancien`() {
-        val quickAdd = QuickAdd(onWidget = listOf(Vessel.CUP, Vessel.FLASK)).toggleWidget(Vessel.SMALL_GLASS)
-        assertEquals(listOf(Vessel.FLASK, Vessel.SMALL_GLASS), quickAdd.onWidget)
-        assertEquals(listOf(Vessel.SMALL_GLASS, Vessel.FLASK), quickAdd.widgetVessels) // ordre de l'accueil
-    }
-
-    @Test
-    fun `le widget garde toujours au moins un contenant`() {
-        val single = QuickAdd(onWidget = listOf(Vessel.CUP))
-        assertEquals(single, single.toggleWidget(Vessel.CUP))
-        assertEquals(listOf(Vessel.FLASK), QuickAdd().toggleWidget(Vessel.CUP).onWidget)
+    fun `les trois quantites sont independantes meme si deux valeurs coincident`() {
+        val quickAdd = QuickAdd().withAmount(Vessel.CUP, 500).withAmount(Vessel.FLASK, 900)
+        assertEquals(listOf(100, 500, 900), Vessel.entries.map(quickAdd::amountOf))
     }
 
     @Test

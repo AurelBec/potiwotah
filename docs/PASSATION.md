@@ -14,10 +14,10 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
   Les trois poses Cartoon (repos, clignement et réaction) sont des PNG issus des dessins SVG.
 
 - `main` contient les 3 écrans retenus (accueil, stats en calendrier, réglages en sommaire) et le
-  schéma Room v2. CI verte, pré-release « Build de test 10 » publiée.
-- **Jamais lancée sur un vrai téléphone ni sur un émulateur.** Première chose à faire : installer le
-  nouvel APK debug et noter ce qui cloche (rendu du bidon, calendrier, sous-pages des réglages,
-  widget, rappels, export CSV).
+  schéma Room v2. CI verte, pré-release « Build de test 13 » publiée.
+- Premier test sur téléphone effectué. À revérifier après les corrections du 13 décembre :
+  barre système masquée et rappelable par balayage, bras de la sirène, heures avec grande police,
+  trois actions du widget avec volumes distincts, affichage au-delà de 100 % et redimensionnement.
 
 ## À décider ou nettoyer
 

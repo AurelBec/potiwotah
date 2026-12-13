@@ -6,37 +6,33 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.glance.Button
-import androidx.glance.Image
-import androidx.glance.ImageProvider
-import androidx.glance.layout.size
-import io.github.aurelbec.potiwotah.ui.picture
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
+import androidx.glance.LocalSize
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
-import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
 import androidx.glance.layout.Column
+import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
-import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
-import androidx.glance.layout.padding
-import androidx.glance.layout.width
-import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
 import io.github.aurelbec.potiwotah.MainActivity
 import io.github.aurelbec.potiwotah.appContainer
 import io.github.aurelbec.potiwotah.domain.Appearance
@@ -44,9 +40,12 @@ import io.github.aurelbec.potiwotah.domain.DayProgress
 import io.github.aurelbec.potiwotah.domain.QuickAdd
 import io.github.aurelbec.potiwotah.domain.Vessel
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 
 /** Le widget d'écran d'accueil : le potichat, le compteur du jour et l'ajout en un clic. */
 class HydrationWidget : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val container = context.appContainer()
         val content = combine(
@@ -54,9 +53,10 @@ class HydrationWidget : GlanceAppWidget() {
             container.preferences.quickAdd,
             container.preferences.appearance,
         ) { today, quickAdd, appearance -> WidgetState(today, quickAdd, appearance) }
+        val initial = content.first()
         provideContent {
             val flow = remember { content }
-            val state by flow.collectAsState(initial = null)
+            val state by flow.collectAsState(initial = initial)
             GlanceTheme { WidgetContent(state) }
         }
     }
@@ -81,38 +81,31 @@ private val AmountKey = ActionParameters.Key<Int>("amountMl")
 private val VesselKey = ActionParameters.Key<String>("vessel")
 
 @Composable
-private fun WidgetContent(state: WidgetState?) {
-    Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .background(GlanceTheme.colors.widgetBackground)
-            .cornerRadius(24.dp)
-            .padding(8.dp)
-            .clickable(actionStartActivity<MainActivity>()),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        if (state?.appearance?.widgetShowsCat != false) {
-            if (state != null) {
-                Image(ImageProvider(state.today.stage.picture(state.appearance.catStyle)), state.today.stage.label, GlanceModifier.size(44.dp))
-            }
-        }
-        Text(
-            text = state?.today?.let { "${it.totalMl} / ${it.goalMl} ml" } ?: "…",
-            style = TextStyle(color = GlanceTheme.colors.onSurface, fontWeight = FontWeight.Bold),
-        )
-        Spacer(GlanceModifier.height(6.dp))
-        val quickAdd = state?.quickAdd ?: QuickAdd()
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            quickAdd.widgetVessels.forEachIndexed { index, vessel ->
-                val amountMl = quickAdd.amountOf(vessel)
-                if (index > 0) Spacer(GlanceModifier.width(6.dp))
-                Button(
-                    text = "+$amountMl",
-                    onClick = actionRunCallback<AddIntakeAction>(
-                        actionParametersOf(AmountKey to amountMl, VesselKey to vessel.name),
-                    ),
-                )
+private fun WidgetContent(state: WidgetState) {
+    val context = LocalContext.current
+    val size = LocalSize.current
+    val width = size.width.value.coerceAtLeast(96f)
+    val height = size.height.value.coerceAtLeast(60f)
+    val day = state.today
+    val art = remember(width, height, day, state.appearance) {
+        widgetArt(context, day, state.appearance, width, height)
+    }
+    Column(GlanceModifier.fillMaxSize().background(ImageProvider(art), ContentScale.FillBounds)) {
+        Box(
+            GlanceModifier.fillMaxWidth().defaultWeight()
+                .semantics { contentDescription = "Ouvrir Potiwotah, ${day.percent} %, ${day.totalMl} ml sur ${day.goalMl} ml" }
+                .clickable(actionStartActivity<MainActivity>()),
+        ) {}
+        Row(GlanceModifier.fillMaxWidth().height(actionHeight(height).dp)) {
+            Vessel.entries.forEach { vessel ->
+                val amountMl = state.quickAdd.amountOf(vessel)
+                Box(
+                    GlanceModifier.defaultWeight().fillMaxHeight()
+                        .semantics { contentDescription = "Ajouter ${vessel.label}, $amountMl ml" }
+                        .clickable(actionRunCallback<AddIntakeAction>(
+                            actionParametersOf(AmountKey to amountMl, VesselKey to vessel.name),
+                        )),
+                ) {}
             }
         }
     }

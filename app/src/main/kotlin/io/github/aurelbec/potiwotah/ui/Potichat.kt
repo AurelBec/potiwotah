@@ -84,6 +84,6 @@ fun AnimatedCat(stage: MascotStage, style: CatStyle, animated: Boolean, reaction
         modifier.graphicsLayer {
             translationY = -10.dp.toPx() * bounce.value
             rotationZ = -4f * bounce.value
-        }.clickable(onClickLabel = "Faire réagir le chat") { taps++ },
+        }.clickable(interactionSource = null, indication = null, onClickLabel = "Faire réagir le chat") { taps++ },
     )
 }

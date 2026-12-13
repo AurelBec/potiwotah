@@ -1,16 +1,24 @@
 package io.github.aurelbec.potiwotah.ui.home
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -21,12 +29,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import io.github.aurelbec.potiwotah.R
 import io.github.aurelbec.potiwotah.data.HydrationRepository
 import io.github.aurelbec.potiwotah.domain.Appearance
 import io.github.aurelbec.potiwotah.domain.DayProgress
@@ -45,28 +60,16 @@ import io.github.aurelbec.potiwotah.domain.HydrationStats
 import io.github.aurelbec.potiwotah.domain.QuickAdd
 import io.github.aurelbec.potiwotah.domain.Vessel
 import io.github.aurelbec.potiwotah.preferences.UserPreferences
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import io.github.aurelbec.potiwotah.R
 import io.github.aurelbec.potiwotah.ui.AnimatedCat
-import io.github.aurelbec.potiwotah.ui.picture
-import io.github.aurelbec.potiwotah.ui.theme.Ink
-import io.github.aurelbec.potiwotah.ui.theme.DisplayFont
+import io.github.aurelbec.potiwotah.ui.SingleLineValue
 import io.github.aurelbec.potiwotah.ui.formatLongDate
 import io.github.aurelbec.potiwotah.ui.formatMl
 import io.github.aurelbec.potiwotah.ui.formatNumber
+import io.github.aurelbec.potiwotah.ui.picture
+import io.github.aurelbec.potiwotah.ui.theme.DisplayFont
+import io.github.aurelbec.potiwotah.ui.theme.Ink
+import io.github.aurelbec.potiwotah.ui.theme.isDark
+import io.github.aurelbec.potiwotah.ui.theme.skyColor
 import java.time.Clock
 import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -168,13 +171,13 @@ private fun HomeContent(
     onUndo: () -> Unit,
 ) {
     val today = state.today
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val sky = if (dark) Color(0xFF173650) else Color(0xFFB8EAFF)
+    val dark = isDark(state.appearance.theme)
+    val sky = skyColor(dark)
     var reaction by remember { mutableIntStateOf(0) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val sceneHeight = (maxHeight - 305.dp).coerceIn(280.dp, 510.dp)
         Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(
@@ -182,10 +185,13 @@ private fun HomeContent(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Image(painterResource(R.drawable.icon_drop), null, Modifier.size(32.dp))
-                Text("Potiwotah", Modifier.weight(1f), fontFamily = DisplayFont, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                SingleLineValue("Potiwotah", MaterialTheme.typography.headlineMedium, Modifier.weight(1f))
                 if (state.streakDays > 0) {
                     Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.tertiaryContainer) {
-                        Text("🔥 ${state.streakDays} j", Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+                        Row(Modifier.padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Image(painterResource(R.drawable.icon_flame), "Série en cours", Modifier.size(22.dp))
+                            Text(" ${state.streakDays} j", fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -248,7 +254,8 @@ private fun HomeContent(
                 }
             }
             TextButton(onClick = onUndo, enabled = today.totalMl > 0) {
-                Text("↶ Annuler la dernière prise", fontWeight = FontWeight.ExtraBold)
+                Icon(painterResource(R.drawable.icon_undo), null)
+                Text("Annuler la dernière prise", Modifier.padding(start = 6.dp), fontWeight = FontWeight.ExtraBold)
             }
             Text(formatLongDate(today.day), style = MaterialTheme.typography.labelMedium)
         }
@@ -268,8 +275,8 @@ private fun VesselButton(vessel: Vessel, amountMl: Int, onClick: () -> Unit, mod
     ) {
         Column(Modifier.padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Image(painterResource(vessel.picture), null, Modifier.size(46.dp))
-            Text(vessel.label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
-            Text("+ ${formatMl(amountMl)}", fontFamily = DisplayFont, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            SingleLineValue(vessel.label, MaterialTheme.typography.labelLarge)
+            SingleLineValue("+ ${formatMl(amountMl)}", MaterialTheme.typography.titleMedium)
         }
     }
 }

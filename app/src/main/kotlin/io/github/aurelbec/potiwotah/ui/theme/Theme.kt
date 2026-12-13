@@ -2,15 +2,17 @@ package io.github.aurelbec.potiwotah.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import io.github.aurelbec.potiwotah.domain.ThemeMode
-import androidx.compose.material3.Typography
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
 import io.github.aurelbec.potiwotah.R
+import io.github.aurelbec.potiwotah.domain.ThemeMode
 
 private val LightColors = lightColorScheme(
     primary = Color(0xFF006A99),
@@ -80,11 +82,21 @@ fun PotiwotahTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -
     MaterialTheme(typography = PotiType, colorScheme = if (isDark(mode)) DarkColors else LightColors, content = content)
 }
 
+fun skyColor(dark: Boolean) = if (dark) Color(0xFF173650) else Color(0xFFB8EAFF)
+
 val Ink = Color(0xFF172E50)
-val DisplayFont = FontFamily(Font(R.font.fredoka))
-private val BodyFont = FontFamily(Font(R.font.nunito))
+
+// These variable fonts default to their lightest weight unless the axis is set.
+private fun family(id: Int, normal: Int, bold: Int) = FontFamily(
+    Font(id, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(normal))),
+    Font(id, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(bold))),
+)
+
+val DisplayFont = family(R.font.fredoka, 550, 650)
+private val BodyFont = family(R.font.nunito, 600, 800)
 private val PotiType = Typography().run {
     copy(
+        headlineMedium = headlineMedium.copy(fontFamily = DisplayFont),
         headlineSmall = headlineSmall.copy(fontFamily = DisplayFont),
         titleLarge = titleLarge.copy(fontFamily = DisplayFont),
         titleMedium = titleMedium.copy(fontFamily = DisplayFont),

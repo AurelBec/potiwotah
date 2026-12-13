@@ -3,21 +3,14 @@
 package io.github.aurelbec.potiwotah.ui.stats
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.res.painterResource
-import io.github.aurelbec.potiwotah.domain.CatStyle
-import io.github.aurelbec.potiwotah.ui.Potichat
-import io.github.aurelbec.potiwotah.ui.art
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -29,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -38,8 +30,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +46,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -62,18 +60,24 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import io.github.aurelbec.potiwotah.R
 import io.github.aurelbec.potiwotah.data.HydrationRepository
+import io.github.aurelbec.potiwotah.domain.CatStyle
 import io.github.aurelbec.potiwotah.domain.DayDetail
 import io.github.aurelbec.potiwotah.domain.DayProgress
 import io.github.aurelbec.potiwotah.domain.HydrationStats
 import io.github.aurelbec.potiwotah.domain.MascotStage
 import io.github.aurelbec.potiwotah.domain.MonthSummary
 import io.github.aurelbec.potiwotah.ui.PotiCard
+import io.github.aurelbec.potiwotah.ui.Potichat
 import io.github.aurelbec.potiwotah.ui.SectionTitle
+import io.github.aurelbec.potiwotah.ui.SingleLineValue
+import io.github.aurelbec.potiwotah.ui.art
 import io.github.aurelbec.potiwotah.ui.formatHour
 import io.github.aurelbec.potiwotah.ui.formatLongDate
 import io.github.aurelbec.potiwotah.ui.formatMl
 import io.github.aurelbec.potiwotah.ui.formatNumber
+import io.github.aurelbec.potiwotah.ui.picture
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
@@ -213,7 +217,7 @@ private fun KpiRow(stats: HydrationStats) {
 private fun Kpi(value: String, label: String, color: Color, onColor: Color, modifier: Modifier = Modifier) {
     Surface(modifier, shape = RoundedCornerShape(18.dp), color = color, contentColor = onColor) {
         Column(Modifier.padding(horizontal = 10.dp, vertical = 12.dp)) {
-            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+            SingleLineValue(value, MaterialTheme.typography.titleMedium)
             Text(label, style = MaterialTheme.typography.labelMedium)
         }
     }
@@ -337,27 +341,17 @@ private fun DayCell(
 private fun DayCard(detail: DayDetail, isToday: Boolean, now: LocalTime, style: CatStyle) {
     val progress = detail.progress
     PotiCard {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionTitle(formatLongDate(progress.day) + if (isToday) " · aujourd’hui" else "")
+        Row(
+            Modifier.padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Potichat(progress.stage, style, Modifier.size(74.dp))
             Column(Modifier.weight(1f)) {
-                Text(
-                    formatLongDate(progress.day) + if (isToday) ", aujourd'hui" else "",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.ExtraBold,
-                )
-                Text(
-                    "${progress.stage.label} · ${progress.percent} %",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(formatMl(progress.totalMl), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
-                Text(
-                    "sur ${formatMl(progress.goalMl)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Text("${progress.stage.label} · ${progress.percent} %", style = MaterialTheme.typography.titleSmall)
+                SingleLineValue(formatMl(progress.totalMl), MaterialTheme.typography.titleLarge)
+                Text("sur ${formatMl(progress.goalMl)}", style = MaterialTheme.typography.bodyMedium)
             }
         }
         if (detail.intakes.isEmpty()) {
@@ -382,38 +376,48 @@ private fun DayCard(detail: DayDetail, isToday: Boolean, now: LocalTime, style: 
                     else -> vessel.label.lowercase(Locale.FRENCH)
                 }
                 Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceVariant) {
-                    Text(
-                        "${vessel?.emoji ?: "💧"} $count $name",
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
+                    Row(
+                        Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Image(painterResource(vessel?.picture ?: R.drawable.icon_drop), null, Modifier.size(22.dp))
+                        Text("$count $name", style = MaterialTheme.typography.labelLarge)
+                    }
                 }
             }
         }
-        Column(Modifier.padding(top = 6.dp)) {
-            detail.chronological.asReversed().forEachIndexed { index, intake ->
-                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Text(
-                        formatHour(intake.time),
-                        modifier = Modifier.width(56.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(intake.vessel?.emoji ?: "💧")
-                    Text(intake.vessel?.label ?: "Autre quantité", Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                    Text("+${formatMl(intake.amountMl)}", fontWeight = FontWeight.ExtraBold)
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            val stacked = maxWidth < 296.dp * LocalDensity.current.fontScale
+            Column {
+                detail.chronological.asReversed().forEachIndexed { index, intake ->
+                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        val label = intake.vessel?.label ?: "Autre quantité"
+                        val time = formatHour(intake.time)
+                        Image(painterResource(intake.vessel?.picture ?: R.drawable.icon_drop), null, Modifier.size(30.dp))
+                        if (stacked) {
+                            Column(Modifier.weight(1f)) {
+                                SingleLineValue(time, MaterialTheme.typography.bodyMedium)
+                                Text(label, style = MaterialTheme.typography.bodySmall)
+                            }
+                        } else {
+                            Text(time, softWrap = false, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(label, Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                        }
+                        SingleLineValue("+${formatMl(intake.amountMl)}", MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.End), Modifier.weight(1f))
+                    }
                 }
             }
         }
     }
 }
 
-/** L'évolution de la journée : le total cumulé de 6 h à minuit, contre la ligne d'objectif. */
+/** L'évolution de la journée : le total cumulé de 0 h à 24 h, contre la ligne d'objectif. */
 @Composable
 private fun DayChart(detail: DayDetail, now: LocalTime?, modifier: Modifier = Modifier) {
     val line = MaterialTheme.colorScheme.primary
@@ -532,8 +536,8 @@ private fun MonthSummaryCard(summary: MonthSummary) {
             MascotStage.entries.forEach { stage ->
                 val count = summary.daysByStage[stage] ?: return@forEach
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stage.emoji, Modifier.width(24.dp))
-                    Text(stage.label, Modifier.width(112.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                    Image(painterResource(stage.art.badge), null, Modifier.size(24.dp))
+                    Text(stage.label, Modifier.weight(1.3f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                     Box(
                         Modifier
                             .weight(1f)
@@ -552,7 +556,7 @@ private fun MonthSummaryCard(summary: MonthSummary) {
                                 ),
                         )
                     }
-                    Text("$count j", Modifier.width(36.dp), textAlign = TextAlign.End, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("$count j", softWrap = false, textAlign = TextAlign.End, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -562,7 +566,7 @@ private fun MonthSummaryCard(summary: MonthSummary) {
 @Composable
 private fun BigFigure(value: String, label: String, modifier: Modifier = Modifier) {
     Column(modifier) {
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+        SingleLineValue(value, MaterialTheme.typography.titleLarge)
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

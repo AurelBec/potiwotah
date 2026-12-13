@@ -9,10 +9,12 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -25,6 +27,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,14 +38,10 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -56,10 +56,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -73,18 +74,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import io.github.aurelbec.potiwotah.BuildConfig
+import io.github.aurelbec.potiwotah.R
 import io.github.aurelbec.potiwotah.data.HistoryExporter
 import io.github.aurelbec.potiwotah.data.HydrationRepository
 import io.github.aurelbec.potiwotah.debug.DebugTools
 import io.github.aurelbec.potiwotah.domain.Appearance
 import io.github.aurelbec.potiwotah.domain.CatStyle
-import io.github.aurelbec.potiwotah.domain.MascotStage
-import io.github.aurelbec.potiwotah.ui.Potichat
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import io.github.aurelbec.potiwotah.domain.DayProgress
 import io.github.aurelbec.potiwotah.domain.GoalHistory
+import io.github.aurelbec.potiwotah.domain.MascotStage
 import io.github.aurelbec.potiwotah.domain.QuickAdd
 import io.github.aurelbec.potiwotah.domain.ReminderMessages
 import io.github.aurelbec.potiwotah.domain.ReminderMode
@@ -93,13 +91,16 @@ import io.github.aurelbec.potiwotah.domain.ThemeMode
 import io.github.aurelbec.potiwotah.domain.Vessel
 import io.github.aurelbec.potiwotah.preferences.UserPreferences
 import io.github.aurelbec.potiwotah.reminders.Reminders
-import io.github.aurelbec.potiwotah.ui.EmojiBadge
 import io.github.aurelbec.potiwotah.ui.PotiCard
+import io.github.aurelbec.potiwotah.ui.Potichat
 import io.github.aurelbec.potiwotah.ui.SectionTitle
+import io.github.aurelbec.potiwotah.ui.SingleLineValue
 import io.github.aurelbec.potiwotah.ui.debug.DebugSection
 import io.github.aurelbec.potiwotah.ui.formatHour
 import io.github.aurelbec.potiwotah.ui.formatMl
 import io.github.aurelbec.potiwotah.ui.formatNumber
+import io.github.aurelbec.potiwotah.ui.picture
+import io.github.aurelbec.potiwotah.widget.widgetArt
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -168,13 +169,13 @@ class SettingsViewModel(
 }
 
 /** Les pages ouvertes depuis les tuiles du sommaire. */
-private enum class SettingsPage(val emoji: String, val title: String) {
-    REMINDERS("🔔", "Rappels"),
-    QUICK_ADD("🥤", "Ajout rapide"),
-    AMBIANCE("🐱", "Potichat et ambiance"),
-    WIDGET("🧩", "Widget"),
-    DATA("💾", "Données"),
-    ABOUT("ℹ️", "À propos"),
+private enum class SettingsPage(val icon: Int, val title: String) {
+    REMINDERS(R.drawable.menu_bell, "Rappels"),
+    QUICK_ADD(R.drawable.glass, "Ajout rapide"),
+    AMBIANCE(R.drawable.menu_kitten, "Potichat et ambiance"),
+    WIDGET(R.drawable.menu_widget, "Widget"),
+    DATA(R.drawable.menu_data, "Données"),
+    ABOUT(R.drawable.menu_info, "À propos"),
 }
 
 /** [debugTools] n'est fourni que dans les builds debug. */
@@ -184,11 +185,13 @@ fun SettingsScreen(viewModel: SettingsViewModel, debugTools: DebugTools? = null)
     var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     BackHandler(enabled = page != null) { page = null }
     val current = state ?: return
+    val menuScroll = rememberScrollState()
+    val scroll = if (page == null) menuScroll else rememberScrollState()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -199,12 +202,8 @@ fun SettingsScreen(viewModel: SettingsViewModel, debugTools: DebugTools? = null)
                 viewModel.updateAppearance { it.copy(catStyle = style) }
             }
             ProgramCard(current, onGoalChange = viewModel::changeGoal)
-            SettingsPage.entries.chunked(2).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEach { item ->
-                        Tile(item, summary(item, current), onClick = { page = item }, modifier = Modifier.weight(1f))
-                    }
-                }
+            SettingsPage.entries.forEach { item ->
+                Tile(item, summary(item, current), onClick = { page = item })
             }
             debugTools?.let { tools -> PotiCard { DebugSection(tools) } }
         } else {
@@ -228,8 +227,8 @@ fun SettingsScreen(viewModel: SettingsViewModel, debugTools: DebugTools? = null)
 
 @Composable
 private fun ProgramCard(state: SettingsUiState, onGoalChange: (Int) -> Unit) {
-    PotiCard(color = MaterialTheme.colorScheme.primary) {
-        val onColor = MaterialTheme.colorScheme.onPrimary
+    PotiCard(color = MaterialTheme.colorScheme.primaryContainer) {
+        val onColor = MaterialTheme.colorScheme.onPrimaryContainer
         Text("Ton programme", color = onColor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
         Text(
             "${formatMl(state.today.goalMl)} par jour. ${reminderSentence(state.schedule)}. " +
@@ -245,7 +244,7 @@ private fun ProgramCard(state: SettingsUiState, onGoalChange: (Int) -> Unit) {
             onMinus = { onGoalChange(-GoalHistory.STEP_ML) },
             onPlus = { onGoalChange(GoalHistory.STEP_ML) },
             contentColor = onColor,
-            buttonColor = onColor.copy(alpha = 0.2f),
+            buttonColor = MaterialTheme.colorScheme.surfaceContainerLow,
         )
     }
 }
@@ -254,15 +253,24 @@ private fun ProgramCard(state: SettingsUiState, onGoalChange: (Int) -> Unit) {
 private fun Tile(page: SettingsPage, summary: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 120.dp),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            EmojiBadge(page.emoji, 36.dp)
-            Text(page.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
-            Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Surface(shape = RoundedCornerShape(15.dp), color = when (page) {
+                SettingsPage.REMINDERS, SettingsPage.AMBIANCE -> MaterialTheme.colorScheme.tertiaryContainer
+                SettingsPage.WIDGET, SettingsPage.ABOUT -> MaterialTheme.colorScheme.secondaryContainer
+                else -> MaterialTheme.colorScheme.primaryContainer
+            }) {
+                Image(painterResource(page.icon), null, Modifier.size(50.dp).padding(5.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(page.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text("›", fontSize = 25.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -272,7 +280,7 @@ private fun summary(page: SettingsPage, state: SettingsUiState): String = when (
     SettingsPage.QUICK_ADD -> Vessel.entries.joinToString(" · ") { formatNumber(state.quickAdd.amountOf(it)) } + " ml"
     SettingsPage.AMBIANCE ->
         "${Appearance.displayName(state.appearance.catName)} · thème ${state.appearance.theme.label.lowercase(Locale.FRENCH)}"
-    SettingsPage.WIDGET -> state.quickAdd.widgetVessels.joinToString(" · ") { "+${formatNumber(state.quickAdd.amountOf(it))}" }
+    SettingsPage.WIDGET -> "Progression et trois contenants"
     SettingsPage.DATA -> "Export CSV, sauvegarde"
     SettingsPage.ABOUT -> "Version ${BuildConfig.VERSION_NAME}"
 }
@@ -476,23 +484,14 @@ private fun TimeDialog(initial: LocalTime, onDismiss: () -> Unit, onConfirm: (Lo
 private fun QuickAddPage(quickAdd: QuickAdd, update: ((QuickAdd) -> QuickAdd) -> Unit) {
     Vessel.entries.forEachIndexed { index, vessel ->
         if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Row(
-            modifier = Modifier.padding(vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            EmojiBadge(vessel.emoji, 36.dp)
-            Column(Modifier.weight(1f)) {
-                Text(vessel.label, fontWeight = FontWeight.Bold)
-                FilterChip(
-                    selected = vessel in quickAdd.onWidget,
-                    onClick = { update { it.toggleWidget(vessel) } },
-                    label = { Text("Widget") },
-                )
+        Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Image(painterResource(vessel.picture), null, Modifier.size(40.dp))
+                Text(vessel.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             Stepper(
-                value = formatNumber(quickAdd.amountOf(vessel)),
-                unit = "ml",
+                value = formatMl(quickAdd.amountOf(vessel)),
+                unit = "",
                 stepLabel = "${QuickAdd.STEP_ML} ml",
                 onMinus = { update { it.withAmount(vessel, it.amountOf(vessel) - QuickAdd.STEP_ML) } },
                 onPlus = { update { it.withAmount(vessel, it.amountOf(vessel) + QuickAdd.STEP_ML) } },
@@ -500,7 +499,7 @@ private fun QuickAddPage(quickAdd: QuickAdd, update: ((QuickAdd) -> QuickAdd) ->
             )
         }
     }
-    Help("Les trois boutons de l'accueil. Les deux marqués « Widget » deviennent ceux du widget.")
+    Help("Ces quantités s’appliquent aux prochaines prises sur l’accueil et le widget.")
 }
 
 // ---------- Potichat et ambiance ----------
@@ -543,49 +542,21 @@ private fun AmbiancePage(appearance: Appearance, update: ((Appearance) -> Appear
 
 @Composable
 private fun WidgetPage(state: SettingsUiState, update: ((Appearance) -> Appearance) -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF5E9DBE), Color(0xFF8FCDB4))))
-            .padding(18.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-            Column(
-                modifier = Modifier.size(156.dp).padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                if (state.appearance.widgetShowsCat) Potichat(state.today.stage, state.appearance.catStyle, Modifier.size(44.dp))
-                Text(
-                    "${state.today.totalMl} / ${state.today.goalMl} ml",
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    state.quickAdd.widgetVessels.forEach { vessel ->
-                        Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary) {
-                            Text(
-                                "+${state.quickAdd.amountOf(vessel)}",
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.ExtraBold,
-                            )
-                        }
-                    }
-                }
-            }
-        }
+    val context = LocalContext.current
+    val art = remember(state.today, state.appearance) {
+        widgetArt(context, state.today, state.appearance, 180f, 160f).asImageBitmap()
+    }
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Image(art, "Aperçu du widget, ${state.today.percent} %", Modifier.size(180.dp, 160.dp))
     }
     Spacer(Modifier.padding(top = 6.dp))
     SwitchRow("Afficher le potichat", "Il change de stade en direct", state.appearance.widgetShowsCat) { value ->
         update { it.copy(widgetShowsCat = value) }
     }
     Help(
-        "Ses boutons sont les contenants marqués « Widget » dans Ajout rapide ; toucher le widget ouvre l'app. " +
-            "Pour l'ajouter : appui long sur l'écran d'accueil, puis Widgets, puis Potiwotah.",
+        "Touche le haut du widget pour ouvrir l’appli ou un contenant pour ajouter une prise. " +
+            "Les quantités se règlent dans Ajout rapide. Pour installer le widget, fais un appui long " +
+            "sur ton écran d’accueil, puis choisis Widgets et Potiwotah.",
     )
 }
 
@@ -657,15 +628,20 @@ private fun LinkRow(label: String, description: String, onClick: () -> Unit) {
 
 @Composable
 private fun <T> Segmented(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        options.forEachIndexed { index, option ->
-            SegmentedButton(
-                selected = option == selected,
-                onClick = { onSelect(option) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                icon = {},
+    FlowRow(
+        Modifier.fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        options.forEach { option ->
+            val active = option == selected
+            Surface(
+                modifier = Modifier.selectable(active, role = Role.RadioButton) { onSelect(option) },
+                shape = RoundedCornerShape(15.dp),
+                color = if (active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                border = if (active) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface) else null,
             ) {
-                Text(label(option), maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                Text(label(option), Modifier.padding(12.dp), style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -685,16 +661,12 @@ private fun Stepper(
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 8.dp)) {
         StepButton("−", "Moins $stepLabel", onMinus, buttonColor, contentColor, compact)
         Column(
-            modifier = if (compact) Modifier.padding(horizontal = 4.dp) else Modifier.weight(1f),
+            modifier = Modifier.weight(1f),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                value,
-                color = contentColor,
-                style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.ExtraBold,
-            )
-            Text(unit, color = contentColor.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium)
+            val style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium
+            SingleLineValue(value, style.copy(color = contentColor))
+            if (unit.isNotEmpty()) Text(unit, color = contentColor.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium)
         }
         StepButton("+", "Plus $stepLabel", onPlus, buttonColor, contentColor, compact)
     }
@@ -705,7 +677,7 @@ private fun StepButton(symbol: String, description: String, onClick: () -> Unit,
     FilledTonalIconButton(
         onClick = onClick,
         modifier = Modifier
-            .size(if (compact) 40.dp else 56.dp)
+            .size(if (compact) 48.dp else 56.dp)
             .semantics { contentDescription = description },
         colors = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = color,

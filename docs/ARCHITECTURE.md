@@ -102,8 +102,10 @@ n'est plus testable.
 ## État actuel et suite
 
 Les 3 onglets suivent les écrans retenus ci-dessous : accueil avec bidon gradué, stats en calendrier
-du mois avec fiche du jour, réglages en sommaire et sous-pages. Le widget 2×2 prend ses deux boutons
-dans l'ajout rapide. Pas encore vus sur un vrai téléphone : seule la CI les compile et teste le domaine.
+du mois avec fiche du jour, réglages en sommaire et sous-pages. Le widget Glance reprend
+les trois contenants de l’accueil. Son dessin et son aperçu utilisent `WidgetArt.kt`. Le niveau
+d’eau est plafonné à 100 % et le pourcentage reste exact au-delà. Les zones de toucher du
+lanceur sont calculées avec la même hauteur de rangée que les illustrations.
 
 ### Écrans retenus
 
@@ -119,14 +121,14 @@ réservé à la maquette.
   prise, objectif en vigueur ce jour-là. En tête, série, réussite et moyenne sur 30 jours ; en bas,
   le bilan du mois (jours à l'objectif, moyenne, meilleure série, jours par stade). Flèches pour changer de mois.
 - **Réglages** (l'onglet Objectifs, renommé) : un sommaire « Ton programme » avec l'objectif − / +
-  sur place, puis une tuile par thème qui ouvre sa page.
+  sur place, puis une ligne illustrée par thème qui ouvre sa page.
   - Rappels : interrupteur ; toutes les 2 h, heures choisies ou intervalle ; jours actifs ; silence
     une fois l'objectif atteint ; pas de rappel juste après une prise ; son et vibration (réglages
     Android du canal) ; aperçu de la notification.
-  - Ajout rapide : la quantité de chaque contenant, et les deux qui vont sur le widget.
+  - Ajout rapide : la quantité de chacun des trois contenants sur l’accueil et le widget.
   - Potichat et ambiance : pelage (roux, tuxedo, tigré), nom, bulles d'encouragement, sons,
     vibration, animations, thème.
-  - Widget : format 2×2 ou 4×1, potichat affiché ou non.
+  - Widget : format initial 2×2 redimensionnable, potichat affiché ou non.
   - Données : corriger une journée, exporter et importer en CSV, sauvegarde Android, tout effacer.
   - À propos : version, nouveautés, licences. Les outils de test restent en bas, en debug seulement.
 
@@ -136,7 +138,7 @@ Reste à faire, à peu près par ordre d'impact :
    import d'une sauvegarde, tout effacer, correction d'une journée passée.
 2. **Micro-interactions** : bulles qui remontent dans le bidon, rebond des boutons, son glouglou /
    miaou (`SoundPool`), coupés par les réglages Sons et Animations.
-3. **Widget** : mise en page 4×1 (`SizeMode.Responsive`), rafraîchissement pile à minuit.
+3. **Widget** : rafraîchissement pile à minuit.
 4. **Tests de `HydrationRepository`** avec Room en mémoire (Robolectric), en particulier
    l'annulation et le passage de minuit.
 

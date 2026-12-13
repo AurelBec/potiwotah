@@ -10,13 +10,11 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import io.github.aurelbec.potiwotah.ui.theme.Ink
-import io.github.aurelbec.potiwotah.ui.theme.DisplayFont
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -28,9 +26,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.aurelbec.potiwotah.ui.SingleLineValue
 import io.github.aurelbec.potiwotah.ui.formatNumber
+import io.github.aurelbec.potiwotah.ui.theme.Ink
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -85,7 +84,7 @@ fun Bidon(totalMl: Int, goalMl: Int, animated: Boolean, modifier: Modifier) {
             }
             drawPath(body, Ink, style = Stroke(line))
         }
-        Text("${totalMl * 100 / goalMl.coerceAtLeast(1)} %", color = Ink, fontFamily = DisplayFont, fontWeight = FontWeight.Bold)
+        SingleLineValue("${totalMl * 100 / goalMl.coerceAtLeast(1)} %", MaterialTheme.typography.titleLarge.copy(color = Ink))
     }
 }
 

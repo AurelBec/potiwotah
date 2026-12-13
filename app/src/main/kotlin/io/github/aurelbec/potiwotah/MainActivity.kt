@@ -9,6 +9,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -20,10 +23,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.aurelbec.potiwotah.domain.Appearance
@@ -35,6 +39,7 @@ import io.github.aurelbec.potiwotah.ui.stats.StatsScreen
 import io.github.aurelbec.potiwotah.ui.stats.StatsViewModel
 import io.github.aurelbec.potiwotah.ui.theme.PotiwotahTheme
 import io.github.aurelbec.potiwotah.ui.theme.isDark
+import io.github.aurelbec.potiwotah.ui.theme.skyColor
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,6 +56,10 @@ class MainActivity : ComponentActivity() {
                     statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
                     navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
                 )
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    hide(WindowInsetsCompat.Type.systemBars())
+                }
             }
             PotiwotahTheme(appearance.theme) { PotiwotahRoot(container, appearance) }
         }
@@ -67,6 +76,7 @@ private enum class Tab(val icon: Int, val label: String) {
 private fun PotiwotahRoot(container: AppContainer, appearance: Appearance) {
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     Scaffold(
+        containerColor = if (tab == Tab.HOME) skyColor(isDark(appearance.theme)) else MaterialTheme.colorScheme.background,
         bottomBar = {
             NavigationBar {
                 Tab.entries.forEach { item ->

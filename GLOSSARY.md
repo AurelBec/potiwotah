@@ -15,7 +15,7 @@ défaut, réglables). Chaque prise garde son contenant.
 _Avoid_ : bouton, format, verre (quand on parle du contenant en général)
 
 **Ajout rapide** :
-Les boutons des trois contenants sur l'accueil ; deux d'entre eux sont aussi sur le widget.
+Les boutons des trois contenants sur l’accueil et le widget, avec les mêmes quantités.
 _Avoid_ : raccourcis, presets
 
 **Annulation** :
