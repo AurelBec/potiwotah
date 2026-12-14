@@ -511,9 +511,9 @@ private fun AmbiancePage(
 ) {
     val appearance = state.appearance
     CatPicker(appearance.catStyle) { style -> update { it.copy(catStyle = style) } }
-    Help("Le chat choisi apparaît aussi sur l’icône de l’appli.")
+    Help("L’icône du téléphone change quand tu quittes l’appli.")
     var editing by rememberSaveable { mutableStateOf(false) }
-    LinkRow("Seuils de changement", "Quand ton potichat change de stade") { editing = true }
+    ThresholdEntry(appearance) { editing = true }
     if (editing) {
         StageThresholdDialog(
             state.today, appearance,

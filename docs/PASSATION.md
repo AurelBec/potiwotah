@@ -7,13 +7,17 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
 ## Où on en est
 
 - Dans Réglages → Potichat et ambiance, toucher chacun des quatre portraits (Photo, Roux, Gris, Tux).
-  Vérifier la sélection sans flash gris, l’icône sur le lanceur et le même style après
-  redémarrage, dans la fiche du jour et sur le widget.
+  Vérifier que les réglages restent ouverts sans flash gris et que le chat change immédiatement.
+  Revenir à l’accueil Android et vérifier que seule la dernière icône
+  choisie apparaît sur le lanceur. Réouvrir depuis cette icône puis tester le widget et les rappels.
   Tester les six stades via les outils debug, le toucher du chat, une prise, son annulation et le mode
   sans animations. Vérifier la lisibilité en mode sombre et avec les grandes polices.
 - Le schéma Room reste en v2. DataStore mémorise le style (`cat_style`) et les seuils datés
   (`stage_thresholds_by_day`). L’ancien style `CARTOON` reprend la valeur de `cat_coat`.
-  Le prochain enregistrement de l’ambiance supprime cette clé. Vérifier que la sirène à 110 % laisse le
+  Le prochain enregistrement de l’ambiance supprime cette clé.
+- Dans « Seuils des chats », rapprocher les quatre chats mobiles, vérifier les repères du bidon
+  et les plages en ml. Tester les boutons − et +, l’annulation et l’enregistrement.
+  Vérifier que la sirène à 110 % laisse le
   Chat-Champion à 1 500 ml pour un objectif de 1 500 ml, puis apparaît à 1 650 ml. Le bilan
   de la veille doit rester identique après enregistrement et après rétablissement des seuils.
 - Les trois poses Cartoon (repos, clignement et réaction) sont des PNG issus des dessins SVG.
@@ -22,8 +26,9 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
   les horaires de 10 h à 18 h toutes les 2 h. Vérifier également la mise à jour depuis un
   intervalle personnalisé ou des heures choisies, sans réactiver les rappels coupés.
 
-- Après les tests du build 14 sur Xiaomi, vérifier en portrait et en paysage que la barre d’état
-  reste visible et que l’accueil tient sans défilement. Une prise met à jour la bulle et le total.
+- Activer la rotation automatique du téléphone et l’incliner sur chaque onglet. L’application
+  doit rester en portrait avec la barre d’état visible et l’accueil sans défilement. Revérifier
+  le cas des grands écrans lors du passage à targetSdk 37, qui retire la dérogation Android 16.
   Enchaîner les prises et annulations autour de 1 000 ml et de l’objectif. Le bidon doit garder
   sa taille et sa position, même quand les messages changent de longueur.
 - Tester chaque icône avec un masque rond et un masque carré arrondi. Redimensionner le widget

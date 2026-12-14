@@ -114,11 +114,15 @@ suit les dimensions du widget et la densité de l’écran, avec un plafond pour
 La maquette dans `docs/preview/` sert de référence. Android utilise Compose, les polices Nunito
 et Fredoka et les illustrations locales dans `drawable-nodpi`. DataStore mémorise le style du
 potichat (Photo, Roux par défaut, Gris ou Tux) indépendamment du mode clair ou sombre.
-`LauncherIcon.kt` synchronise le portrait du lanceur avec le style enregistré en activant
-l’alias correspondant dans le manifeste. Le widget et les rappels ouvrent directement `MainActivity`.
+Quand l’application passe en arrière-plan (`ProcessLifecycleOwner`, événement `ON_STOP`),
+`LauncherIcon.kt` synchronise le portrait du lanceur avec le dernier style enregistré. Désactiver
+l’alias de lancement pendant l’utilisation peut fermer l’écran des réglages. Le widget et les
+rappels ouvrent directement `MainActivity`.
 
-Les cinq seuils de changement du potichat se règlent en pourcentage de l’objectif. Le cactus
-commence à zéro. Les quatre premiers seuils sont ordonnés entre 1 et 100 %. La sirène peut
+Le bidon de « Seuils des chats » va du cactus à zéro jusqu’à la sirène au sommet.
+Les quatre chats du milieu se déplacent par glissement vertical, entre 1 et 100 % de l’objectif.
+`ThresholdScale` espace les portraits trop proches tout en laissant les points sur leurs vraies
+graduations. Les boutons − et + règlent le seuil sélectionné, y compris celui de la sirène, qui peut
 aller jusqu’à 150 %, avec un cran « > 100 % » pour conserver le passage au premier ml de
 dépassement. Par défaut, les seuils suivent la spec. Le bilan de réussite reste lié à l’objectif.
 `HydrationRepository` associe à chaque journée les seuils en vigueur à sa date. DataStore
@@ -127,7 +131,8 @@ conserve une entrée par date de modification, y compris pour un retour aux vale
 - **Accueil** avec décor marin, bulle, chat interactif, bidon gradué (100 % au sommet), total,
   trois contenants configurables, annulation et série. L’accueil reste fixe sous la barre d’état
   visible. La bulle, le total et le message de progression ont des hauteurs réservées pour
-  stabiliser le bidon. Le décor passe à gauche des commandes en paysage.
+  stabiliser le bidon. L’application demande le portrait sur tous les onglets. La disposition
+  large reste disponible si le système impose une fenêtre plus large que haute.
 - **Stats** : calendrier du mois, chaque jour avec son potichat dans un anneau de progression. Toucher
   un jour affiche sa fiche dédiée : courbe cumulée de la journée, contenants bus, heure de chaque
   prise, objectif en vigueur ce jour-là. En tête, série, réussite et moyenne sur 30 jours ; en bas,

@@ -3,6 +3,9 @@ package io.github.aurelbec.potiwotah
 import android.app.Application
 import android.content.Context
 import androidx.glance.appwidget.updateAll
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.lifecycle.eventFlow
 import io.github.aurelbec.potiwotah.data.HistoryExporter
 import io.github.aurelbec.potiwotah.data.HydrationDatabase
 import io.github.aurelbec.potiwotah.data.HydrationRepository
@@ -14,8 +17,7 @@ import java.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 class PotiwotahApp : Application() {
@@ -26,8 +28,16 @@ class PotiwotahApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         container.applicationScope.launch { container.reminders.reschedule() }
+        // Désactiver l’alias qui a ouvert l’écran peut le fermer, même avec DONT_KILL_APP.
+        // Attendre que toute l’application soit masquée, y compris en cas de rotation.
+        val lifecycle = ProcessLifecycleOwner.get().lifecycle
         container.applicationScope.launch(Dispatchers.IO) {
-            container.preferences.appearance.map { it.catStyle }.distinctUntilChanged().collect { syncLauncherIcon(it) }
+            lifecycle.eventFlow.collectLatest { event ->
+                if (event == Lifecycle.Event.ON_STOP) {
+                    val style = container.preferences.currentAppearance().catStyle
+                    if (lifecycle.currentStateFlow.value == Lifecycle.State.CREATED) syncLauncherIcon(style)
+                }
+            }
         }
     }
 }

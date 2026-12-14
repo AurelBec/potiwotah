@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.aurelbec.potiwotah.ui.SingleLineValue
 import io.github.aurelbec.potiwotah.ui.formatNumber
@@ -45,46 +46,51 @@ fun Bidon(totalMl: Int, goalMl: Int, animated: Boolean, modifier: Modifier) {
     Box(modifier.semantics {
         contentDescription = "Bidon : ${formatNumber(totalMl)} ml sur ${formatNumber(goalMl)}"
     }, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val line = 2.5.dp.toPx()
-            val cap = Offset(w * .18f, line)
-            val capSize = Size(w * .64f, h * .14f)
-            val corner = CornerRadius(w * .08f)
-            drawRoundRect(Color(0xFFFF947E), cap, capSize, corner)
-            drawRoundRect(Ink, cap, capSize, corner, style = Stroke(line))
-            repeat(4) {
-                val x = w * (.32f + it * .12f)
-                drawLine(Ink, Offset(x, h * .06f), Offset(x, h * .11f), line * .65f)
-            }
-            val top = cap.y + capSize.height
-            val body = Path().apply {
-                addRoundRect(RoundRect(line, top, w - line, h - line, CornerRadius(w * .27f)))
-            }
-            drawPath(body, Color(0xFFEDFCFF))
-            clipPath(body) {
-                val y = h - (h - top) * level
-                val wave = Path().apply {
-                    moveTo(0f, h)
-                    for (i in 0..48) {
-                        val t = i / 48f
-                        lineTo(w * t, y + if (level in 0.01f..0.99f) 4.dp.toPx() * sin(phase + t * 2f * PI.toFloat()) else 0f)
-                    }
-                    lineTo(w, h)
-                    close()
-                }
-                drawPath(wave, Color(0xFF43C5F5))
-                repeat(7) {
-                    val tick = top + (h - top) * (it + 1) / 8
-                    val length = if (it % 2 == 0) .14f else .08f
-                    drawLine(Ink, Offset(w * (1f - length), tick), Offset(w, tick), line * .7f)
-                }
-                drawLine(Color.White, Offset(w * .15f, h * .31f), Offset(w * .15f, h * .44f), line * 2)
-            }
-            drawPath(body, Ink, style = Stroke(line))
-        }
+        BottleDrawing(level, phase, Modifier.fillMaxSize())
         SingleLineValue("${totalMl * 100 / goalMl.coerceAtLeast(1)} %", MaterialTheme.typography.titleLarge.copy(color = Ink))
+    }
+}
+
+@Composable
+internal fun BottleDrawing(level: Float, phase: Float, modifier: Modifier, bodyTop: Dp? = null) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val line = 2.5.dp.toPx()
+        val top = bodyTop?.toPx() ?: (line + h * .14f)
+        val cap = Offset(w * .18f, line)
+        val capSize = Size(w * .64f, top - line)
+        val corner = CornerRadius(w * .08f)
+        drawRoundRect(Color(0xFFFF947E), cap, capSize, corner)
+        drawRoundRect(Ink, cap, capSize, corner, style = Stroke(line))
+        repeat(4) {
+            val x = w * (.32f + it * .12f)
+            drawLine(Ink, Offset(x, top * .4f), Offset(x, top * .76f), line * .65f)
+        }
+        val body = Path().apply {
+            addRoundRect(RoundRect(line, top, w - line, h - line, CornerRadius(w * .27f)))
+        }
+        drawPath(body, Color(0xFFEDFCFF))
+        clipPath(body) {
+            val y = h - (h - top) * level
+            val wave = Path().apply {
+                moveTo(0f, h)
+                for (i in 0..48) {
+                    val t = i / 48f
+                    lineTo(w * t, y + if (level in 0.01f..0.99f) 4.dp.toPx() * sin(phase + t * 2f * PI.toFloat()) else 0f)
+                }
+                lineTo(w, h)
+                close()
+            }
+            drawPath(wave, Color(0xFF43C5F5))
+            repeat(7) {
+                val tick = top + (h - top) * (it + 1) / 8
+                val length = if (it % 2 == 0) .14f else .08f
+                drawLine(Ink, Offset(w * (1f - length), tick), Offset(w, tick), line * .7f)
+            }
+            drawLine(Color.White, Offset(w * .15f, h * .31f), Offset(w * .15f, h * .44f), line * 2)
+        }
+        drawPath(body, Ink, style = Stroke(line))
     }
 }
 
