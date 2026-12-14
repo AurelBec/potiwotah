@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp" android:height="200dp"
+    android:viewportWidth="400" android:viewportHeight="400">
+    <!-- Le ciel est celui de l’accueil. La lune se dessine séparément pour rester ronde. -->
+    <path android:fillColor="#587892" android:fillAlpha="0.8"
+        android:pathData="M0,62 Q14,30 31,58 T66,75 H0 Z M400,125 Q387,113 376,116 C367,77 321,77 311,111 Q285,107 275,130 H400 Z"/>
+    <path android:fillColor="#FFEAA8"
+        android:pathData="M76,84 Q77,91 83,92 Q77,93 76,100 Q75,93 69,92 Q75,91 76,84 Z
+                          M285,70 Q286,78 293,79 Q286,80 285,88 Q284,80 277,79 Q284,78 285,70 Z
+                          M32,155 Q33,160 37,161 Q33,162 32,167 Q31,162 27,161 Q31,160 32,155 Z"/>
+    <path android:fillColor="#C5EBFF"
+        android:pathData="M105,68 a2,2 0,1 0,4 0 a2,2 0,1 0,-4 0
+                          M245,95 a2,2 0,1 0,4 0 a2,2 0,1 0,-4 0
+                          M311,42 a2,2 0,1 0,4 0 a2,2 0,1 0,-4 0
+                          M267,145 a2,2 0,1 0,4 0 a2,2 0,1 0,-4 0
+                          M43,114 a2,2 0,1 0,4 0 a2,2 0,1 0,-4 0"/>
+    <path android:fillColor="#286181" android:pathData="M0,240 Q55,220 140,238 T285,237 T400,225 V400 H0 Z"/>
+    <path android:fillColor="#1D4A60" android:pathData="M0,275 Q90,300 236,272 T400,280 V400 H0 Z"/>
+    <path android:strokeColor="#DEFBFF" android:strokeWidth="4" android:strokeLineCap="round"
+        android:pathData="M-5,260 q18,5 35,0 m260,13 h68 M24,321 h40 m230,15 h22 m10,-21 h53 m-254,18 h75"/>
+    <path android:fillColor="#0F1A21" android:pathData="M0,345 Q60,322 145,346 T305,348 T400,342 V400 H0 Z"/>
+</vector>

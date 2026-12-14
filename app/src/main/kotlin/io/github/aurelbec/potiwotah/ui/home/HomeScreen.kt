@@ -185,6 +185,14 @@ private fun HomeScene(state: HomeUiState, bubble: String?, reaction: Int, modifi
             painterResource(if (dark) R.drawable.sea_night else R.drawable.sea),
             null, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds,
         )
+        if (dark) {
+            // Sans bulle, le bouchon remonte dans le ciel.
+            val moonArea = if (state.appearance.encouragements) .34f else .19f
+            Image(
+                painterResource(R.drawable.moon), null,
+                Modifier.align(Alignment.TopEnd).padding(end = 6.dp).fillMaxWidth(.15f).fillMaxHeight(moonArea),
+            )
+        }
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
             if (state.appearance.encouragements) {
                 // La réplique peut changer à chaque prise. Sa longueur ne doit pas redimensionner le bidon.

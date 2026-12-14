@@ -39,6 +39,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -394,11 +395,14 @@ private fun RemindersPage(state: SettingsUiState, viewModel: SettingsViewModel) 
     Label("Aperçu")
     Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Text(
-                "Potiwotah · ${schedule.nextAfter(LocalDateTime.now())?.let { formatHour(it.toLocalTime()) } ?: "plus tard"}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(painterResource(R.drawable.ic_notification), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                Text(
+                    "Potiwotah · ${schedule.nextAfter(LocalDateTime.now())?.let { formatHour(it.toLocalTime()) } ?: "plus tard"}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Text(
                 "${ReminderMessages.title(state.appearance.catName)} ${state.today.stage.emoji}",
                 fontWeight = FontWeight.ExtraBold,

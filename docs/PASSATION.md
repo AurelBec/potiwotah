@@ -6,6 +6,11 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
 
 ## Où on en est
 
+- Sur l’accueil, vérifier le soleil en mode clair et la lune en mode sombre. En mode Système,
+  basculer le thème du téléphone. Tester avec et sans bulle pour vérifier l’espace au-dessus du bidon.
+- Comparer le chat au trait dans l’aperçu des rappels et dans la barre d’état avec « Envoyer
+  un rappel maintenant » (outils de test). Sur le widget, toucher le pourcentage et les trois
+  contenants pour vérifier que chaque action fonctionne sans rectangle gris.
 - Dans Réglages → Potichat et ambiance, toucher chacun des quatre portraits (Photo, Roux, Gris, Tux).
   Vérifier que les réglages restent ouverts sans flash gris et que le chat change immédiatement.
   Revenir à l’accueil Android et vérifier que seule la dernière icône

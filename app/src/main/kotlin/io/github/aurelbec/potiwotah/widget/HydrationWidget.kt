@@ -35,6 +35,7 @@ import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import io.github.aurelbec.potiwotah.MainActivity
+import io.github.aurelbec.potiwotah.R
 import io.github.aurelbec.potiwotah.appContainer
 import io.github.aurelbec.potiwotah.domain.Appearance
 import io.github.aurelbec.potiwotah.domain.DayProgress
@@ -95,7 +96,7 @@ private fun WidgetContent(state: WidgetState) {
     val day = state.today
     val open = GlanceModifier.semantics {
         contentDescription = "Ouvrir Potiwotah, ${day.percent} %, ${day.totalMl} ml sur ${day.goalMl} ml"
-    }.clickable(actionStartActivity<MainActivity>())
+    }.clickable(actionStartActivity<MainActivity>(), rippleOverride = R.drawable.widget_no_ripple)
 
     when (layout.mode) {
         WidgetMode.ROW -> Row(background) {
@@ -127,8 +128,11 @@ private fun AddButton(vessel: Vessel, quickAdd: QuickAdd, modifier: GlanceModifi
     val amountMl = quickAdd.amountOf(vessel)
     Box(
         modifier.semantics { contentDescription = "Ajouter ${vessel.label}, $amountMl ml" }
-            .clickable(actionRunCallback<AddIntakeAction>(
-                actionParametersOf(AmountKey to amountMl, VesselKey to vessel.name),
-            )),
+            .clickable(
+                actionRunCallback<AddIntakeAction>(
+                    actionParametersOf(AmountKey to amountMl, VesselKey to vessel.name),
+                ),
+                rippleOverride = R.drawable.widget_no_ripple,
+            ),
     ) {}
 }
