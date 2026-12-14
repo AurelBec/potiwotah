@@ -11,7 +11,7 @@ un verre en un clic, et des rappels « Bois de l'eau » sont envoyés dans la jo
 ## Installer l'app sur le téléphone (clé USB)
 
 1. Récupérer l'APK :
-   - dernière version publiée : page **Releases** du repo ;
+   - [dernière version stable](https://github.com/AurelBec/potiwotah/releases/latest), aussi accessible via **Réglages → À propos** depuis la v1.0.1 ;
    - ou dernier build de `main` : onglet **Actions** → run le plus récent → artefact `potiwotah-apk` (zip).
 2. Copier `potiwotah-x.y.z.apk` sur la clé USB, puis sur le téléphone (ou brancher la clé en OTG).
 3. Sur le téléphone, ouvrir l'APK depuis l'app **Fichiers** et autoriser « Installer des applis
@@ -59,9 +59,9 @@ La version debug s'installe à côté de la vraie app sans toucher à ses donné
 
 ## Clé de signature (une seule fois)
 
-Tant que les secrets de signature ne sont pas configurés, la CI signe avec une clé jetable : les
-APK s'installent, mais aucun ne pourra être mis à jour par un autre. Pour créer la vraie clé et la
-donner à la CI :
+La clé de production est configurée dans les secrets GitHub Actions depuis la v1.0.0.
+Garder la même clé pour toutes les mises à jour. Pour rétablir les secrets de signature,
+restaurer d'abord le keystore sauvegardé, puis indiquer son chemin dans l'assistant.
 
 ```bash
 ./scripts/setup-signing.sh
@@ -73,7 +73,7 @@ sans eux, impossible de mettre l'app à jour sans perdre l'historique.
 ## Publier une version
 
 ```bash
-git tag v1.0.0 && git push origin v1.0.0
+git tag v1.0.2 && git push origin v1.0.2
 ```
 
 La CI teste, construit l'APK signé et crée la Release GitHub avec l'APK attaché.

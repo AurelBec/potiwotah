@@ -6,6 +6,8 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
 
 ## Où on en est
 
+- Dans Réglages → À propos, vérifier que le bouton de téléchargement ouvre la dernière
+  version stable GitHub avec un compte qui a accès au dépôt privé.
 - Sur l’accueil, vérifier le soleil en mode clair et la lune en mode sombre. En mode Système,
   basculer le thème du téléphone. Tester avec et sans bulle pour vérifier l’espace au-dessus du bidon.
 - Dans Réglages → Rappels, comparer le verre-chat de l’aperçu avec la notification envoyée
@@ -46,9 +48,11 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
 
 ## À décider ou nettoyer
 
-- **Clé de signature pas encore créée** : aucun secret dans le repo, la CI signe la version release
-  avec une clé jetable. À faire avant de donner l'app pour de bon : `./scripts/setup-signing.sh`
-  (voir le README), puis sauvegarder le keystore hors de la machine.
+- **Signature depuis la v1.0.0** — Les secrets Actions du dépôt sont configurés. Conserver
+  la clé existante (`~/.android-keys/potiwotah-release.jks`, alias `potiwotah`) et son mot de passe
+  (Trousseau du Mac, service « Potiwotah Release »). Prévoir une sauvegarde chiffrée hors du Mac.
+  Empreinte SHA-256 du certificat public à vérifier pour les mises à jour
+  `bf2c55fa8ad3498a1bedd9b9dd734721f8f610f011be14e214b26af9b6d936d4`.
 - **PR Dependabot n° 1** (Kotlin 2.5.0) ouverte. Kotlin et le plugin Compose doivent garder la même
   version : vérifier que la PR monte bien les deux avant de la fusionner.
 - **Branche `ecrans-retenus`** sur GitHub : déjà entièrement dans `main`, peut être supprimée.

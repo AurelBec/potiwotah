@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -644,9 +645,34 @@ private fun DataPage(viewModel: SettingsViewModel) {
 
 @Composable
 private fun AboutPage() {
+    val browser = LocalUriHandler.current
+    val latest = "https://github.com/AurelBec/potiwotah/releases/latest"
+    var unavailable by remember { mutableStateOf(false) }
     Text("Potiwotah", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
     Text("Version ${BuildConfig.VERSION_NAME} · build ${BuildConfig.VERSION_CODE}")
-    Help("Installée hors Play Store : chaque nouvelle version s'installe par-dessus la précédente, sans perdre l'historique.")
+    Button(
+        modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
+        onClick = {
+            try {
+                browser.openUri(latest)
+                unavailable = false
+            } catch (_: IllegalArgumentException) {
+                unavailable = true
+            }
+        },
+    ) {
+        Text("Télécharger la dernière version", textAlign = TextAlign.Center)
+    }
+    if (unavailable) {
+        androidx.compose.foundation.text.selection.SelectionContainer {
+            Text("Ouvre ce lien dans ton navigateur\n$latest")
+        }
+    }
+    Help("Sur GitHub, connecte-toi avec un compte qui a accès au dépôt privé. Dans « Assets », touche le fichier .apk de la dernière version stable.")
+    Help(
+        if (BuildConfig.DEBUG) "La version stable s’installe à côté de Potiwotah test avec son propre historique."
+        else "Installe la mise à jour sans désinstaller Potiwotah pour garder ton historique.",
+    )
 }
 
 // ---------- Briques des pages ----------
