@@ -31,6 +31,7 @@ import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
+import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import io.github.aurelbec.potiwotah.MainActivity
@@ -84,29 +85,50 @@ private val VesselKey = ActionParameters.Key<String>("vessel")
 private fun WidgetContent(state: WidgetState) {
     val context = LocalContext.current
     val size = LocalSize.current
-    val width = size.width.value.coerceAtLeast(96f)
-    val height = size.height.value.coerceAtLeast(60f)
-    val day = state.today
-    val art = remember(width, height, day, state.appearance) {
-        widgetArt(context, day, state.appearance, width, height)
+    val layout = remember(size) {
+        WidgetLayout(size.width.value.coerceAtLeast(40f), size.height.value.coerceAtLeast(40f))
     }
-    Column(GlanceModifier.fillMaxSize().background(ImageProvider(art), ContentScale.FillBounds)) {
-        Box(
-            GlanceModifier.fillMaxWidth().defaultWeight()
-                .semantics { contentDescription = "Ouvrir Potiwotah, ${day.percent} %, ${day.totalMl} ml sur ${day.goalMl} ml" }
-                .clickable(actionStartActivity<MainActivity>()),
-        ) {}
-        Row(GlanceModifier.fillMaxWidth().height(actionHeight(height).dp)) {
+    val art = remember(layout, state.today, state.appearance) {
+        widgetArt(context, state.today, state.appearance, layout)
+    }
+    val background = GlanceModifier.fillMaxSize().background(ImageProvider(art), ContentScale.FillBounds)
+    val day = state.today
+    val open = GlanceModifier.semantics {
+        contentDescription = "Ouvrir Potiwotah, ${day.percent} %, ${day.totalMl} ml sur ${day.goalMl} ml"
+    }.clickable(actionStartActivity<MainActivity>())
+
+    when (layout.mode) {
+        WidgetMode.ROW -> Row(background) {
+            Box(open.width(layout.infoWidth.dp).fillMaxHeight()) {}
             Vessel.entries.forEach { vessel ->
-                val amountMl = state.quickAdd.amountOf(vessel)
-                Box(
-                    GlanceModifier.defaultWeight().fillMaxHeight()
-                        .semantics { contentDescription = "Ajouter ${vessel.label}, $amountMl ml" }
-                        .clickable(actionRunCallback<AddIntakeAction>(
-                            actionParametersOf(AmountKey to amountMl, VesselKey to vessel.name),
-                        )),
-                ) {}
+                AddButton(vessel, state.quickAdd, GlanceModifier.defaultWeight().fillMaxHeight())
             }
         }
+        WidgetMode.COLUMN -> Column(background) {
+            Box(open.height(layout.infoHeight.dp).fillMaxWidth()) {}
+            Vessel.entries.forEach { vessel ->
+                AddButton(vessel, state.quickAdd, GlanceModifier.defaultWeight().fillMaxWidth())
+            }
+        }
+        WidgetMode.STANDARD -> Column(background) {
+            Box(open.fillMaxWidth().defaultWeight()) {}
+            Row(GlanceModifier.fillMaxWidth().height((layout.height - layout.infoHeight).dp)) {
+                Vessel.entries.forEach { vessel ->
+                    AddButton(vessel, state.quickAdd, GlanceModifier.defaultWeight().fillMaxHeight())
+                }
+            }
+        }
+        WidgetMode.SUMMARY -> Box(background.then(open)) {}
     }
+}
+
+@Composable
+private fun AddButton(vessel: Vessel, quickAdd: QuickAdd, modifier: GlanceModifier) {
+    val amountMl = quickAdd.amountOf(vessel)
+    Box(
+        modifier.semantics { contentDescription = "Ajouter ${vessel.label}, $amountMl ml" }
+            .clickable(actionRunCallback<AddIntakeAction>(
+                actionParametersOf(AmountKey to amountMl, VesselKey to vessel.name),
+            )),
+    ) {}
 }

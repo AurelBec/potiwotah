@@ -79,11 +79,9 @@ import io.github.aurelbec.potiwotah.data.HistoryExporter
 import io.github.aurelbec.potiwotah.data.HydrationRepository
 import io.github.aurelbec.potiwotah.debug.DebugTools
 import io.github.aurelbec.potiwotah.domain.Appearance
-import io.github.aurelbec.potiwotah.domain.CatCoat
 import io.github.aurelbec.potiwotah.domain.CatStyle
 import io.github.aurelbec.potiwotah.domain.DayProgress
 import io.github.aurelbec.potiwotah.domain.GoalHistory
-import io.github.aurelbec.potiwotah.domain.MascotStage
 import io.github.aurelbec.potiwotah.domain.QuickAdd
 import io.github.aurelbec.potiwotah.domain.ReminderMessages
 import io.github.aurelbec.potiwotah.domain.ReminderMode
@@ -96,12 +94,12 @@ import io.github.aurelbec.potiwotah.reminders.Reminders
 import io.github.aurelbec.potiwotah.ui.PotiCard
 import io.github.aurelbec.potiwotah.ui.SectionTitle
 import io.github.aurelbec.potiwotah.ui.SingleLineValue
-import io.github.aurelbec.potiwotah.ui.art
 import io.github.aurelbec.potiwotah.ui.debug.DebugSection
 import io.github.aurelbec.potiwotah.ui.formatHour
 import io.github.aurelbec.potiwotah.ui.formatMl
 import io.github.aurelbec.potiwotah.ui.formatNumber
 import io.github.aurelbec.potiwotah.ui.picture
+import io.github.aurelbec.potiwotah.widget.WidgetLayout
 import io.github.aurelbec.potiwotah.widget.widgetArt
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -512,28 +510,8 @@ private fun AmbiancePage(
     setThresholds: (StageThresholds) -> Unit,
 ) {
     val appearance = state.appearance
-    CatPicker(
-        title = "Style du potichat",
-        options = CatStyle.entries,
-        selected = appearance.catStyle,
-        label = CatStyle::label,
-        portrait = { style ->
-            when (style) {
-                CatStyle.PHOTO -> R.drawable.portrait_photo
-                CatStyle.CARTOON -> R.drawable.portrait_cartoon
-            }
-        },
-    ) { style -> update { it.copy(catStyle = style) } }
-    if (appearance.catStyle == CatStyle.CARTOON) {
-        Spacer(Modifier.size(16.dp))
-        CatPicker(
-            title = "Pelage",
-            options = CatCoat.entries,
-            selected = appearance.catCoat,
-            label = CatCoat::label,
-            portrait = { MascotStage.CAMEL.art.poses(it).idle },
-        ) { coat -> update { it.copy(catCoat = coat) } }
-    }
+    CatPicker(appearance.catStyle) { style -> update { it.copy(catStyle = style) } }
+    Help("Le chat choisi apparaît aussi sur l’icône de l’appli.")
     var editing by rememberSaveable { mutableStateOf(false) }
     LinkRow("Seuils de changement", "Quand ton potichat change de stade") { editing = true }
     if (editing) {
@@ -581,23 +559,33 @@ private fun AmbiancePage(
 
 // ---------- Widget ----------
 
+private enum class WidgetPreview(val label: String, val width: Int, val height: Int) {
+    ROW("2×1", 166, 68),
+    COLUMN("1×2", 68, 166),
+    SQUARE("2×2", 166, 166),
+    WIDE("4×1", 342, 68),
+}
+
 @Composable
 private fun WidgetPage(state: SettingsUiState, update: ((Appearance) -> Appearance) -> Unit) {
     val context = LocalContext.current
-    val art = remember(state.today, state.appearance) {
-        widgetArt(context, state.today, state.appearance, 180f, 160f).asImageBitmap()
+    var preview by rememberSaveable { mutableStateOf(WidgetPreview.ROW) }
+    val art = remember(state.today, state.appearance, preview) {
+        val layout = WidgetLayout(preview.width.toFloat(), preview.height.toFloat())
+        widgetArt(context, state.today, state.appearance, layout).asImageBitmap()
     }
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Image(art, "Aperçu du widget, ${state.today.percent} %", Modifier.size(180.dp, 160.dp))
+    Text("Aperçu par format", Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.titleMedium)
+    Segmented(WidgetPreview.entries, preview, WidgetPreview::label) { preview = it }
+    Box(Modifier.fillMaxWidth().padding(vertical = 14.dp).heightIn(min = 166.dp), contentAlignment = Alignment.Center) {
+        Image(art, "Widget ${preview.label}, ${state.today.percent} %", Modifier.size(preview.width.dp, preview.height.dp))
     }
-    Spacer(Modifier.padding(top = 6.dp))
     SwitchRow("Afficher le potichat", "Il change de stade en direct", state.appearance.widgetShowsCat) { value ->
         update { it.copy(widgetShowsCat = value) }
     }
     Help(
-        "Touche le haut du widget pour ouvrir l’appli ou un contenant pour ajouter une prise. " +
-            "Les quantités se règlent dans Ajout rapide. Pour installer le widget, fais un appui long " +
-            "sur ton écran d’accueil, puis choisis Widgets et Potiwotah.",
+        "Sur ton écran d’accueil, fais un appui long, puis choisis Widgets et Potiwotah. " +
+            "Redimensionne le widget pour changer de format. Touche le pourcentage pour ouvrir l’appli " +
+            "ou un contenant pour ajouter une prise. Les quantités se règlent dans Ajout rapide.",
     )
 }
 
@@ -677,7 +665,7 @@ private fun <T> Segmented(options: List<T>, selected: T, label: (T) -> String, o
         options.forEach { option ->
             val active = option == selected
             Surface(
-                modifier = Modifier.selectable(active, role = Role.RadioButton) { onSelect(option) },
+                modifier = Modifier.selectable(active, role = Role.RadioButton, interactionSource = null, indication = null) { onSelect(option) },
                 shape = RoundedCornerShape(15.dp),
                 color = if (active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                 border = if (active) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface) else null,
@@ -752,29 +740,29 @@ private fun Help(text: String) {
 }
 
 @Composable
-private fun <T> CatPicker(
-    title: String,
-    options: List<T>,
-    selected: T,
-    label: (T) -> String,
-    portrait: (T) -> Int,
-    onChange: (T) -> Unit,
-) {
-    val compact = options.size > 2
-    Text(title, Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.titleMedium)
-    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)) {
-        options.forEach { option ->
+private fun CatPicker(selected: CatStyle, onChange: (CatStyle) -> Unit) {
+    Text("Style du potichat", Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.titleMedium)
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        CatStyle.entries.forEach { option ->
             val active = selected == option
-            val colors = MaterialTheme.colorScheme
+            val portrait = when (option) {
+                CatStyle.PHOTO -> R.drawable.portrait_photo
+                CatStyle.GINGER -> R.drawable.portrait_cartoon
+                CatStyle.GRAY_TABBY -> R.drawable.portrait_gray
+                CatStyle.TUXEDO -> R.drawable.portrait_tux
+            }
             Surface(
-                modifier = Modifier.weight(1f).selectable(active, role = Role.RadioButton) { onChange(option) },
-                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.weight(1f).selectable(
+                    selected = active, role = Role.RadioButton, interactionSource = null, indication = null,
+                ) { onChange(option) },
+                shape = RoundedCornerShape(16.dp),
                 color = if (active) colors.secondaryContainer else colors.surfaceContainerLow,
                 border = BorderStroke(2.dp, if (active) colors.onSurface else colors.outlineVariant),
             ) {
-                Column(Modifier.padding(if (compact) 6.dp else 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Image(painterResource(portrait(option)), null, Modifier.size(if (compact) 72.dp else 88.dp))
-                    SingleLineValue(label(option), if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium)
+                Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Image(painterResource(portrait), null, Modifier.fillMaxWidth().aspectRatio(1f))
+                    SingleLineValue(option.label, MaterialTheme.typography.titleSmall, Modifier.padding(top = 4.dp))
                 }
             }
         }

@@ -16,9 +16,17 @@ data class QuickAdd(
     }
 }
 
-enum class CatStyle(val label: String) { PHOTO("Photo"), CARTOON("Cartoon") }
+enum class CatStyle(val label: String) {
+    PHOTO("Photo"), GINGER("Roux"), GRAY_TABBY("Gris"), TUXEDO("Tux");
 
-enum class CatCoat(val label: String) { GINGER("Roux"), TUXEDO("Tuxedo"), GRAY_TABBY("Gris tigré") }
+    companion object {
+        fun fromStored(style: String?, coat: String?): CatStyle {
+            // Jusqu'au build 16 le pelage était un deuxième choix, réservé au style Cartoon.
+            val name = if (style == "CARTOON") coat else style
+            return entries.firstOrNull { it.name == name } ?: GINGER
+        }
+    }
+}
 
 enum class ThemeMode(val label: String) { LIGHT("Clair"), DARK("Sombre"), SYSTEM("Système") }
 
@@ -30,8 +38,7 @@ data class Appearance(
     val animations: Boolean = true,
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val widgetShowsCat: Boolean = true,
-    val catStyle: CatStyle = CatStyle.CARTOON,
-    val catCoat: CatCoat = CatCoat.GINGER,
+    val catStyle: CatStyle = CatStyle.GINGER,
 ) {
     companion object {
         const val DEFAULT_CAT_NAME = "Potichat"

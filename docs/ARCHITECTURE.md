@@ -82,7 +82,7 @@ n'est plus testable.
 | Journée, progression | `DayProgress` |
 | Objectif | `GoalChange`, `GoalHistory` |
 | Potichat, stade | `MascotStage` |
-| Pelage, seuils et historique des seuils | `CatCoat`, `StageThresholds`, `StageHistory` |
+| Style du potichat, seuils et historique des seuils | `CatStyle`, `StageThresholds`, `StageHistory` |
 | Bidon | `Bidon` (composable) |
 | Encouragement | `Encouragements` |
 | Série, taux de réussite | `HydrationStats` |
@@ -105,17 +105,17 @@ n'est plus testable.
 Les 3 onglets suivent les écrans retenus ci-dessous : accueil avec bidon gradué, stats en calendrier
 du mois avec fiche du jour, réglages en sommaire et sous-pages. Le widget Glance reprend
 les trois contenants de l’accueil. Son dessin et son aperçu utilisent `WidgetArt.kt`. Le niveau
-d’eau est plafonné à 100 % et le pourcentage reste exact au-delà. Les zones de toucher du
-lanceur sont calculées avec la même hauteur de rangée que les illustrations. La résolution
+d’eau est plafonné à 100 % et le pourcentage reste exact au-delà. `WidgetLayout` calcule les
+zones de toucher et les emplacements des dessins selon l’espace fourni par le lanceur. La résolution
 suit les dimensions du widget et la densité de l’écran, avec un plafond pour les bitmaps de Glance.
 
 ### Écrans retenus
 
 La maquette dans `docs/preview/` sert de référence. Android utilise Compose, les polices Nunito
-et Fredoka et les illustrations locales dans `drawable-nodpi`. Le style du chat (Cartoon par défaut
-ou Photo) est mémorisé par DataStore indépendamment du mode clair ou sombre. Le style BD est
-réservé à la maquette. Le pelage Cartoon (roux, tuxedo ou gris tigré) est conservé quand on
-passe en Photo. L’icône du lanceur garde le portrait Cartoon roux avec le gobelet.
+et Fredoka et les illustrations locales dans `drawable-nodpi`. DataStore mémorise le style du
+potichat (Photo, Roux par défaut, Gris ou Tux) indépendamment du mode clair ou sombre.
+`LauncherIcon.kt` synchronise le portrait du lanceur avec le style enregistré en activant
+l’alias correspondant dans le manifeste. Le widget et les rappels ouvrent directement `MainActivity`.
 
 Les cinq seuils de changement du potichat se règlent en pourcentage de l’objectif. Le cactus
 commence à zéro. Les quatre premiers seuils sont ordonnés entre 1 et 100 %. La sirène peut
@@ -126,20 +126,22 @@ conserve une entrée par date de modification, y compris pour un retour aux vale
 
 - **Accueil** avec décor marin, bulle, chat interactif, bidon gradué (100 % au sommet), total,
   trois contenants configurables, annulation et série. L’accueil reste fixe sous la barre d’état
-  visible. Le décor occupe l’espace disponible et passe à gauche des commandes en paysage.
+  visible. La bulle, le total et le message de progression ont des hauteurs réservées pour
+  stabiliser le bidon. Le décor passe à gauche des commandes en paysage.
 - **Stats** : calendrier du mois, chaque jour avec son potichat dans un anneau de progression. Toucher
   un jour affiche sa fiche dédiée : courbe cumulée de la journée, contenants bus, heure de chaque
   prise, objectif en vigueur ce jour-là. En tête, série, réussite et moyenne sur 30 jours ; en bas,
   le bilan du mois (jours à l'objectif, moyenne, meilleure série, jours par stade). Flèches pour changer de mois.
 - **Réglages** (l'onglet Objectifs, renommé) : un sommaire « Ton programme » avec l'objectif − / +
   sur place, puis une ligne illustrée par thème qui ouvre sa page.
-  - Rappels propose « Intervalle » (par défaut, toutes les 2 h de 10 h à 18 h) puis « Heures custom ».
+  - Rappels propose « Intervalle » (par défaut, toutes les 2 h de 10 h à 18 h) puis « Heure ».
     On peut choisir les jours actifs, couper les rappels après une prise ou une fois l’objectif
     atteint, régler le son et la vibration dans Android et voir un aperçu de la notification.
   - Ajout rapide : la quantité de chacun des trois contenants sur l’accueil et le widget.
-  - Potichat et ambiance regroupe le choix Photo ou Cartoon, le pelage, les seuils, le nom,
+  - Potichat et ambiance regroupe les quatre portraits, les seuils, le nom,
     les bulles d’encouragement, la vibration, les animations et le thème clair, sombre ou système.
-  - Widget : format initial 2×2 redimensionnable, potichat affiché ou non.
+  - Widget propose des aperçus en 2×1 (format initial), 1×2 (chat en haut), 2×2 et 4×1.
+    Si le lanceur réduit le widget à une seule case, le résumé ouvre l’application sans ajout rapide.
   - Données : corriger une journée, exporter et importer en CSV, sauvegarde Android, tout effacer.
   - À propos : version, nouveautés, licences. Les outils de test restent en bas, en debug seulement.
 

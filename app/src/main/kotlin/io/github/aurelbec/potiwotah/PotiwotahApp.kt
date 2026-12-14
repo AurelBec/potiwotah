@@ -14,6 +14,8 @@ import java.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class PotiwotahApp : Application() {
@@ -24,6 +26,9 @@ class PotiwotahApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         container.applicationScope.launch { container.reminders.reschedule() }
+        container.applicationScope.launch(Dispatchers.IO) {
+            container.preferences.appearance.map { it.catStyle }.distinctUntilChanged().collect { syncLauncherIcon(it) }
+        }
     }
 }
 

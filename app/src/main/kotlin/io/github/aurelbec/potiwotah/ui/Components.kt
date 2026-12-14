@@ -39,7 +39,7 @@ private val Grouping = NumberFormat.getIntegerInstance(Locale.FRANCE)
 private val LongDate = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH)
 
 /** 1500 → « 1 500 ». */
-fun formatNumber(value: Int): String = Grouping.format(value)
+fun formatNumber(value: Int): String = synchronized(Grouping) { Grouping.format(value) }
 
 /** 1500 → « 1 500 ml », sans retour à la ligne avant l'unité. */
 fun formatMl(value: Int): String = "${formatNumber(value)} ml"

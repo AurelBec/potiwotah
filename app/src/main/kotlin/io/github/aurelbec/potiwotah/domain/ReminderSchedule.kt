@@ -7,7 +7,7 @@ import java.time.LocalTime
 
 enum class ReminderMode(val label: String) {
     INTERVAL("Intervalle"),
-    CUSTOM("Heures custom"),
+    CUSTOM("Heure"),
 }
 
 /** Le programme des rappels « Bois de l'eau » (spec § Onglet 3). */

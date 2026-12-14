@@ -1,28 +1,77 @@
 package io.github.aurelbec.potiwotah.widget
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WidgetArtTest {
     @Test
-    fun `les espaces sont reguliers et chaque bouton reste dans sa zone tactile`() {
-        for (width in listOf(96f, 110f, 180f, 203f, 360f, 600f)) {
-            for (height in listOf(60f, 110f, 160f, 321f, 600f)) {
-                val buttons = WidgetButtons(width, height)
-                var previousRight = 0f
-                repeat(3) { index ->
-                    val left = buttons.left(index)
-                    assertEquals(buttons.gap, left - previousRight, .001f)
-                    previousRight = left + buttons.buttonWidth
-                    assertTrue(left >= index * width / 3)
-                    assertTrue(previousRight <= (index + 1) * width / 3)
-                }
-                assertEquals(buttons.gap, width - previousRight, .001f)
-                assertEquals(buttons.gap, height - buttons.top - buttons.buttonHeight, .001f)
-                assertTrue(buttons.top >= height - actionHeight(height))
-            }
+    fun `les deux formats minimaux ont des boutons symetriques et gardent le chat en premier`() {
+        val row = WidgetLayout(166f, 68f)
+        val column = WidgetLayout(68f, 166f)
+        assertEquals(WidgetMode.ROW, row.mode)
+        assertEquals(WidgetMode.COLUMN, column.mode)
+        assertTrue(row.stackInfo && column.stackInfo)
+        assertEquals(row.infoWidth, column.infoHeight, .001f)
+        assertEquals(3, row.buttons.size)
+        row.buttons.forEachIndexed { index, rect ->
+            assertEquals(WidgetRect(rect.y, rect.x, rect.height, rect.width), column.buttons[index])
+            assertTrue(rect.x > row.infoWidth)
         }
+    }
+
+    @Test
+    fun `les trois icones restent dans leur zone tactile avec des espaces reguliers`() {
+        val sizes = listOf(40f, 60f, 68f, 96f, 103f, 104f, 110f, 166f, 203f, 254f, 321f, 360f, 600f)
+        for (width in sizes) for (height in sizes) {
+            val layout = WidgetLayout(width, height)
+            assertTrue(layout.infoWidth > 0 && layout.infoHeight > 0)
+            if (layout.mode == WidgetMode.SUMMARY) {
+                assertTrue(layout.buttons.isEmpty())
+                assertEquals(width, layout.infoWidth, .001f)
+                assertEquals(height, layout.infoHeight, .001f)
+                continue
+            }
+            assertEquals(3, layout.buttons.size)
+            val vertical = layout.mode == WidgetMode.COLUMN
+            val start = when (layout.mode) {
+                WidgetMode.ROW -> layout.infoWidth
+                WidgetMode.COLUMN -> layout.infoHeight
+                else -> 0f
+            }
+            val end = if (vertical) height else width
+            val cell = (end - start) / 3
+            var previous = start
+            layout.buttons.forEachIndexed { index, rect ->
+                val first = if (vertical) rect.y else rect.x
+                val last = first + if (vertical) rect.height else rect.width
+                assertTrue(rect.width > 0 && rect.height > 0)
+                assertTrue(rect.x >= 0 && rect.x + rect.width <= width)
+                assertTrue(rect.y >= 0 && rect.y + rect.height <= height)
+                assertTrue(first >= start + index * cell)
+                assertTrue(last <= start + (index + 1) * cell)
+                assertEquals(layout.gap, first - previous, .001f)
+                previous = last
+                if (layout.mode == WidgetMode.STANDARD) {
+                    assertTrue(rect.y >= layout.infoHeight)
+                    assertEquals(layout.gap, height - rect.y - rect.height, .001f)
+                }
+            }
+            assertEquals(layout.gap, end - previous, .001f)
+        }
+    }
+
+    @Test
+    fun `le volume apparait uniquement sur la ligne large`() {
+        assertFalse(WidgetLayout(166f, 68f).showVolume)
+        val medium = WidgetLayout(254f, 68f)
+        assertFalse(medium.stackInfo)
+        assertFalse(medium.showVolume)
+        assertTrue(WidgetLayout(342f, 68f).showVolume)
+        assertFalse(WidgetLayout(342f, 40f).showVolume)
+        assertFalse(WidgetLayout(68f, 342f).showVolume)
+        assertFalse(WidgetLayout(342f, 166f).showVolume)
     }
 
     @Test
@@ -35,16 +84,20 @@ class WidgetArtTest {
     }
 
     @Test
-    fun `les boutons gardent leur zone tactile et laissent de la place au chat`() {
+    fun `sur deux rangees les boutons laissent de la place au chat`() {
         for (height in 110..600) {
-            val buttons = actionHeight(height.toFloat())
+            val layout = WidgetLayout(166f, height.toFloat())
+            assertEquals(WidgetMode.STANDARD, layout.mode)
+            val buttons = height - layout.infoHeight
             assertTrue(buttons in 48f..68f)
-            assertTrue(height - buttons >= buttons)
+            assertTrue(layout.infoHeight >= buttons)
         }
     }
 
     @Test
-    fun `un ancien widget reduit a une ligne conserve les deux zones`() {
-        assertEquals(30f, actionHeight(60f), 0.01f)
+    fun `sur une seule case le widget ouvre uniquement le suivi`() {
+        val layout = WidgetLayout(68f, 68f)
+        assertEquals(WidgetMode.SUMMARY, layout.mode)
+        assertTrue(layout.buttons.isEmpty())
     }
 }

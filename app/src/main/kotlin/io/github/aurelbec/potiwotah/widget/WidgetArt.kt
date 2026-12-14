@@ -12,13 +12,12 @@ import io.github.aurelbec.potiwotah.R
 import io.github.aurelbec.potiwotah.domain.Appearance
 import io.github.aurelbec.potiwotah.domain.DayProgress
 import io.github.aurelbec.potiwotah.domain.Vessel
+import io.github.aurelbec.potiwotah.ui.formatMl
+import io.github.aurelbec.potiwotah.ui.formatNumber
 import io.github.aurelbec.potiwotah.ui.picture
 import kotlin.math.sqrt
 
 private const val INK = 0xff172e50.toInt()
-
-// Same geometry for the launcher's touch targets and the preview in Settings.
-fun actionHeight(height: Float) = (height * .38f).coerceIn(48f, 68f).coerceAtMost(height / 2)
 
 // Allow some oversampling on launchers that enlarge the widget. Leave room in
 // RemoteViews for the other orientation, and cap allocations on tablets.
@@ -27,24 +26,17 @@ internal fun renderScale(width: Float, height: Float, density: Float, screenPixe
     return minOf(density * 1.5f, sqrt(pixelBudget / (width * height)))
 }
 
-internal class WidgetButtons(width: Float, height: Float) {
-    private val row = actionHeight(height)
-    private val count = Vessel.entries.size
-    val gap = minOf((width * .05f).coerceIn(6f, 14f), row * .19f)
-    val buttonWidth = (width - (count + 1) * gap) / count
-    val buttonHeight = minOf(buttonWidth, row - 1.5f * gap)
-    val top = height - gap - buttonHeight
-    fun left(index: Int) = gap + index * (buttonWidth + gap)
-}
-
-fun widgetArt(context: Context, day: DayProgress, appearance: Appearance, width: Float, height: Float): Bitmap {
+internal fun widgetArt(context: Context, day: DayProgress, appearance: Appearance, layout: WidgetLayout): Bitmap {
+    val width = layout.width
+    val height = layout.height
     val metrics = context.resources.displayMetrics
     val scale = renderScale(width, height, metrics.density, metrics.widthPixels * metrics.heightPixels)
     val result = createBitmap((width * scale).toInt().coerceAtLeast(1), (height * scale).toInt().coerceAtLeast(1))
     val canvas = Canvas(result)
     canvas.scale(result.width / width, result.height / height)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    val header = height - actionHeight(height)
+    val header = layout.infoHeight
+    val infoWidth = layout.infoWidth
     val radius = minOf(24f, width / 6, height / 5)
     val bounds = RectF(1f, 1f, width - 1, height - 1)
     val outline = Path().apply { addRoundRect(bounds, radius, radius, Path.Direction.CW) }
@@ -62,10 +54,10 @@ fun widgetArt(context: Context, day: DayProgress, appearance: Appearance, width:
         close()
     }, paint)
     paint.color = 0xaaffffff.toInt()
-    canvas.drawCircle(width * .09f, header * .32f, 3f, paint)
-    canvas.drawCircle(width * .13f, header * .22f, 1.7f, paint)
+    canvas.drawCircle(infoWidth * .09f, header * .32f, 3f, paint)
+    canvas.drawCircle(infoWidth * .13f, header * .22f, 1.7f, paint)
     paint.color = INK
-    for (i in 1..4) {
+    if (layout.mode == WidgetMode.STANDARD) for (i in 1..4) {
         val y = header * (.14f + i * .16f)
         canvas.drawRoundRect(width - if (i % 2 == 0) 10f else 6f, y, width, y + 1.6f, 1f, 1f, paint)
     }
@@ -78,22 +70,50 @@ fun widgetArt(context: Context, day: DayProgress, appearance: Appearance, width:
         canvas.drawBitmap(image, null, RectF(x - w, y - h, x + w, y + h), paint)
     }
 
-    val catSize = if (appearance.widgetShowsCat) minOf(header * .87f, width * .41f) else 0f
-    val label = "${day.percent}%"
     paint.typeface = context.resources.getFont(R.font.fredoka)
     paint.setFontVariationSettings("'wght' 600")
-    paint.textSize = minOf(header * .46f, 44f)
-    val available = width - catSize - 24f
-    paint.textSize *= minOf(1f, available / paint.measureText(label))
-    val left = (width - catSize - paint.measureText(label)) / 2
-    if (catSize > 0) picture(day.stage.picture(appearance), left + catSize * .45f, header * .52f, catSize)
-    canvas.drawText(label, left + catSize, header * .52f - (paint.ascent() + paint.descent()) / 2, paint)
+    paint.textAlign = Paint.Align.CENTER
 
-    val buttons = WidgetButtons(width, height)
-    val edge = buttons.buttonHeight
-    Vessel.entries.forEachIndexed { index, vessel ->
-        val start = buttons.left(index)
-        val rect = RectF(start, buttons.top, start + buttons.buttonWidth, buttons.top + edge)
+    fun textSize(text: String, preferred: Float, available: Float): Float {
+        paint.textSize = preferred
+        return preferred * minOf(1f, available / paint.measureText(text))
+    }
+
+    fun label(text: String, x: Float, y: Float, size: Float) {
+        paint.textSize = size
+        canvas.drawText(text, x, y - (paint.ascent() + paint.descent()) / 2, paint)
+    }
+
+    val percent = "${day.percent}%"
+    val showCat = appearance.widgetShowsCat
+    val cat = day.stage.picture(appearance)
+    if (layout.stackInfo) {
+        val size = textSize(percent, minOf(header * if (showCat) .26f else .5f, 27f), infoWidth - 8f)
+        val catHeight = if (showCat) minOf(header - size * 1.25f - 6f, infoWidth - 4f) else 0f
+        val top = (header - catHeight - size) / 2
+        if (showCat) picture(cat, infoWidth / 2, top + catHeight / 2, catHeight)
+        label(percent, infoWidth / 2, top + catHeight + size / 2, size)
+    } else {
+        val compact = layout.mode == WidgetMode.ROW
+        val catSize = if (showCat) minOf(header * .87f, infoWidth * .41f) else 0f
+        val available = infoWidth - catSize - if (compact) 10f else 24f
+        val size = textSize(percent, minOf(header * .46f, if (compact) 26f else 44f), available)
+        val percentWidth = paint.measureText(percent) * size / paint.textSize
+        val volume = "${formatNumber(day.totalMl)} / ${formatMl(day.goalMl)}"
+        val volumeSize = if (layout.showVolume) textSize(volume, 11f, available) else 0f
+        val withVolume = volumeSize >= 9f
+        val textWidth = if (withVolume) maxOf(percentWidth, paint.measureText(volume) * volumeSize / paint.textSize) else percentWidth
+        val left = (infoWidth - catSize - textWidth) / 2
+        val center = left + catSize + textWidth / 2
+        if (showCat) picture(cat, left + catSize * .45f, header * .51f, catSize)
+        label(percent, center, header / 2 - if (withVolume) 7f else 0f, size)
+        if (withVolume) label(volume, center, header / 2 + size / 2 + 2f, volumeSize)
+    }
+
+    layout.buttons.forEachIndexed { index, button ->
+        val vessel = Vessel.entries[index]
+        val edge = minOf(button.width, button.height)
+        val rect = RectF(button.x, button.y, button.x + button.width, button.y + button.height)
         paint.style = Paint.Style.FILL
         paint.color = when (vessel) {
             Vessel.SMALL_GLASS -> 0xffaaeddc.toInt()
@@ -107,6 +127,7 @@ fun widgetArt(context: Context, day: DayProgress, appearance: Appearance, width:
         canvas.drawRoundRect(rect, edge * .3f, edge * .3f, paint)
         picture(vessel.picture, rect.centerX(), rect.centerY(), edge * .8f)
     }
+    paint.style = Paint.Style.STROKE
     paint.strokeWidth = 3.6f
     canvas.drawPath(outline, paint)
     return result

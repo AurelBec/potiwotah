@@ -16,7 +16,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import io.github.aurelbec.potiwotah.R
 import io.github.aurelbec.potiwotah.domain.Appearance
-import io.github.aurelbec.potiwotah.domain.CatCoat
 import io.github.aurelbec.potiwotah.domain.CatStyle
 import io.github.aurelbec.potiwotah.domain.MascotStage
 import io.github.aurelbec.potiwotah.domain.Vessel
@@ -31,10 +30,11 @@ data class CatArt(
     val tuxedo: CatPoses,
     val grayTabby: CatPoses,
 ) {
-    fun poses(coat: CatCoat): CatPoses = when (coat) {
-        CatCoat.GINGER -> ginger
-        CatCoat.TUXEDO -> tuxedo
-        CatCoat.GRAY_TABBY -> grayTabby
+    fun poses(style: CatStyle): CatPoses = when (style) {
+        CatStyle.PHOTO -> CatPoses(photo, photo, photo)
+        CatStyle.GINGER -> ginger
+        CatStyle.TUXEDO -> tuxedo
+        CatStyle.GRAY_TABBY -> grayTabby
     }
 }
 
@@ -81,10 +81,7 @@ private val illustrationsByStage = MascotStage.entries.associateWith(::illustrat
 
 val MascotStage.art: CatArt get() = illustrationsByStage.getValue(this)
 
-fun MascotStage.picture(appearance: Appearance): Int = when (appearance.catStyle) {
-    CatStyle.PHOTO -> art.photo
-    CatStyle.CARTOON -> art.poses(appearance.catCoat).idle
-}
+fun MascotStage.picture(appearance: Appearance): Int = art.poses(appearance.catStyle).idle
 
 val Vessel.picture: Int get() = when (this) {
     Vessel.SMALL_GLASS -> R.drawable.glass
@@ -107,7 +104,8 @@ fun AnimatedCat(stage: MascotStage, appearance: Appearance, reaction: Int, modif
     val bounce = remember { Animatable(0f) }
     var blinking by remember { mutableIntStateOf(0) }
     LaunchedEffect(appearance.catStyle) {
-        if (appearance.catStyle == CatStyle.CARTOON) while (true) {
+        blinking = 0
+        if (appearance.catStyle != CatStyle.PHOTO) while (true) {
             delay(3900)
             blinking = 1
             delay(130)
@@ -125,9 +123,8 @@ fun AnimatedCat(stage: MascotStage, appearance: Appearance, reaction: Int, modif
             })
         }
     }
-    val poses = stage.art.poses(appearance.catCoat)
+    val poses = stage.art.poses(appearance.catStyle)
     val frame = when {
-        appearance.catStyle == CatStyle.PHOTO -> stage.art.photo
         bounce.value > 0.22f -> poses.cheer
         blinking == 1 -> poses.blink
         else -> poses.idle

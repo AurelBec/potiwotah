@@ -10,7 +10,6 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.aurelbec.potiwotah.domain.Appearance
-import io.github.aurelbec.potiwotah.domain.CatCoat
 import io.github.aurelbec.potiwotah.domain.CatStyle
 import io.github.aurelbec.potiwotah.domain.QuickAdd
 import io.github.aurelbec.potiwotah.domain.StageHistory
@@ -66,7 +65,7 @@ class UserPreferences(
             val updated = transform(prefs.toAppearance())
             prefs[CAT_NAME] = updated.catName
             prefs[CAT_STYLE] = updated.catStyle.name
-            prefs[CAT_COAT] = updated.catCoat.name
+            prefs.remove(CAT_COAT)
             prefs[ENCOURAGEMENTS] = updated.encouragements
             prefs[HAPTICS] = updated.haptics
             prefs[ANIMATIONS] = updated.animations
@@ -99,8 +98,7 @@ class UserPreferences(
             val defaults = Appearance()
             return Appearance(
                 catName = this[CAT_NAME] ?: defaults.catName,
-                catStyle = CatStyle.entries.firstOrNull { it.name == this[CAT_STYLE] } ?: defaults.catStyle,
-                catCoat = CatCoat.entries.firstOrNull { it.name == this[CAT_COAT] } ?: defaults.catCoat,
+                catStyle = CatStyle.fromStored(this[CAT_STYLE], this[CAT_COAT]),
                 encouragements = this[ENCOURAGEMENTS] ?: defaults.encouragements,
                 haptics = this[HAPTICS] ?: defaults.haptics,
                 animations = this[ANIMATIONS] ?: defaults.animations,
