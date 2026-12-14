@@ -1,18 +1,14 @@
 package io.github.aurelbec.potiwotah.reminders
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
@@ -89,12 +85,8 @@ class Reminders(
         reschedule()
     }
 
-    /** Envoie tout de suite la notification de rappel, sans toucher à l'alarme. False si la permission manque. */
-    suspend fun sendNow(): Boolean {
-        if (!canPostNotifications()) return false
-        notify(hydration.todayProgress().stage)
-        return true
-    }
+    /** Test du même canal, sans déplacer l'alarme ni remplacer un rappel encore affiché. */
+    suspend fun sendNow(): Boolean = notify(hydration.todayProgress().stage, TEST_NOTIFICATION_ID)
 
     /**
      * Fait sonner l'alarme des rappels dans [delay], pour tester le vrai circuit (alarme, receiver,
@@ -107,30 +99,44 @@ class Reminders(
 
     /** L'écran Android du canal des rappels (son, vibration, importance). */
     fun channelSettingsIntent(): Intent {
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            return Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        }
         createChannel()
         return Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
             .putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL_ID)
     }
 
-    fun canPostNotifications(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
+    data class Alerts(val allowed: Boolean, val highImportance: Boolean, val vibrates: Boolean)
+
+    fun alerts(): Alerts {
+        val manager = NotificationManagerCompat.from(context)
+        if (!manager.areNotificationsEnabled()) return Alerts(false, false, false)
+        createChannel()
+        val channel = manager.getNotificationChannel(CHANNEL_ID) ?: return Alerts(false, false, false)
+        return Alerts(
+            allowed = channel.importance != NotificationManagerCompat.IMPORTANCE_NONE,
+            highImportance = channel.importance >= NotificationManagerCompat.IMPORTANCE_HIGH,
+            vibrates = channel.shouldVibrate(),
+        )
+    }
 
     private fun createChannel() {
         NotificationManagerCompat.from(context).createNotificationChannel(
-            NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
+            // Android conserve les choix de l’utilisateur si le canal existe déjà.
+            NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_HIGH)
                 .setName("Rappels « Bois de l'eau »")
+                .setVibrationEnabled(true)
                 .build(),
         )
     }
 
-    @SuppressLint("MissingPermission") // vérifiée par canPostNotifications()
-    private suspend fun notify(stage: MascotStage) {
-        if (!canPostNotifications()) return
+    @SuppressLint("MissingPermission") // alerts() vérifie l’autorisation de l’app et du canal.
+    private suspend fun notify(stage: MascotStage, id: Int = NOTIFICATION_ID): Boolean {
+        if (!alerts().allowed) return false
         val manager = NotificationManagerCompat.from(context)
-        createChannel()
         val openApp = PendingIntent.getActivity(
             context,
             0,
@@ -146,7 +152,8 @@ class Reminders(
             .setContentIntent(openApp)
             .setAutoCancel(true)
             .build()
-        manager.notify(NOTIFICATION_ID, notification)
+        manager.notify(id, notification)
+        return true
     }
 
     private fun alarmIntent(): PendingIntent = PendingIntent.getBroadcast(
@@ -159,6 +166,7 @@ class Reminders(
     internal companion object {
         private const val CHANNEL_ID = "reminders"
         private const val NOTIFICATION_ID = 1
+        private const val TEST_NOTIFICATION_ID = 2
 
         private val ENABLED = booleanPreferencesKey("enabled")
         private val MODE = stringPreferencesKey("mode")

@@ -141,7 +141,10 @@ conserve une entrée par date de modification, y compris pour un retour aux vale
   sur place, puis une ligne illustrée par thème qui ouvre sa page.
   - Rappels propose « Intervalle » (par défaut, toutes les 2 h de 10 h à 18 h) puis « Heure ».
     On peut choisir les jours actifs, couper les rappels après une prise ou une fois l’objectif
-    atteint, régler le son et la vibration dans Android et voir un aperçu de la notification.
+    atteint, régler le son et la vibration dans Android, voir un aperçu et tester la notification.
+    Le canal `reminders` demande une importance élevée et la vibration à sa création. L’écran
+    relit les réglages effectifs du canal à chaque retour au premier plan. Le test utilise
+    un identifiant distinct sur ce même canal et laisse l’alarme programmée intacte.
   - Ajout rapide : la quantité de chacun des trois contenants sur l’accueil et le widget.
   - Potichat et ambiance regroupe les quatre portraits, les seuils, le nom,
     les bulles d’encouragement, la vibration, les animations et le thème clair, sombre ou système.

@@ -53,6 +53,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -71,7 +72,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import io.github.aurelbec.potiwotah.BuildConfig
@@ -171,6 +174,8 @@ class SettingsViewModel(
     }
 
     fun channelSettingsIntent() = reminders.channelSettingsIntent()
+    fun reminderAlerts() = reminders.alerts()
+    suspend fun testReminder() = reminders.sendNow()
 }
 
 /** Les pages ouvertes depuis les tuiles du sommaire. */
@@ -386,11 +391,7 @@ private fun RemindersPage(state: SettingsUiState, viewModel: SettingsViewModel) 
         onChange = { value -> update { it.copy(skipAfterRecentIntake = value) } },
     )
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    LinkRow(
-        label = "Son et vibration",
-        description = "Réglages Android de la notification",
-        onClick = { context.startActivity(viewModel.channelSettingsIntent()) },
-    )
+    ReminderAlerts(viewModel)
 
     Label("Aperçu")
     Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
@@ -431,6 +432,33 @@ private fun RemindersPage(state: SettingsUiState, viewModel: SettingsViewModel) 
 }
 
 private enum class TimeTarget { NEW_CUSTOM, INTERVAL_START, INTERVAL_END }
+
+@Composable
+private fun ReminderAlerts(viewModel: SettingsViewModel) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var status by remember { mutableStateOf<Reminders.Alerts?>(null) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { status = viewModel.reminderAlerts() }
+    val alerts = status ?: return
+    val description = when {
+        !alerts.allowed -> "Notifications bloquées. Touche ici pour les autoriser dans Android."
+        else -> {
+            val importance = if (alerts.highImportance) "Importance élevée" else "Importance à augmenter pour la bannière"
+            val vibration = if (alerts.vibrates) "vibration activée" else "vibration désactivée"
+            "$importance · $vibration"
+        }
+    }
+    LinkRow("Bannière, son et vibration", description) {
+        context.startActivity(viewModel.channelSettingsIntent())
+    }
+    if (alerts.allowed) {
+        TextButton(onClick = {
+            scope.launch {
+                if (!viewModel.testReminder()) status = viewModel.reminderAlerts()
+            }
+        }) { Text("Tester un rappel maintenant") }
+    }
+}
 
 private fun nextReminderText(schedule: ReminderSchedule): String {
     val count = schedule.times.size
