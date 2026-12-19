@@ -1,34 +1,20 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="48dp" android:height="48dp" android:viewportWidth="64" android:viewportHeight="64">
-    <path android:fillColor="#FFB058" android:strokeColor="#172E50" android:strokeWidth="2.8"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <group android:translateX="2.4" android:translateY="-3.3" android:scaleX="0.88" android:scaleY="0.88">
+        <path android:fillColor="#FFB058" android:strokeColor="#172E50" android:strokeWidth="2.4"
+            android:strokeLineJoin="round" android:strokeLineCap="round"
+            android:pathData="M7 22L8 7L19 14Q24 13 29 14L40 7L41 22Q48 42 24 42Q0 42 7 22Z" />
+        <path android:fillColor="#00000000" android:strokeColor="#172E50" android:strokeWidth="2.4"
+            android:strokeLineJoin="round" android:strokeLineCap="round"
+            android:pathData="M16 24v3 M32 24v3 M19 32q2 3 5 -1q3 4 5 1M24 30v1M21 15v3M27 15v3" />
+        <path android:fillColor="#FF947E" android:strokeColor="#FF947E" android:strokeWidth="2.4"
+            android:strokeLineJoin="round" android:strokeLineCap="round"
+            android:pathData="M12 30h3M33 30h3" />
+    </group>
+    <path android:fillColor="#FFE38D" android:strokeColor="#172E50" android:strokeWidth="2.2"
         android:strokeLineJoin="round" android:strokeLineCap="round"
-        android:pathData="M7 23 Q6 14 8 6 Q9 4 12 6 L22 13 Q29 11 36 13 L47 6 Q50 4 51 7 Q53 14 52 24 Q56 30 54 38 Q51 50 30 50 Q8 50 5 38 Q3 30 7 23Z" />
-    <path android:fillColor="#FF907F"
-        android:pathData="M11 19 L11 10 L18 15 Z M41 15 L48 10 L48 19Z" />
-    <path android:fillColor="#FFF1CE"
-        android:pathData="M8 36 Q13 31 22 33 Q30 28 37 33 Q47 31 51 36 Q49 48 30 48 Q11 48 8 36Z" />
-    <path android:fillColor="#00000000" android:strokeColor="#CE6339" android:strokeWidth="2.7"
+        android:pathData="M7 34L40 31Q42 31 42.2 33L43 41Q43.2 43 41 43.2L8 46Q6 46 5.8 44L5 36Q5 34 7 34Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#172E50" android:strokeWidth="1.9"
         android:strokeLineJoin="round" android:strokeLineCap="round"
-        android:pathData="M24 14 L25 19 M30 13.5 L30 20 M36 14 L35 19" />
-    <path android:fillColor="#00000000" android:strokeColor="#FF8F89" android:strokeWidth="3.8"
-        android:strokeLineJoin="round" android:strokeLineCap="round"
-        android:pathData="M12 34 h5 M42 34 h5" />
-    <path android:fillColor="#00000000" android:strokeColor="#172E50" android:strokeWidth="3.8"
-        android:strokeLineJoin="round" android:strokeLineCap="round"
-        android:pathData="M18 26 v3 M41 26 v3" />
-    <path android:fillColor="#00000000" android:strokeColor="#172E50" android:strokeWidth="2.4"
-        android:strokeLineJoin="round" android:strokeLineCap="round"
-        android:pathData="M25 35 Q27 38 29.5 34 Q32 38 34 35 M29 32 h1 L29.5 33Z" />
-    <path android:fillColor="#FFE38D" android:strokeColor="#172E50" android:strokeWidth="2.8"
-        android:strokeLineJoin="round" android:strokeLineCap="round"
-        android:pathData="M7 43 L54 39 Q57 39 57.3 42 L58.3 53 Q58.5 56 55.5 56.3 L8.5 60.3 Q5.5 60.5 5.2 57.5 L4.2 46 Q4 43.3 7 43Z" />
-    <path android:fillColor="#00000000" android:strokeColor="#172E50" android:strokeWidth="2.2"
-        android:strokeLineJoin="round" android:strokeLineCap="round"
-        android:pathData="M12 43 l.5 6 M19 42 l.3 3 M26 42 l.5 6 M33 41 l.3 3 M40 41 l.5 6 M47 40 l.3 3" />
-    <path android:fillColor="#00000000" android:strokeColor="#FFF9DD" android:strokeWidth="2.2"
-        android:strokeLineJoin="round" android:strokeLineCap="round"
-        android:pathData="M11 56 L40 53.5" />
-    <path android:fillColor="#FFF1CE" android:strokeColor="#172E50" android:strokeWidth="2.5"
-        android:strokeLineJoin="round" android:strokeLineCap="round"
-        android:pathData="M43 40 Q43 35 49 35 Q55 35 55 40 Q55 46 49 46 Q43 46 43 40Z" />
+        android:pathData="M11 34l.4 4 M17 33.5l.2 2 M23 33l.4 4 M29 32.5l.2 2 M35 32l.4 4" />
 </vector>

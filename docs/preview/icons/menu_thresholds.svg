@@ -1,13 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" stroke-linecap="round" stroke-linejoin="round">
-  <path fill="#FFB058" stroke="#172E50" stroke-width="2.8" d="M7 23 Q6 14 8 6 Q9 4 12 6 L22 13 Q29 11 36 13 L47 6 Q50 4 51 7 Q53 14 52 24 Q56 30 54 38 Q51 50 30 50 Q8 50 5 38 Q3 30 7 23Z"/>
-  <path fill="#FF907F" stroke="none" stroke-width="2.8" d="M11 19 L11 10 L18 15 Z M41 15 L48 10 L48 19Z"/>
-  <path fill="#FFF1CE" stroke="none" stroke-width="2.8" d="M8 36 Q13 31 22 33 Q30 28 37 33 Q47 31 51 36 Q49 48 30 48 Q11 48 8 36Z"/>
-  <path fill="none" stroke="#CE6339" stroke-width="2.7" d="M24 14 L25 19 M30 13.5 L30 20 M36 14 L35 19"/>
-  <path fill="none" stroke="#FF8F89" stroke-width="3.8" d="M12 34 h5 M42 34 h5"/>
-  <path fill="none" stroke="#172E50" stroke-width="3.8" d="M18 26 v3 M41 26 v3"/>
-  <path fill="none" stroke="#172E50" stroke-width="2.4" d="M25 35 Q27 38 29.5 34 Q32 38 34 35 M29 32 h1 L29.5 33Z"/>
-  <path fill="#FFE38D" stroke="#172E50" stroke-width="2.8" d="M7 43 L54 39 Q57 39 57.3 42 L58.3 53 Q58.5 56 55.5 56.3 L8.5 60.3 Q5.5 60.5 5.2 57.5 L4.2 46 Q4 43.3 7 43Z"/>
-  <path fill="none" stroke="#172E50" stroke-width="2.2" d="M12 43 l.5 6 M19 42 l.3 3 M26 42 l.5 6 M33 41 l.3 3 M40 41 l.5 6 M47 40 l.3 3"/>
-  <path fill="none" stroke="#FFF9DD" stroke-width="2.2" d="M11 56 L40 53.5"/>
-  <path fill="#FFF1CE" stroke="#172E50" stroke-width="2.5" d="M43 40 Q43 35 49 35 Q55 35 55 40 Q55 46 49 46 Q43 46 43 40Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(2.4 -3.3) scale(0.88)">
+      <path fill="#FFB058" stroke="#172E50" stroke-width="2.4" d="M7 22L8 7L19 14Q24 13 29 14L40 7L41 22Q48 42 24 42Q0 42 7 22Z"/>
+      <path fill="none" stroke="#172E50" stroke-width="2.4" d="M16 24v3 M32 24v3 M19 32q2 3 5 -1q3 4 5 1M24 30v1M21 15v3M27 15v3"/>
+      <path fill="#FF947E" stroke="#FF947E" stroke-width="2.4" d="M12 30h3M33 30h3"/>
+  </g>
+  <path fill="#FFE38D" stroke="#172E50" stroke-width="2.2" d="M7 34L40 31Q42 31 42.2 33L43 41Q43.2 43 41 43.2L8 46Q6 46 5.8 44L5 36Q5 34 7 34Z"/>
+  <path fill="none" stroke="#172E50" stroke-width="1.9" d="M11 34l.4 4 M17 33.5l.2 2 M23 33l.4 4 M29 32.5l.2 2 M35 32l.4 4"/>
 </svg>
