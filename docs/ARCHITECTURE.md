@@ -157,6 +157,8 @@ conserve une entrée par date de modification, y compris pour un retour aux vale
   Moyennes, réussite et stades incluent les jours actifs dès la première prise, aujourd’hui compris.
   La flamme et la série augmentent dès l’objectif atteint et se recalculent après annulation.
   Les jours vides interrompent les séries et la fenêtre de 30 jours reste calendaire.
+  Les barres du bilan reprennent les couleurs des anneaux. Lorsqu’un même stade couvre des
+  journées sous et au-dessus de l’objectif, les deux couleurs sont proportionnelles au nombre de jours.
 - **Réglages** (l'onglet Objectifs, renommé) : un sommaire « Ton programme » avec l'objectif − / +
   sur place, puis une ligne illustrée par thème qui ouvre sa page.
   - Rappels propose « Intervalle » (par défaut, toutes les 2 h de 10 h à 18 h) puis « Heure ».

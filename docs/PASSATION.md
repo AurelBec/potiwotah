@@ -6,6 +6,14 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
 
 ## Où on en est
 
+- En clair et en sombre, vérifier le contraste des trois cartes de stats et des raccourcis
+  Seuils et Phrases. Avec une grande taille de texte, les icônes de stats passent au-dessus
+  des chiffres. Contrôler aussi les sélections et la lecture du graphique horaire.
+
+- Vérifier le bilan mensuel avec deux jours Chat-Champion à 95 % et un à 100 %.
+  La barre doit être bleue sur deux tiers puis verte. À 110 % avec les seuils par défaut,
+  le Chat-Sirène doit avoir une barre violette comme son anneau.
+
 - Avec deux jours réussis, atteindre l’objectif du jour depuis le widget. Vérifier 3 j sur la
   flamme et dans Stats. Annuler la prise et vérifier 2 j. Contrôler le passage de minuit.
 

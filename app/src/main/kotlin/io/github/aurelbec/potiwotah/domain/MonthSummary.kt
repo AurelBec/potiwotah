@@ -9,6 +9,7 @@ data class MonthSummary(
     val averageMl: Int,
     val bestStreak: Int = 0,
     val daysByStage: Map<MascotStage, Int>,
+    val reachedByStage: Map<MascotStage, Int> = emptyMap(),
 ) {
     companion object {
         val EMPTY = MonthSummary(0, 0, 0, daysByStage = emptyMap())
@@ -36,6 +37,7 @@ data class MonthSummary(
                 reachedDays = tracked.count { it.goalReached },
                 averageMl = tracked.sumOf { it.totalMl } / tracked.size,
                 daysByStage = tracked.groupingBy { it.stage }.eachCount(),
+                reachedByStage = tracked.filter { it.goalReached }.groupingBy { it.stage }.eachCount(),
             )
         }
     }

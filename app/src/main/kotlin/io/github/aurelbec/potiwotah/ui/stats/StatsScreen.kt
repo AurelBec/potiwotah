@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -41,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -68,6 +70,7 @@ import io.github.aurelbec.potiwotah.domain.DayProgress
 import io.github.aurelbec.potiwotah.domain.HydrationStats
 import io.github.aurelbec.potiwotah.domain.MascotStage
 import io.github.aurelbec.potiwotah.domain.MonthSummary
+import io.github.aurelbec.potiwotah.ui.Chevron
 import io.github.aurelbec.potiwotah.ui.PotiCard
 import io.github.aurelbec.potiwotah.ui.Potichat
 import io.github.aurelbec.potiwotah.ui.SectionTitle
@@ -156,7 +159,10 @@ fun StatsScreen(viewModel: StatsViewModel, appearance: Appearance) {
         BackHandler(enabled = detailDay != null) { detailDay = null }
         if (detailDay != null) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-                TextButton(onClick = { detailDay = null }) { Text("‹ Calendrier") }
+                TextButton(onClick = { detailDay = null }) {
+                    Chevron(back = true)
+                    Text("Calendrier")
+                }
                 if (current.detail.progress.day.toString() == detailDay) {
                     DayCard(current.detail, current.detail.progress.day == current.today, viewModel.now(), appearance)
                 }
@@ -190,7 +196,7 @@ private fun StatsContent(
         KpiRow(state.stats)
         PotiCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                MonthArrow("‹", "Mois précédent", enabled = state.canGoBack, onClick = onPrevious)
+                MonthArrow(true, "Mois précédent", enabled = state.canGoBack, onClick = onPrevious)
                 Text(
                     state.month.format(MonthFormat).replaceFirstChar { it.titlecase(Locale.FRENCH) },
                     modifier = Modifier.weight(1f),
@@ -198,7 +204,7 @@ private fun StatsContent(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.ExtraBold,
                 )
-                MonthArrow("›", "Mois suivant", enabled = state.canGoForward, onClick = onNext)
+                MonthArrow(false, "Mois suivant", enabled = state.canGoForward, onClick = onNext)
             }
             Spacer(Modifier.height(8.dp))
             Calendar(state, onSelect)
@@ -210,31 +216,45 @@ private fun StatsContent(
 
 @Composable
 private fun KpiRow(stats: HydrationStats) {
+    val colors = MaterialTheme.colorScheme
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Kpi("${stats.streakDays} j", "Série en cours", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer, Modifier.weight(1f))
-        Kpi("${stats.successRatePercent} %", "Réussite, 30 j", MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer, Modifier.weight(1f))
-        Kpi(formatMl(stats.averageMl), "Moyenne, 30 j", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, Modifier.weight(1f))
+        Kpi(R.drawable.icon_flame, "${stats.streakDays} j", "Série en cours", colors.tertiaryContainer, Modifier.weight(1f))
+        Kpi(R.drawable.icon_target, "${stats.successRatePercent} %", "Réussite, 30 j", colors.secondaryContainer, Modifier.weight(1f))
+        Kpi(R.drawable.icon_drop, formatMl(stats.averageMl), "Moyenne, 30 j", colors.primaryContainer, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun Kpi(value: String, label: String, color: Color, onColor: Color, modifier: Modifier = Modifier) {
-    Surface(modifier, shape = RoundedCornerShape(18.dp), color = color, contentColor = onColor) {
-        Column(Modifier.padding(horizontal = 10.dp, vertical = 12.dp)) {
-            SingleLineValue(value, MaterialTheme.typography.titleMedium)
-            Text(label, style = MaterialTheme.typography.labelMedium)
+private fun Kpi(icon: Int, value: String, label: String, color: Color, modifier: Modifier) {
+    Surface(modifier, shape = RoundedCornerShape(18.dp), color = color, contentColor = MaterialTheme.colorScheme.onSurface) {
+        Column(Modifier.padding(horizontal = 6.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                val stacked = maxWidth < 90.dp * LocalDensity.current.fontScale
+                if (stacked) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Image(painterResource(icon), null, Modifier.size(24.dp))
+                        SingleLineValue(value, MaterialTheme.typography.titleMedium)
+                    }
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Image(painterResource(icon), null, Modifier.size(24.dp))
+                        SingleLineValue(value, MaterialTheme.typography.titleMedium)
+                    }
+                }
+            }
+            Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
         }
     }
 }
 
 @Composable
-private fun MonthArrow(symbol: String, description: String, enabled: Boolean, onClick: () -> Unit) {
+private fun MonthArrow(back: Boolean, description: String, enabled: Boolean, onClick: () -> Unit) {
     FilledTonalIconButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.semantics { contentDescription = description },
     ) {
-        Text(symbol, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Chevron(back)
     }
 }
 
@@ -276,6 +296,15 @@ private fun Calendar(state: StatsUiState, onSelect: (LocalDate) -> Unit) {
     }
 }
 
+private val ProgressBlue = Color(0xFF159FDF)
+private val GoalGreen = Color(0xFF04AD85)
+
+private fun ringColor(stage: MascotStage, reached: Boolean): Color = when {
+    !reached -> ProgressBlue
+    stage == MascotStage.MERMAID -> Color(0xFF9964DF)
+    else -> GoalGreen
+}
+
 @Composable
 private fun DayCell(
     day: LocalDate?,
@@ -291,12 +320,7 @@ private fun DayCell(
     }
     val shape = RoundedCornerShape(12.dp)
     val track = MaterialTheme.colorScheme.outlineVariant
-    val ring = when {
-        progress == null -> Color.Transparent
-        progress.goalReached && progress.stage == MascotStage.MERMAID -> Color(0xFF9964DF)
-        progress.goalReached -> Color(0xFF04AD85)
-        else -> Color(0xFF159FDF)
-    }
+    val ring = progress?.let { ringColor(it.stage, it.goalReached) } ?: Color.Transparent
     Column(
         modifier = modifier
             .clip(shape)
@@ -424,8 +448,7 @@ private fun DayCard(detail: DayDetail, isToday: Boolean, now: LocalTime, appeara
 /** L'évolution de la journée : le total cumulé de 0 h à 24 h, contre la ligne d'objectif. */
 @Composable
 private fun DayChart(detail: DayDetail, now: LocalTime?, modifier: Modifier = Modifier) {
-    val line = MaterialTheme.colorScheme.primary
-    val area = MaterialTheme.colorScheme.primaryContainer
+    val line = ProgressBlue
     val dot = MaterialTheme.colorScheme.surface
     val axis = MaterialTheme.colorScheme.outlineVariant
     val goalColor = MaterialTheme.colorScheme.secondary
@@ -443,7 +466,7 @@ private fun DayChart(detail: DayDetail, now: LocalTime?, modifier: Modifier = Mo
     Canvas(
         modifier
             .fillMaxWidth()
-            .height(124.dp)
+            .height(172.dp)
             .semantics { contentDescription = "Évolution de la journée : ${formatNumber(totalMl)} ml sur ${formatNumber(goalMl)}" },
     ) {
         val start = 0f
@@ -458,13 +481,13 @@ private fun DayChart(detail: DayDetail, now: LocalTime?, modifier: Modifier = Mo
         drawLine(axis, Offset(0f, bottom), Offset(size.width, bottom), strokeWidth = 1.5.dp.toPx())
         val goalY = y(goalMl)
         drawLine(
-            goalColor,
+            GoalGreen,
             Offset(0f, goalY),
             Offset(size.width, goalY),
             strokeWidth = 1.5.dp.toPx(),
             pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())),
         )
-        val goalLabel = measurer.measure("objectif ${formatNumber(goalMl)}", goalStyle)
+        val goalLabel = measurer.measure("Objectif ${formatMl(goalMl)}", goalStyle)
         drawText(goalLabel, topLeft = Offset(0f, goalY - goalLabel.size.height - 2.dp.toPx()))
 
         val endX = x(now?.let(::minutes) ?: end)
@@ -483,7 +506,11 @@ private fun DayChart(detail: DayDetail, now: LocalTime?, modifier: Modifier = Mo
             lineTo(endX, bottom)
             close()
         }
-        drawPath(fill, area)
+        drawPath(
+            fill, Brush.verticalGradient(
+                listOf(line.copy(alpha = .30f), line.copy(alpha = .05f)), startY = top, endY = bottom,
+            ),
+        )
         drawPath(step, line, style = Stroke(width = 2.5.dp.toPx()))
         points.forEach { (time, cumulated) ->
             val center = Offset(x(minutes(time)), y(cumulated))
@@ -536,6 +563,7 @@ private fun MonthSummaryCard(summary: MonthSummary) {
             BigFigure(formatMl(summary.averageMl), "en moyenne par jour", Modifier.weight(1f))
         }
         val most = summary.daysByStage.values.maxOrNull() ?: 1
+        val countWidth = with(LocalDensity.current) { 36.sp.toDp() }
         Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             MascotStage.entries.forEach { stage ->
                 val count = summary.daysByStage[stage] ?: return@forEach
@@ -549,18 +577,26 @@ private fun MonthSummaryCard(summary: MonthSummary) {
                             .clip(RoundedCornerShape(6.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant),
                     ) {
-                        Box(
-                            Modifier
-                                .fillMaxHeight()
-                                .fillMaxWidth(count / most.toFloat())
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(
-                                    if (stage == MascotStage.MERMAID) MaterialTheme.colorScheme.tertiary
-                                    else MaterialTheme.colorScheme.primary,
-                                ),
-                        )
+                        // Un même stade peut apparaître des deux côtés de l’objectif.
+                        val reached = summary.reachedByStage[stage] ?: 0
+                        Row(
+                            Modifier.fillMaxHeight().fillMaxWidth(count / most.toFloat())
+                                .clip(RoundedCornerShape(6.dp)),
+                        ) {
+                            if (reached < count) {
+                                Spacer(Modifier.weight((count - reached).toFloat()).fillMaxHeight()
+                                    .background(ringColor(stage, reached = false)))
+                            }
+                            if (reached > 0) {
+                                Spacer(Modifier.weight(reached.toFloat()).fillMaxHeight()
+                                    .background(ringColor(stage, reached = true)))
+                            }
+                        }
                     }
-                    Text("$count j", softWrap = false, textAlign = TextAlign.End, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "$count j", modifier = Modifier.width(countWidth), softWrap = false,
+                        textAlign = TextAlign.End, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }

@@ -10,6 +10,19 @@ class MonthSummaryTest {
     private fun day(dayOfMonth: Int, totalMl: Int) = DayProgress(LocalDate.of(2026, 12, dayOfMonth), totalMl, 1500)
 
     @Test
+    fun `les barres distinguent les jours avec et sans objectif atteint pour chaque stade`() {
+        val earlyMermaid = StageThresholds.DEFAULT.withPosition(MascotStage.MERMAID, 95)
+        val days = listOf(
+            day(1, 1350), day(2, 1500), day(3, 0),
+            day(4, 1450).copy(thresholds = earlyMermaid), day(7, 1600),
+        )
+        val summary = MonthSummary.of(days, today, days.first().day)
+        assertEquals(mapOf(MascotStage.CHAMPION to 2, MascotStage.MERMAID to 2), summary.daysByStage)
+        assertEquals(mapOf(MascotStage.CHAMPION to 1, MascotStage.MERMAID to 1), summary.reachedByStage)
+        assertEquals(summary.reachedDays, summary.reachedByStage.values.sum())
+    }
+
+    @Test
     fun `la meilleure serie respecte les interruptions et inclut aujourd’hui`() {
         val days = listOf(day(1, 1500), day(2, 1700), day(4, 1500), day(5, 0), day(6, 1700), day(7, 1800))
         assertEquals(2, MonthSummary.of(days, today, days.first().day).bestStreak)

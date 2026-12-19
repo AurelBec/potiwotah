@@ -59,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -98,6 +99,7 @@ import io.github.aurelbec.potiwotah.domain.ThemeMode
 import io.github.aurelbec.potiwotah.domain.Vessel
 import io.github.aurelbec.potiwotah.preferences.UserPreferences
 import io.github.aurelbec.potiwotah.reminders.Reminders
+import io.github.aurelbec.potiwotah.ui.Chevron
 import io.github.aurelbec.potiwotah.ui.PotiCard
 import io.github.aurelbec.potiwotah.ui.SectionTitle
 import io.github.aurelbec.potiwotah.ui.SingleLineValue
@@ -226,7 +228,10 @@ fun SettingsScreen(viewModel: SettingsViewModel, debugTools: DebugTools? = null)
             }
             debugTools?.let { tools -> PotiCard { DebugSection(tools) } }
         } else {
-            TextButton(onClick = { page = null }) { Text("‹ Réglages", fontWeight = FontWeight.ExtraBold) }
+            TextButton(onClick = { page = null }) {
+                Chevron(back = true)
+                Text("Réglages", fontWeight = FontWeight.ExtraBold)
+            }
             Text(open.title(current.appearance), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
             PotiCard {
                 when (open) {
@@ -289,7 +294,7 @@ private fun Tile(page: SettingsPage, appearance: Appearance, summary: String, on
                 Text(page.title(appearance), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text("›", fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Chevron()
         }
     }
 }
@@ -555,6 +560,7 @@ private fun AmbianceEntry(title: String, subtitle: String, picture: Int, color: 
         modifier = Modifier.fillMaxWidth()
             .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick),
         color = color,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         shape = RoundedCornerShape(18.dp),
     ) {
         Row(
@@ -566,7 +572,7 @@ private fun AmbianceEntry(title: String, subtitle: String, picture: Int, color: 
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(subtitle, style = MaterialTheme.typography.bodySmall)
             }
-            Text("›", style = MaterialTheme.typography.titleLarge)
+            Chevron()
         }
     }
 }
@@ -679,7 +685,7 @@ private fun WidgetPage(state: SettingsUiState, update: ((Appearance) -> Appearan
                 },
                 shape = RoundedCornerShape(16.dp),
                 color = if (active) colors.secondaryContainer else colors.surfaceContainerLow,
-                border = BorderStroke(2.dp, if (active) colors.onSurface else colors.outlineVariant),
+                border = choiceBorder(active),
             ) {
                 Column(Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Image(painterResource(vessel.picture), null, Modifier.size(36.dp), alpha = if (active) 1f else .45f)
@@ -790,7 +796,7 @@ private fun LinkRow(label: String, description: String, onClick: () -> Unit) {
             Text(label, fontWeight = FontWeight.Bold)
             Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text("›", fontSize = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Chevron()
     }
 }
 
@@ -805,9 +811,9 @@ private fun <T> Segmented(options: List<T>, selected: T, label: (T) -> String, o
             val active = option == selected
             Surface(
                 modifier = Modifier.selectable(active, role = Role.RadioButton, interactionSource = null, indication = null) { onSelect(option) },
-                shape = RoundedCornerShape(15.dp),
-                color = if (active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                border = if (active) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface) else null,
+                shape = RoundedCornerShape(16.dp),
+                color = if (active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                border = choiceBorder(active),
             ) {
                 Text(label(option), Modifier.padding(12.dp), style = MaterialTheme.typography.labelLarge)
             }
@@ -898,7 +904,7 @@ private fun CatPicker(appearance: Appearance, onChange: (CatStyle) -> Unit) {
                 ) { onChange(option) },
                 shape = RoundedCornerShape(16.dp),
                 color = if (active) colors.secondaryContainer else colors.surfaceContainerLow,
-                border = BorderStroke(2.dp, if (active) colors.onSurface else colors.outlineVariant),
+                border = choiceBorder(active),
             ) {
                 Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Image(painterResource(portrait), null, Modifier.fillMaxWidth().aspectRatio(1f))
@@ -907,4 +913,15 @@ private fun CatPicker(appearance: Appearance, onChange: (CatStyle) -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun choiceBorder(active: Boolean): BorderStroke {
+    val colors = MaterialTheme.colorScheme
+    val outline = when {
+        !active -> colors.outlineVariant
+        colors.background.luminance() < .5f -> colors.secondary
+        else -> colors.onSurface
+    }
+    return BorderStroke(2.dp, outline)
 }

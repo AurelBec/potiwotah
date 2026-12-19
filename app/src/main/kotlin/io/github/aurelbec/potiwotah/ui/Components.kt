@@ -1,6 +1,7 @@
 package io.github.aurelbec.potiwotah.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -86,4 +89,16 @@ fun SingleLineValue(value: String, style: TextStyle, modifier: Modifier = Modifi
         softWrap = false,
         autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize),
     )
+}
+
+@Composable
+fun Chevron(back: Boolean = false) {
+    val color = LocalContentColor.current
+    Canvas(Modifier.size(18.dp)) {
+        val dx = size.width * if (back) -.16f else .16f
+        val tip = Offset(center.x + dx, center.y)
+        for (y in listOf(.2f, .8f)) {
+            drawLine(color, tip, Offset(center.x - dx, size.height * y), size.width * .15f, StrokeCap.Round)
+        }
+    }
 }
