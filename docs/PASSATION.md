@@ -6,6 +6,10 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
 
 ## Où on en est
 
+- Dans le menu d’ambiance, vérifier les icônes règle et bulle, puis activer Vibration
+  sur un téléphone. Comparer l’impulsion à l’activation, à la prise sur l’accueil et depuis
+  le widget. Désactiver l’option et vérifier que l’app ne déclenche plus de vibration.
+
 - Tester une phrase avec `{nom}`, renommer le chat et vérifier la bulle et le rappel de test.
   Enchaîner deux prises puis une annulation. Vérifier le retour à l’accueil après 3 secondes
   et le changement de phrase au toucher du chat, y compris avec les animations désactivées.

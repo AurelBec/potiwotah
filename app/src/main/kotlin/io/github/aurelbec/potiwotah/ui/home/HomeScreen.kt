@@ -27,18 +27,17 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -51,16 +50,16 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.viewModelScope
 import io.github.aurelbec.potiwotah.R
 import io.github.aurelbec.potiwotah.data.HydrationRepository
 import io.github.aurelbec.potiwotah.domain.Appearance
 import io.github.aurelbec.potiwotah.domain.DayProgress
+import io.github.aurelbec.potiwotah.domain.HydrationStats
 import io.github.aurelbec.potiwotah.domain.Moment
 import io.github.aurelbec.potiwotah.domain.PhraseBook
-import io.github.aurelbec.potiwotah.domain.HydrationStats
 import io.github.aurelbec.potiwotah.domain.QuickAdd
 import io.github.aurelbec.potiwotah.domain.Vessel
 import io.github.aurelbec.potiwotah.preferences.UserPreferences
@@ -72,6 +71,7 @@ import io.github.aurelbec.potiwotah.ui.picture
 import io.github.aurelbec.potiwotah.ui.theme.Ink
 import io.github.aurelbec.potiwotah.ui.theme.isDark
 import io.github.aurelbec.potiwotah.ui.theme.skyColor
+import io.github.aurelbec.potiwotah.ui.vibrateForIntake
 import java.time.Clock
 import java.time.LocalDate
 import kotlinx.coroutines.Job
@@ -151,7 +151,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val feedback by viewModel.feedback.collectAsStateWithLifecycle()
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val haptics = LocalHapticFeedback.current
+    val context = LocalContext.current
     val current = state ?: return
     val stage = current.today.stage
     val book = current.phrases
@@ -181,7 +181,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
     val bubble = (reply ?: greeting)?.let(current.appearance::personalize)
     var reaction by remember { mutableIntStateOf(0) }
     val add: (Vessel) -> Unit = { vessel ->
-        if (current.appearance.haptics) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (current.appearance.haptics) context.vibrateForIntake()
         reaction++
         viewModel.add(vessel, current.quickAdd.amountOf(vessel))
     }

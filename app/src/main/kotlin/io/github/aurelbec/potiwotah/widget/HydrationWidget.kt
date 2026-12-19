@@ -41,6 +41,7 @@ import io.github.aurelbec.potiwotah.domain.Appearance
 import io.github.aurelbec.potiwotah.domain.DayProgress
 import io.github.aurelbec.potiwotah.domain.QuickAdd
 import io.github.aurelbec.potiwotah.domain.Vessel
+import io.github.aurelbec.potiwotah.ui.vibrateForIntake
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 
@@ -73,7 +74,9 @@ class AddIntakeAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val amountMl = parameters[AmountKey] ?: return
         // Le repository rafraîchit lui-même le widget après l'écriture.
-        context.appContainer().hydrationRepository.addIntake(amountMl, Vessel.fromName(parameters[VesselKey]))
+        val container = context.appContainer()
+        container.hydrationRepository.addIntake(amountMl, Vessel.fromName(parameters[VesselKey]))
+        if (container.preferences.currentAppearance().haptics) context.vibrateForIntake()
     }
 }
 

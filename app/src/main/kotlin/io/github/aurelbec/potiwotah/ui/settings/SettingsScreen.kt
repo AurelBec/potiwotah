@@ -84,7 +84,6 @@ import io.github.aurelbec.potiwotah.data.HistoryExporter
 import io.github.aurelbec.potiwotah.data.HydrationRepository
 import io.github.aurelbec.potiwotah.debug.DebugTools
 import io.github.aurelbec.potiwotah.domain.Appearance
-import io.github.aurelbec.potiwotah.domain.MascotStage
 import io.github.aurelbec.potiwotah.domain.CatStyle
 import io.github.aurelbec.potiwotah.domain.DayProgress
 import io.github.aurelbec.potiwotah.domain.GoalHistory
@@ -107,6 +106,7 @@ import io.github.aurelbec.potiwotah.ui.formatHour
 import io.github.aurelbec.potiwotah.ui.formatMl
 import io.github.aurelbec.potiwotah.ui.formatNumber
 import io.github.aurelbec.potiwotah.ui.picture
+import io.github.aurelbec.potiwotah.ui.vibrateForIntake
 import io.github.aurelbec.potiwotah.widget.WidgetLayout
 import io.github.aurelbec.potiwotah.widget.widgetArt
 import java.time.DayOfWeek
@@ -599,11 +599,11 @@ private fun AmbiancePage(
     Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         AmbianceEntry(
             "Seuils des chats", "Place tes chats sur le bidon",
-            MascotStage.MERMAID.picture(appearance), MaterialTheme.colorScheme.primaryContainer,
+            R.drawable.menu_thresholds, MaterialTheme.colorScheme.primaryContainer,
         ) { editing = true }
         AmbianceEntry(
             "Phrases ${appearance.ofCat}", "Personnalise ses répliques",
-            MascotStage.FISH.picture(appearance), MaterialTheme.colorScheme.secondaryContainer,
+            R.drawable.menu_phrases, MaterialTheme.colorScheme.secondaryContainer,
         ) { phrasesOpen = true }
     }
     if (phrasesOpen) {
@@ -623,7 +623,9 @@ private fun AmbiancePage(
         update { it.copy(encouragements = value) }
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    SwitchRow("Vibration", "Un petit retour à chaque prise", appearance.haptics) { value ->
+    val context = LocalContext.current
+    SwitchRow("Vibration", "Active pour tester la vibration des prises", appearance.haptics) { value ->
+        if (value) context.vibrateForIntake()
         update { it.copy(haptics = value) }
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
