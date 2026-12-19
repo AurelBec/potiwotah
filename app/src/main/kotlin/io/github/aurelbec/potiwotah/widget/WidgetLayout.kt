@@ -23,7 +23,8 @@ internal class WidgetLayout(val width: Float, val height: Float, enabled: Set<Ve
     private val actionLength = when (mode) {
         WidgetMode.STANDARD -> width
         WidgetMode.SUMMARY -> 0f
-        else -> minOf(length * .72f, length * .4f + 52f, minOf(182f, 62f * count + 4f))
+        else -> if (count == 1) minOf(length * .72f, breadth.coerceIn(48f, 76f))
+        else minOf(length * .72f, length * .4f + 52f, minOf(182f, 62f * count + 4f))
     }
     private val actionDepth = if (mode == WidgetMode.STANDARD) {
         (height * .38f).coerceIn(48f, 68f).coerceAtMost(height / 2)
@@ -38,21 +39,32 @@ internal class WidgetLayout(val width: Float, val height: Float, enabled: Set<Ve
     val stackInfo = vertical || infoWidth < 90f || (mode == WidgetMode.SUMMARY && height > width)
     val showVolume = (mode == WidgetMode.ROW || mode == WidgetMode.SUMMARY) && !stackInfo && infoWidth >= 128f && height >= 50f
 
+    val outlineInset = 1f
+    val outlineStroke = 3.6f
+    val buttonStroke = 1.7f
+    val radius = minOf(24f, minOf(width, height) * .28f)
     val gap = if (mode == WidgetMode.STANDARD) {
-        minOf((width * .05f).coerceIn(6f, 14f), actionDepth * .19f)
+        minOf((width * .04f).coerceIn(5f, 12f), actionDepth * .15f)
     } else {
         minOf((length * .026f).coerceIn(3f, 7f), breadth * .1f)
     }
 
+    // Le canevas centre chaque trait sur son tracé. Le vide visible doit rester égal.
+    private val inset = outlineInset + outlineStroke / 2 + gap + buttonStroke / 2
+    private val spacing = gap + buttonStroke
+
+    fun buttonRadius(rect: WidgetRect) =
+        minOf(minOf(rect.width, rect.height) * .32f, radius + outlineInset - inset)
+
     // Les cibles occupent toute la bande, y compris les espaces entre les dessins.
     val buttons = if (mode == WidgetMode.SUMMARY) emptyList() else List(count) { index ->
-        val size = (actionLength - (count + 1) * gap) / count
-        val start = length - actionLength + gap + index * (size + gap)
+        val size = (actionLength - 2 * inset - (count - 1) * spacing) / count
+        val start = length - actionLength + inset + index * (size + spacing)
         if (mode == WidgetMode.STANDARD) {
-            val depth = minOf(size, actionDepth - 1.5f * gap)
-            WidgetRect(start, height - gap - depth, size, depth)
+            val depth = minOf(size, actionDepth - inset - gap / 2)
+            WidgetRect(start, height - inset - depth, size, depth)
         } else {
-            val depth = minOf(size, breadth - 2 * gap)
+            val depth = minOf(size, breadth - 2 * inset)
             val offset = (breadth - depth) / 2
             if (vertical) WidgetRect(offset, start, depth, size) else WidgetRect(start, offset, size, depth)
         }

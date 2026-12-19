@@ -84,6 +84,7 @@ import io.github.aurelbec.potiwotah.data.HistoryExporter
 import io.github.aurelbec.potiwotah.data.HydrationRepository
 import io.github.aurelbec.potiwotah.debug.DebugTools
 import io.github.aurelbec.potiwotah.domain.Appearance
+import io.github.aurelbec.potiwotah.domain.MascotStage
 import io.github.aurelbec.potiwotah.domain.CatStyle
 import io.github.aurelbec.potiwotah.domain.DayProgress
 import io.github.aurelbec.potiwotah.domain.GoalHistory
@@ -547,6 +548,28 @@ private fun QuickAddPage(quickAdd: QuickAdd, update: ((QuickAdd) -> QuickAdd) ->
 // ---------- Potichat et ambiance ----------
 
 @Composable
+private fun AmbianceEntry(title: String, subtitle: String, picture: Int, color: Color, onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth()
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick),
+        color = color,
+        shape = RoundedCornerShape(18.dp),
+    ) {
+        Row(
+            Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Image(painterResource(picture), null, Modifier.size(48.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall)
+            }
+            Text("›", style = MaterialTheme.typography.titleLarge)
+        }
+    }
+}
+
+@Composable
 private fun AmbiancePage(
     state: SettingsUiState,
     update: ((Appearance) -> Appearance) -> Unit,
@@ -554,12 +577,33 @@ private fun AmbiancePage(
     updatePhrases: ((PhraseBook) -> PhraseBook) -> Unit,
 ) {
     val appearance = state.appearance
+    var name by rememberSaveable { mutableStateOf(appearance.catName) }
+    OutlinedTextField(
+        value = name,
+        onValueChange = { typed ->
+            name = typed.take(Appearance.MAX_NAME_LENGTH)
+            update { it.copy(catName = name) }
+        },
+        label = { Text("Nom du potichat") },
+        singleLine = true,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Spacer(Modifier.size(14.dp))
     CatPicker(appearance.catStyle) { style -> update { it.copy(catStyle = style) } }
     Help("L’icône du téléphone change quand tu quittes l’appli.")
     var editing by rememberSaveable { mutableStateOf(false) }
-    ThresholdEntry(appearance) { editing = true }
     var phrasesOpen by rememberSaveable { mutableStateOf(false) }
-    LinkRow("Phrases du potichat", "Accueil, prises, annulations et rappels") { phrasesOpen = true }
+    Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        AmbianceEntry(
+            "Seuils des chats", "Place tes chats sur le bidon",
+            MascotStage.MERMAID.picture(appearance), MaterialTheme.colorScheme.primaryContainer,
+        ) { editing = true }
+        AmbianceEntry(
+            "Phrases du potichat", "Personnalise ses répliques",
+            MascotStage.FISH.picture(appearance), MaterialTheme.colorScheme.secondaryContainer,
+        ) { phrasesOpen = true }
+    }
     if (phrasesOpen) {
         PhraseDialog(state.phrases, appearance, updatePhrases) { phrasesOpen = false }
     }
@@ -573,19 +617,6 @@ private fun AmbiancePage(
             },
         )
     }
-    Spacer(Modifier.size(6.dp))
-    var name by rememberSaveable { mutableStateOf(appearance.catName) }
-    OutlinedTextField(
-        value = name,
-        onValueChange = { typed ->
-            name = typed.take(Appearance.MAX_NAME_LENGTH)
-            update { it.copy(catName = name) }
-        },
-        label = { Text("Nom du potichat") },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Spacer(Modifier.padding(top = 6.dp))
     SwitchRow("Bulles d'encouragement", "Le potichat commente chaque prise", appearance.encouragements) { value ->
         update { it.copy(encouragements = value) }
     }

@@ -37,8 +37,9 @@ internal fun widgetArt(context: Context, day: DayProgress, appearance: Appearanc
     val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     val header = layout.infoHeight
     val infoWidth = layout.infoWidth
-    val radius = minOf(24f, width / 6, height / 5)
-    val bounds = RectF(1f, 1f, width - 1, height - 1)
+    val radius = layout.radius
+    val inset = layout.outlineInset
+    val bounds = RectF(inset, inset, width - inset, height - inset)
     val outline = Path().apply { addRoundRect(bounds, radius, radius, Path.Direction.CW) }
     canvas.clipPath(outline)
     canvas.drawColor(0xffe6faff.toInt())
@@ -113,6 +114,7 @@ internal fun widgetArt(context: Context, day: DayProgress, appearance: Appearanc
     layout.buttons.forEachIndexed { index, button ->
         val vessel = layout.vessels[index]
         val edge = minOf(button.width, button.height)
+        val corner = layout.buttonRadius(button)
         val rect = RectF(button.x, button.y, button.x + button.width, button.y + button.height)
         paint.style = Paint.Style.FILL
         paint.color = when (vessel) {
@@ -120,15 +122,15 @@ internal fun widgetArt(context: Context, day: DayProgress, appearance: Appearanc
             Vessel.CUP -> 0xffffe38d.toInt()
             Vessel.FLASK -> 0xffffb29f.toInt()
         }
-        canvas.drawRoundRect(rect, edge * .3f, edge * .3f, paint)
+        canvas.drawRoundRect(rect, corner, corner, paint)
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 1.7f
+        paint.strokeWidth = layout.buttonStroke
         paint.color = INK
-        canvas.drawRoundRect(rect, edge * .3f, edge * .3f, paint)
+        canvas.drawRoundRect(rect, corner, corner, paint)
         picture(vessel.picture, rect.centerX(), rect.centerY(), edge * .8f)
     }
     paint.style = Paint.Style.STROKE
-    paint.strokeWidth = 3.6f
+    paint.strokeWidth = layout.outlineStroke
     canvas.drawPath(outline, paint)
     return result
 }

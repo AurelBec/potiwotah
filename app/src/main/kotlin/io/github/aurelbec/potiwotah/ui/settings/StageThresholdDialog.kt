@@ -72,28 +72,6 @@ private val thresholdSaver = listSaver<StageThresholds, Int>(
 )
 
 @Composable
-internal fun ThresholdEntry(appearance: Appearance, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        shape = RoundedCornerShape(18.dp),
-    ) {
-        Row(
-            Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Image(painterResource(MascotStage.MERMAID.picture(appearance)), null, Modifier.size(48.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Seuils des chats", style = MaterialTheme.typography.titleMedium)
-                Text("Place tes chats sur le bidon", style = MaterialTheme.typography.bodySmall)
-            }
-            Text("›", style = MaterialTheme.typography.titleLarge)
-        }
-    }
-}
-
-@Composable
 internal fun StageThresholdDialog(
     today: DayProgress,
     appearance: Appearance,

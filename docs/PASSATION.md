@@ -8,6 +8,10 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
 
 - Dans Widget, désactiver la tasse, puis les trois boutons. Vérifier l’aperçu, les zones tactiles,
   la persistance et la présence des trois contenants sur l’accueil.
+- Avec le verre seul en 2×1 et 1×2, vérifier sur le lanceur que les trois marges visibles
+  autour du bouton sont égales. Avec trois boutons, comparer leur espacement au bord extérieur.
+- Dans Potichat et ambiance, vérifier l’ordre nom, style, seuils et phrases. Sur une phrase
+  personnelle longue, tester le crayon et la poubelle sans déclencher la case à cocher.
 - Vérifier qu’une prise de 950 ml le 14 suivie de quatre jours vides donne un seul jour actif
   et une moyenne de 950 ml le 19, pour le mois et les 30 derniers jours.
 - Dans Potichat et ambiance → Phrases du potichat, tester une phrase globale et une par stade,

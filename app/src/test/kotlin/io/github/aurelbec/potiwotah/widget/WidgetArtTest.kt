@@ -1,11 +1,26 @@
 package io.github.aurelbec.potiwotah.widget
 
+import io.github.aurelbec.potiwotah.domain.Vessel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WidgetArtTest {
+    @Test
+    fun `un verre seul garde des coins concentriques et une marge visible sur trois cotes`() {
+        val glass = setOf(Vessel.SMALL_GLASS)
+        val row = WidgetLayout(166f, 68f, glass)
+        val column = WidgetLayout(68f, 166f, glass)
+        val button = row.buttons.single()
+        assertEquals(WidgetRect(button.y, button.x, button.height, button.width), column.buttons.single())
+        val margin = row.width - button.x - button.width
+        assertEquals(button.y, margin, .001f)
+        assertEquals(row.height - button.y - button.height, margin, .001f)
+        assertTrue(margin - row.outlineInset - (row.outlineStroke + row.buttonStroke) / 2 >= 4f)
+        assertEquals(row.radius + row.outlineInset, margin + row.buttonRadius(button), .001f)
+    }
+
     @Test
     fun `les deux formats minimaux ont des boutons symetriques et gardent le chat en premier`() {
         val row = WidgetLayout(166f, 68f)
@@ -42,7 +57,9 @@ class WidgetArtTest {
             }
             val end = if (vertical) height else width
             val cell = (end - start) / 3
-            var previous = start
+            val frame = layout.outlineInset + layout.outlineStroke / 2
+            val stroke = layout.buttonStroke / 2
+            var previous = start + frame
             layout.buttons.forEachIndexed { index, rect ->
                 val first = if (vertical) rect.y else rect.x
                 val last = first + if (vertical) rect.height else rect.width
@@ -51,14 +68,14 @@ class WidgetArtTest {
                 assertTrue(rect.y >= 0 && rect.y + rect.height <= height)
                 assertTrue(first >= start + index * cell)
                 assertTrue(last <= start + (index + 1) * cell)
-                assertEquals(layout.gap, first - previous, .001f)
-                previous = last
+                assertEquals(layout.gap, first - stroke - previous, .001f)
+                previous = last + stroke
                 if (layout.mode == WidgetMode.STANDARD) {
                     assertTrue(rect.y >= layout.infoHeight)
-                    assertEquals(layout.gap, height - rect.y - rect.height, .001f)
+                    assertEquals(layout.gap, height - frame - rect.y - rect.height - stroke, .001f)
                 }
             }
-            assertEquals(layout.gap, end - previous, .001f)
+            assertEquals(layout.gap, end - frame - previous, .001f)
         }
     }
 

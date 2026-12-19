@@ -2,11 +2,13 @@ package io.github.aurelbec.potiwotah.ui.settings
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -20,6 +22,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -34,6 +37,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -84,9 +88,9 @@ internal fun PhraseDialog(
                             }
                             items(entries[moment].orEmpty(), key = { it.id }) { phrase ->
                                 val active = phrase.id !in book.disabled
-                                Column {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Row(
-                                        Modifier.fillMaxWidth().toggleable(
+                                        Modifier.weight(1f).heightIn(min = 48.dp).toggleable(
                                             value = active, role = Role.Checkbox, interactionSource = null, indication = null,
                                         ) { update { it.toggle(phrase.id) } }.padding(vertical = 10.dp),
                                         verticalAlignment = Alignment.CenterVertically,
@@ -99,13 +103,16 @@ internal fun PhraseDialog(
                                         )
                                     }
                                     if (phrase in book.custom) {
-                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                            TextButton(onClick = { editingId = phrase.id; editing = moment }) { Text("Modifier") }
-                                            TextButton(onClick = { removing = phrase.id }) { Text("Supprimer", color = colors.error) }
+                                        PhraseAction(R.drawable.ic_edit, "Modifier « ${phrase.text} »", colors.primary) {
+                                            editingId = phrase.id
+                                            editing = moment
+                                        }
+                                        PhraseAction(R.drawable.ic_delete, "Supprimer « ${phrase.text} »", colors.error) {
+                                            removing = phrase.id
                                         }
                                     }
-                                    HorizontalDivider(color = colors.outlineVariant)
                                 }
+                                HorizontalDivider(color = colors.outlineVariant)
                             }
                         }
                     }
@@ -191,5 +198,16 @@ private fun PhraseScope(stage: MascotStage?, appearance: Appearance, select: (Ma
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun PhraseAction(icon: Int, description: String, tint: Color, onClick: () -> Unit) {
+    Box(
+        Modifier.size(48.dp)
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(icon), description, Modifier.size(22.dp), tint = tint)
     }
 }
