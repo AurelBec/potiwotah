@@ -6,6 +6,9 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
 
 ## Où on en est
 
+- Avec deux jours réussis, atteindre l’objectif du jour depuis le widget. Vérifier 3 j sur la
+  flamme et dans Stats. Annuler la prise et vérifier 2 j. Contrôler le passage de minuit.
+
 - Dans le menu d’ambiance, vérifier les icônes règle et bulle, puis activer Vibration
   sur un téléphone. Comparer l’impulsion à l’activation, à la prise sur l’accueil et depuis
   le widget. Désactiver l’option et vérifier que l’app ne déclenche plus de vibration.

@@ -90,7 +90,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 data class StatsUiState(
@@ -108,39 +107,44 @@ data class StatsUiState(
 }
 
 class StatsViewModel(private val repository: HydrationRepository, private val clock: Clock) : ViewModel() {
-    private val today = LocalDate.now(clock)
-    private val month = MutableStateFlow(YearMonth.from(today))
-    private val selected = MutableStateFlow(today)
+    // null suit le mois courant, y compris si l’appli reste ouverte au changement de mois.
+    private val month = MutableStateFlow<YearMonth?>(null)
+    private val selected = MutableStateFlow<LocalDate?>(null)
 
     val state: StateFlow<StatsUiState?> = combine(
-        month.flatMapLatest { repository.observeDays(it.atDay(1), minOf(it.atEndOfMonth(), today)) },
-        selected.flatMapLatest { repository.observeDay(it) },
-        // Une année entière pour que la série ne soit pas tronquée.
-        repository.observeDays(today.minusDays(HISTORY_DAYS - 1), today).map { HydrationStats.of(it, today) },
-        repository.observeFirstDay(),
-    ) { monthDays, detail, stats, firstDay ->
-        StatsUiState(today, firstDay, stats, monthDays, MonthSummary.of(monthDays, today, firstDay), detail)
+        repository.observeHistory(),
+        month,
+        selected.flatMapLatest { it?.let(repository::observeDay) ?: repository.observeTodayDetail() },
+    ) { days, requested, detail ->
+        val today = days.last().day
+        val firstDay = days.firstOrNull { it.totalMl > 0 }?.day
+        val current = YearMonth.from(today)
+        val shown = (requested ?: current).coerceIn(YearMonth.from(days.first().day), current)
+        val monthDays = days.filter { YearMonth.from(it.day) == shown }
+        StatsUiState(
+            today, firstDay, HydrationStats.of(days, today), monthDays,
+            MonthSummary.of(monthDays, today, firstDay), detail,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun select(day: LocalDate) {
-        if (!day.isAfter(today)) selected.value = day
+        if (day <= LocalDate.now(clock)) selected.value = day
     }
 
-    fun previousMonth() = show(month.value.minusMonths(1))
+    fun previousMonth() = moveMonth(-1)
 
-    fun nextMonth() = show(month.value.plusMonths(1))
+    fun nextMonth() = moveMonth(1)
 
     /** L'heure actuelle, pour situer « maintenant » sur la courbe d'aujourd'hui. */
     fun now(): LocalTime = LocalTime.now(clock)
 
-    private fun show(target: YearMonth) {
-        if (target > YearMonth.from(today)) return
-        month.value = target
-        selected.value = if (target == YearMonth.from(today)) today else target.atEndOfMonth()
-    }
-
-    private companion object {
-        const val HISTORY_DAYS = 365L
+    private fun moveMonth(delta: Long) {
+        val ui = state.value ?: return
+        val target = ui.month.plusMonths(delta)
+        val current = YearMonth.from(ui.today)
+        if (target > current) return
+        month.value = target.takeUnless { it == current }
+        selected.value = if (target == current) null else target.atEndOfMonth()
     }
 }
 
@@ -520,7 +524,7 @@ private fun MonthSummaryCard(summary: MonthSummary) {
         }
         if (summary.trackedDays == 0) {
             Text(
-                "Le bilan compte les journées terminées avec au moins une prise.",
+                "Le bilan se met à jour dès la première prise du mois.",
                 modifier = Modifier.padding(top = 8.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

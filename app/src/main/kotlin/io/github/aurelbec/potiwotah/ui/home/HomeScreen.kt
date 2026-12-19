@@ -72,8 +72,6 @@ import io.github.aurelbec.potiwotah.ui.theme.Ink
 import io.github.aurelbec.potiwotah.ui.theme.isDark
 import io.github.aurelbec.potiwotah.ui.theme.skyColor
 import io.github.aurelbec.potiwotah.ui.vibrateForIntake
-import java.time.Clock
-import java.time.LocalDate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -94,18 +92,14 @@ data class HomeUiState(
 class HomeViewModel(
     private val repository: HydrationRepository,
     preferences: UserPreferences,
-    clock: Clock,
 ) : ViewModel() {
-    private val launchDay = LocalDate.now(clock)
-
     val state: StateFlow<HomeUiState?> = combine(
-        repository.observeToday(),
-        // Une année pour que la série ne soit pas tronquée.
-        repository.observeDays(launchDay.minusDays(STREAK_WINDOW_DAYS), launchDay),
+        repository.observeHistory(),
         preferences.quickAdd,
         preferences.appearance,
         preferences.phrases,
-    ) { today, days, quickAdd, appearance, phrases ->
+    ) { days, quickAdd, appearance, phrases ->
+        val today = days.last()
         HomeUiState(today, HydrationStats.of(days, today.day).streakDays, quickAdd, appearance, phrases)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -139,10 +133,6 @@ class HomeViewModel(
         viewModelScope.launch {
             react(repository.undoLastIntake(), Moment.UNDO)
         }
-    }
-
-    private companion object {
-        const val STREAK_WINDOW_DAYS = 365L
     }
 }
 

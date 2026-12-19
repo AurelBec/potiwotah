@@ -154,7 +154,8 @@ conserve une entrée par date de modification, y compris pour un retour aux vale
   un jour affiche sa fiche dédiée : courbe cumulée de la journée, contenants bus, heure de chaque
   prise, objectif en vigueur ce jour-là. En tête, série, réussite et moyenne sur 30 jours ; en bas,
   le bilan du mois (jours à l'objectif, moyenne, meilleure série, jours par stade). Flèches pour changer de mois.
-  Moyennes, réussite et stades incluent uniquement les journées terminées avec prise.
+  Moyennes, réussite et stades incluent les jours actifs dès la première prise, aujourd’hui compris.
+  La flamme et la série augmentent dès l’objectif atteint et se recalculent après annulation.
   Les jours vides interrompent les séries et la fenêtre de 30 jours reste calendaire.
 - **Réglages** (l'onglet Objectifs, renommé) : un sommaire « Ton programme » avec l'objectif − / +
   sur place, puis une ligne illustrée par thème qui ouvre sa page.

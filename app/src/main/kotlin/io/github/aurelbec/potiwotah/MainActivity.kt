@@ -86,7 +86,7 @@ private fun PotiwotahRoot(container: AppContainer, appearance: Appearance) {
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (tab) {
                 Tab.HOME -> HomeScreen(
-                    viewModel { HomeViewModel(container.hydrationRepository, container.preferences, container.clock) },
+                    viewModel { HomeViewModel(container.hydrationRepository, container.preferences) },
                 )
                 Tab.STATS -> StatsScreen(viewModel { StatsViewModel(container.hydrationRepository, container.clock) }, appearance)
                 Tab.SETTINGS -> SettingsScreen(

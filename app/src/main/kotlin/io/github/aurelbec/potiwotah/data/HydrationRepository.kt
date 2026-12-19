@@ -46,6 +46,12 @@ class HydrationRepository(
         }
     }
 
+    /** Historique commun aux stats et à la flamme, jusqu’à aujourd’hui inclus même après minuit. */
+    fun observeHistory(): Flow<List<DayProgress>> =
+        combine(currentDay(), observeFirstDay()) { today, first ->
+            (first?.coerceAtMost(today) ?: today).withDayOfMonth(1) to today
+        }.distinctUntilChanged().flatMapLatest { (from, to) -> observeDays(from, to) }
+
     /** Une [DayProgress] par journée de [from] à [to] inclus, à 0 ml pour les journées sans prise. */
     fun observeDays(from: LocalDate, to: LocalDate): Flow<List<DayProgress>> =
         combine(dao.observeTotalsBetween(from.key, to.key), goalHistory(), preferences.stageHistory) { rows, goals, stages ->
@@ -55,6 +61,9 @@ class HydrationRepository(
                 .map { day -> DayProgress(day, totals[day] ?: 0, goals.goalOn(day), stages.on(day)) }
                 .toList()
         }
+
+    /** Suivre la date courante tant qu’aucun jour précis n’est sélectionné. */
+    fun observeTodayDetail(): Flow<DayDetail> = currentDay().flatMapLatest { observeDay(it) }
 
     /** La fiche de [day] : sa progression et chacune de ses prises. */
     fun observeDay(day: LocalDate): Flow<DayDetail> =

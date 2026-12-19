@@ -19,11 +19,11 @@ class HydrationStatsTest {
     }
 
     @Test
-    fun `moyenne et reussite ignorent aujourd'hui et les jours avant la premiere prise`() {
+    fun `moyenne et reussite incluent aujourd'hui des la premiere prise`() {
         // 0 (avant la 1re prise) · 1000 · 2000 · 3000 · 500 (aujourd'hui, en cours)
         val stats = HydrationStats.of(days(0, 1000, 2000, 3000, 500), today)
-        assertEquals(2000, stats.averageMl)
-        assertEquals(66, stats.successRatePercent) // 2 jours réussis sur 3
+        assertEquals(1625, stats.averageMl)
+        assertEquals(50, stats.successRatePercent) // 2 jours réussis sur 4
     }
 
     @Test

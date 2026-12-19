@@ -23,15 +23,46 @@ class ActivityDaysTest {
     fun `un vrai cactus compte et une pause interrompt la serie`() {
         val days = listOf(day(4, 100), day(3, 1500), day(2, 0), day(1, 1500), day(0, 100))
         val month = MonthSummary.of(days, today, days.first().day)
-        assertEquals(3, month.trackedDays)
-        assertEquals(1, month.daysByStage[MascotStage.CACTUS])
+        assertEquals(4, month.trackedDays)
+        assertEquals(2, month.daysByStage[MascotStage.CACTUS])
         assertEquals(1, month.bestStreak)
-        assertEquals(HydrationStats(1033, 66, 1), HydrationStats.of(days, today))
+        assertEquals(HydrationStats(800, 50, 1), HydrationStats.of(days, today))
     }
 
     @Test
     fun `la fenetre reste de trente jours calendaires`() {
-        val days = listOf(day(31, 100), day(30, 1500), day(1, 0), day(0, 200))
-        assertEquals(HydrationStats(1500, 100, 0), HydrationStats.of(days, today))
+        val days = listOf(day(31, 100), day(30, 1500), day(29, 1600), day(1, 0), day(0, 200), day(-1, 500))
+        assertEquals(HydrationStats(900, 50, 0), HydrationStats.of(days, today))
+    }
+
+    @Test
+    fun `la prise du jour met a jour le bilan et la flamme une seule fois et peut etre annulee`() {
+        val history = listOf(day(2, 1500), day(1, 1500))
+        fun check(ml: Int, expected: HydrationStats, active: Int) {
+            val days = history + day(0, ml)
+            val month = MonthSummary.of(days, today, history.first().day)
+            assertEquals(expected, HydrationStats.of(days, today))
+            assertEquals(active, month.trackedDays)
+            assertEquals(expected.averageMl, month.averageMl)
+            assertEquals(expected.streakDays, month.reachedDays)
+            assertEquals(expected.streakDays, month.bestStreak)
+            assertEquals(active, month.daysByStage.values.sum())
+        }
+        check(0, HydrationStats(1500, 100, 2), 2)
+        check(1200, HydrationStats(1400, 66, 2), 3)
+        check(1500, HydrationStats(1500, 100, 3), 3)
+        check(1800, HydrationStats(1600, 100, 3), 3)
+        check(1200, HydrationStats(1400, 66, 2), 3)
+        check(0, HydrationStats(1500, 100, 2), 2)
+    }
+
+    @Test
+    fun `le premier du mois prolonge la serie globale mais demarre son propre bilan`() {
+        val first = LocalDate.of(2027, 1, 1)
+        val days = (365 downTo 0).map { DayProgress(first.minusDays(it.toLong()), 1500, 1500) }
+        assertEquals(366, HydrationStats.of(days, first).streakDays)
+        val month = MonthSummary.of(listOf(days.last()), first, days.first().day)
+        assertEquals(1, month.bestStreak)
+        assertEquals(1, month.trackedDays)
     }
 }
