@@ -10,6 +10,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
 import androidx.room.Upsert
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
@@ -45,8 +46,14 @@ interface HydrationDao {
     @Insert
     suspend fun insertIntakes(intakes: List<IntakeEntity>)
 
-    @Query("DELETE FROM intake WHERE day = :day")
-    suspend fun deleteIntakesOn(day: String)
+    @Query("DELETE FROM intake WHERE day IN (:days)")
+    suspend fun deleteIntakesOn(days: List<String>)
+
+    @Transaction
+    suspend fun replaceDays(days: List<String>, intakes: List<IntakeEntity>) {
+        deleteIntakesOn(days)
+        insertIntakes(intakes)
+    }
 
     @Query("SELECT * FROM intake WHERE day = :day ORDER BY timestamp DESC, id DESC LIMIT 1")
     suspend fun lastIntakeOn(day: String): IntakeEntity?

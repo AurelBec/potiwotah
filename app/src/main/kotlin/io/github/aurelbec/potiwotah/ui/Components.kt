@@ -21,9 +21,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -96,9 +98,15 @@ fun Chevron(back: Boolean = false) {
     val color = LocalContentColor.current
     Canvas(Modifier.size(18.dp)) {
         val dx = size.width * if (back) -.16f else .16f
-        val tip = Offset(center.x + dx, center.y)
-        for (y in listOf(.2f, .8f)) {
-            drawLine(color, tip, Offset(center.x - dx, size.height * y), size.width * .15f, StrokeCap.Round)
+        // Un seul tracé pour appliquer la transparence une seule fois à la pointe.
+        val chevron = Path().apply {
+            moveTo(center.x - dx, size.height * .2f)
+            lineTo(center.x + dx, center.y)
+            lineTo(center.x - dx, size.height * .8f)
         }
+        drawPath(
+            chevron, color,
+            style = Stroke(width = size.width * .15f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
     }
 }

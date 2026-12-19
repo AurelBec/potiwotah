@@ -107,25 +107,21 @@ class HydrationRepository(
         return progressOn(day)
     }
 
-    /**
-     * Remplace toutes les prises de [day] par [amountsMl], espacées de 45 min à partir de 9h, avec le
-     * contenant de la quantité par défaut correspondante. Sert aux outils de test, et servira à corriger
-     * une journée passée si le besoin vient.
-     */
-    suspend fun overwriteDay(day: LocalDate, amountsMl: List<Int>) {
-        require(amountsMl.all { it > 0 }) { "amounts must be positive: $amountsMl" }
-        val firstIntake = day.atTime(9, 0).atZone(clock.zone)
-        dao.deleteIntakesOn(day.key)
-        dao.insertIntakes(
-            amountsMl.mapIndexed { index, amountMl ->
+    /** Remplace les journées de démo en une transaction et ne rafraîchit le widget qu’une fois. */
+    suspend fun overwriteDays(days: Map<LocalDate, List<Int>>) {
+        val rows = days.flatMap { (day, amounts) ->
+            val firstIntake = day.atTime(9, 0).atZone(clock.zone)
+            amounts.mapIndexed { index, amountMl ->
+                require(amountMl > 0)
                 IntakeEntity(
                     timestamp = firstIntake.plusMinutes(45L * index).toInstant().toEpochMilli(),
                     day = day.key,
                     amountMl = amountMl,
                     vessel = Vessel.withDefaultAmount(amountMl)?.name,
                 )
-            },
-        )
+            }
+        }
+        dao.replaceDays(days.keys.map { it.key }, rows)
         onChanged()
     }
 

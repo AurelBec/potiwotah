@@ -38,8 +38,8 @@ Sur le téléphone, deux façons de récupérer un nouveau build :
 
 La version debug ajoute en bas de l'onglet Réglages un menu **🛠 Outils de test** :
 
-- **Remplir les 14 derniers jours** : historique de démo avec tous les stades du potichat et une
-  série de 3 jours, pour vérifier les stats ;
+- **Remplir les 45 derniers jours** remplace les prises de ces journées jusqu’à hier et conserve
+  celles d’aujourd’hui. Cocher **Inclure tout le mois précédent** complète le début du mois si besoin.
 - **Vider la journée** : repartir de zéro ;
 - **Envoyer un rappel maintenant** : voir la notification tout de suite ;
 - **Rappel via l'alarme dans 1 min** : tester le vrai circuit (alarme → notification), téléphone verrouillé.

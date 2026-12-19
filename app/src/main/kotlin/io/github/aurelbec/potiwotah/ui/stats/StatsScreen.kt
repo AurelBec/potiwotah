@@ -405,7 +405,7 @@ private fun DayCard(detail: DayDetail, isToday: Boolean, now: LocalTime, appeara
                 }
                 Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceVariant) {
                     Row(
-                        Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        Modifier.padding(start = 4.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
@@ -416,9 +416,17 @@ private fun DayCard(detail: DayDetail, isToday: Boolean, now: LocalTime, appeara
             }
         }
         BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            val stacked = maxWidth < 296.dp * LocalDensity.current.fontScale
+            val density = LocalDensity.current
+            val stacked = maxWidth < 296.dp * density.fontScale
+            val timeStyle = MaterialTheme.typography.bodyLarge
+            val measurer = rememberTextMeasurer()
+            val rows = detail.chronological.asReversed().map { it to formatHour(it.time) }
+            // Une heure ronde et une heure avec minutes partagent la même colonne.
+            val timeWidth = if (stacked) 0.dp else with(density) {
+                rows.maxOf { (_, time) -> measurer.measure(time, timeStyle).size.width }.toDp()
+            }
             Column {
-                detail.chronological.asReversed().forEachIndexed { index, intake ->
+                rows.forEachIndexed { index, (intake, time) ->
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = 9.dp),
@@ -426,7 +434,6 @@ private fun DayCard(detail: DayDetail, isToday: Boolean, now: LocalTime, appeara
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         val label = intake.vessel?.label ?: "Autre quantité"
-                        val time = formatHour(intake.time)
                         Image(painterResource(intake.vessel?.picture ?: R.drawable.icon_drop), null, Modifier.size(30.dp))
                         if (stacked) {
                             Column(Modifier.weight(1f)) {
@@ -434,7 +441,10 @@ private fun DayCard(detail: DayDetail, isToday: Boolean, now: LocalTime, appeara
                                 Text(label, style = MaterialTheme.typography.bodySmall)
                             }
                         } else {
-                            Text(time, softWrap = false, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                time, Modifier.width(timeWidth), style = timeStyle, softWrap = false,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                             Text(label, Modifier.weight(1f), fontWeight = FontWeight.Bold)
                         }
                         SingleLineValue("+${formatMl(intake.amountMl)}", MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.End), Modifier.weight(1f))

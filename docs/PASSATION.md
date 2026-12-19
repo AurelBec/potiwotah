@@ -6,6 +6,13 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
 
 ## Où on en est
 
+- En debug, remplir les 45 derniers jours puis vérifier la navigation entre les mois. Avec
+  « Inclure tout le mois précédent », le bouton indique la durée étendue. Dans les deux cas,
+  les prises du jour doivent rester intactes.
+
+- Dans une fiche du jour, comparer 9 h, 9 h 45 et 11 h 15. Les noms des contenants
+  doivent commencer au même endroit. Vérifier la pointe des chevrons grisés du calendrier.
+
 - En clair et en sombre, vérifier le contraste des trois cartes de stats et des raccourcis
   Seuils et Phrases. Avec une grande taille de texte, les icônes de stats passent au-dessus
   des chiffres. Contrôler aussi les sélections et la lecture du graphique horaire.
