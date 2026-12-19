@@ -104,10 +104,21 @@ n'est plus testable.
 
 Les 3 onglets suivent les écrans retenus ci-dessous : accueil avec bidon gradué, stats en calendrier
 du mois avec fiche du jour, réglages en sommaire et sous-pages. Le widget Glance reprend
-les trois contenants de l’accueil. Son dessin et son aperçu utilisent `WidgetArt.kt`. Le niveau
+les contenants cochés dans « Boutons actifs », tous activés par défaut. Sans bouton, toute la
+surface ouvre l’app. Son dessin et son aperçu utilisent `WidgetArt.kt`. Le niveau
 d’eau est plafonné à 100 % et le pourcentage reste exact au-delà. `WidgetLayout` calcule les
 zones de toucher et les emplacements des dessins selon l’espace fourni par le lanceur. La résolution
 suit les dimensions du widget et la densité de l’écran, avec un plafond pour les bitmaps de Glance.
+
+### Phrases du potichat
+
+Le [catalogue](../app/src/main/kotlin/io/github/aurelbec/potiwotah/domain/DefaultPhrases.kt)
+contient une ligne par phrase. Garder son identifiant lors d’une correction. Pour un ajout,
+choisir un identifiant unique, le moment (`HOME`, `INTAKE`, `UNDO` ou `REMINDER`), la portée
+(`null` pour tous les chats ou un `MascotStage`) et le texte. Les modifications arrivent avec
+la prochaine mise à jour. DataStore conserve uniquement les textes personnels et les identifiants
+désactivés. Chaque tirage associe les phrases globales et celles du stade courant pour le même
+moment. Sans phrase disponible, la bulle reprend l’accueil puis le volume et le rappel garde son titre.
 
 ### Écrans retenus
 
@@ -137,6 +148,8 @@ conserve une entrée par date de modification, y compris pour un retour aux vale
   un jour affiche sa fiche dédiée : courbe cumulée de la journée, contenants bus, heure de chaque
   prise, objectif en vigueur ce jour-là. En tête, série, réussite et moyenne sur 30 jours ; en bas,
   le bilan du mois (jours à l'objectif, moyenne, meilleure série, jours par stade). Flèches pour changer de mois.
+  Moyennes, réussite et stades incluent uniquement les journées terminées avec prise.
+  Les jours vides interrompent les séries et la fenêtre de 30 jours reste calendaire.
 - **Réglages** (l'onglet Objectifs, renommé) : un sommaire « Ton programme » avec l'objectif − / +
   sur place, puis une ligne illustrée par thème qui ouvre sa page.
   - Rappels propose « Intervalle » (par défaut, toutes les 2 h de 10 h à 18 h) puis « Heure ».

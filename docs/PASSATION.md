@@ -2,9 +2,17 @@
 
 Où en est le travail, pour reprendre sur une autre machine (ou dans une nouvelle session Claude).
 L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITECTURE.md`, section
-« État actuel et suite » : ce fichier ne garde que ce qui n'y est pas. Mis à jour le 14 décembre 2026.
+« État actuel et suite » : ce fichier ne garde que ce qui n'y est pas. Mis à jour le 19 décembre 2026.
 
 ## Où on en est
+
+- Dans Widget, désactiver la tasse, puis les trois boutons. Vérifier l’aperçu, les zones tactiles,
+  la persistance et la présence des trois contenants sur l’accueil.
+- Vérifier qu’une prise de 950 ml le 14 suivie de quatre jours vides donne un seul jour actif
+  et une moyenne de 950 ml le 19, pour le mois et les 30 derniers jours.
+- Dans Potichat et ambiance → Phrases du potichat, tester une phrase globale et une par stade,
+  le décochage, l’édition et la suppression après redémarrage. Seules les créations personnelles
+  sont modifiables. Contrôler le rappel de test quand toutes les phrases sont décochées.
 
 - Dans Réglages → À propos, vérifier que le bouton de téléchargement ouvre la dernière
   version stable GitHub avec un compte qui a accès au dépôt privé.

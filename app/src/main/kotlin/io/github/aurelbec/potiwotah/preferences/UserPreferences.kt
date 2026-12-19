@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.aurelbec.potiwotah.domain.Appearance
 import io.github.aurelbec.potiwotah.domain.CatStyle
+import io.github.aurelbec.potiwotah.domain.PhraseBook
 import io.github.aurelbec.potiwotah.domain.QuickAdd
 import io.github.aurelbec.potiwotah.domain.StageHistory
 import io.github.aurelbec.potiwotah.domain.StageThresholds
@@ -33,6 +34,12 @@ class UserPreferences(
     private val onChanged: suspend () -> Unit = {},
 ) {
     private val dataStore = context.preferencesDataStore
+
+    val phrases = dataStore.data.map { it.readPhrases() }.distinctUntilChanged()
+
+    suspend fun updatePhrases(transform: (PhraseBook) -> PhraseBook) {
+        dataStore.edit { it.writePhrases(transform(it.readPhrases())) }
+    }
 
     val quickAdd: Flow<QuickAdd> = dataStore.data.map { it.toQuickAdd() }.distinctUntilChanged()
 
@@ -71,6 +78,7 @@ class UserPreferences(
             prefs[ANIMATIONS] = updated.animations
             prefs[THEME] = updated.theme.name
             prefs[WIDGET_SHOWS_CAT] = updated.widgetShowsCat
+            prefs[WIDGET_BUTTONS] = updated.widgetButtons.map { it.name }.toSet()
         }
         onChanged()
     }
@@ -84,6 +92,7 @@ class UserPreferences(
         val HAPTICS = booleanPreferencesKey("haptics")
         val ANIMATIONS = booleanPreferencesKey("animations")
         val THEME = stringPreferencesKey("theme")
+        val WIDGET_BUTTONS = stringSetPreferencesKey("widget_buttons")
         val WIDGET_SHOWS_CAT = booleanPreferencesKey("widget_shows_cat")
 
         fun amountKey(vessel: Vessel) = intPreferencesKey("amount_${vessel.name}")
@@ -103,6 +112,7 @@ class UserPreferences(
                 haptics = this[HAPTICS] ?: defaults.haptics,
                 animations = this[ANIMATIONS] ?: defaults.animations,
                 theme = this[THEME]?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } } ?: defaults.theme,
+                widgetButtons = this[WIDGET_BUTTONS]?.mapNotNull(Vessel::fromName)?.toSet() ?: defaults.widgetButtons,
                 widgetShowsCat = this[WIDGET_SHOWS_CAT] ?: defaults.widgetShowsCat,
             )
         }

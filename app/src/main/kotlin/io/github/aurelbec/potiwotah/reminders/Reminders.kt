@@ -22,6 +22,7 @@ import io.github.aurelbec.potiwotah.MainActivity
 import io.github.aurelbec.potiwotah.R
 import io.github.aurelbec.potiwotah.data.HydrationRepository
 import io.github.aurelbec.potiwotah.domain.MascotStage
+import io.github.aurelbec.potiwotah.domain.Moment
 import io.github.aurelbec.potiwotah.domain.ReminderMessages
 import io.github.aurelbec.potiwotah.domain.ReminderMode
 import io.github.aurelbec.potiwotah.domain.ReminderSchedule
@@ -143,12 +144,16 @@ class Reminders(
             Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE,
         )
-        val message = ReminderMessages.forStage(stage)
+        val message = preferences.phrases.first().choices(Moment.REMINDER, stage).randomOrNull()
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("${ReminderMessages.title(preferences.currentAppearance().catName)} ${stage.emoji}")
-            .setContentText(message)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .apply {
+                if (message != null) {
+                    setContentText(message)
+                    setStyle(NotificationCompat.BigTextStyle().bigText(message))
+                }
+            }
             .setContentIntent(openApp)
             .setAutoCancel(true)
             .build()

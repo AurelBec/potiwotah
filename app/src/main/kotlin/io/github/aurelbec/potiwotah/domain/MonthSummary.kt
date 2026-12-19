@@ -15,11 +15,11 @@ data class MonthSummary(
 
         /**
          * [days] : les journées du mois. Comme pour [HydrationStats], seules comptent les journées
-         * terminées (avant [today]) et à partir de la toute première prise [firstDay].
+         * terminées avec une prise (avant [today]) et à partir de la toute première prise [firstDay].
          */
         fun of(days: List<DayProgress>, today: LocalDate, firstDay: LocalDate?): MonthSummary {
             if (firstDay == null) return EMPTY
-            val tracked = days.filter { it.day.isBefore(today) && !it.day.isBefore(firstDay) }
+            val tracked = days.filter { it.totalMl > 0 && it.day.isBefore(today) && !it.day.isBefore(firstDay) }
             if (tracked.isEmpty()) return EMPTY
             var run = 0
             var best = 0

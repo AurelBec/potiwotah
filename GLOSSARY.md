@@ -15,7 +15,7 @@ défaut, réglables). Chaque prise garde son contenant.
 _Avoid_ : bouton, format, verre (quand on parle du contenant en général)
 
 **Ajout rapide** :
-Les boutons des trois contenants sur l’accueil et le widget, avec les mêmes quantités.
+Les trois contenants sur l’accueil et ceux activés sur le widget, avec les mêmes quantités.
 _Avoid_ : raccourcis, presets
 
 **Annulation** :
@@ -65,7 +65,7 @@ Le détail d'une journée sous le calendrier : son évolution heure par heure, s
 _Avoid_ : détail, répartition (ambigu)
 
 **Bilan du mois** :
-Les journées terminées du mois affiché : combien ont atteint l'objectif, la moyenne, et les journées par stade.
+Pour les journées terminées du mois avec au moins une prise, le bilan indique les objectifs atteints, la moyenne et les journées par stade.
 _Avoid_ : récap, résumé
 
 **Série** :
@@ -73,7 +73,7 @@ Le nombre de journées consécutives à objectif atteint, jusqu'à aujourd'hui s
 _Avoid_ : streak, combo
 
 **Taux de réussite** :
-La part des journées terminées où l'objectif a été atteint.
+La part des journées terminées avec au moins une prise où l'objectif a été atteint.
 _Avoid_ : score, pourcentage de réussite
 
 ## Rappels

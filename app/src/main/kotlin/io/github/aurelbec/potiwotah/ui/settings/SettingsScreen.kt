@@ -87,6 +87,8 @@ import io.github.aurelbec.potiwotah.domain.Appearance
 import io.github.aurelbec.potiwotah.domain.CatStyle
 import io.github.aurelbec.potiwotah.domain.DayProgress
 import io.github.aurelbec.potiwotah.domain.GoalHistory
+import io.github.aurelbec.potiwotah.domain.Moment
+import io.github.aurelbec.potiwotah.domain.PhraseBook
 import io.github.aurelbec.potiwotah.domain.QuickAdd
 import io.github.aurelbec.potiwotah.domain.ReminderMessages
 import io.github.aurelbec.potiwotah.domain.ReminderMode
@@ -125,6 +127,7 @@ data class SettingsUiState(
     val schedule: ReminderSchedule,
     val quickAdd: QuickAdd,
     val appearance: Appearance,
+    val phrases: PhraseBook,
 )
 
 class SettingsViewModel(
@@ -138,7 +141,8 @@ class SettingsViewModel(
         reminders.schedule,
         preferences.quickAdd,
         preferences.appearance,
-    ) { today, schedule, quickAdd, appearance -> SettingsUiState(today, schedule, quickAdd, appearance) }
+        preferences.phrases,
+    ) { today, schedule, quickAdd, appearance, phrases -> SettingsUiState(today, schedule, quickAdd, appearance, phrases) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _exportStatus = MutableStateFlow<String?>(null)
@@ -155,6 +159,10 @@ class SettingsViewModel(
 
     fun updateQuickAdd(transform: (QuickAdd) -> QuickAdd) {
         viewModelScope.launch { preferences.updateQuickAdd(transform) }
+    }
+
+    fun updatePhrases(transform: (PhraseBook) -> PhraseBook) {
+        viewModelScope.launch { preferences.updatePhrases(transform) }
     }
 
     fun updateAppearance(transform: (Appearance) -> Appearance) {
@@ -221,7 +229,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, debugTools: DebugTools? = null)
                 when (open) {
                     SettingsPage.REMINDERS -> RemindersPage(current, viewModel)
                     SettingsPage.QUICK_ADD -> QuickAddPage(current.quickAdd, viewModel::updateQuickAdd)
-                    SettingsPage.AMBIANCE -> AmbiancePage(current, viewModel::updateAppearance, viewModel::setThresholds)
+                    SettingsPage.AMBIANCE -> AmbiancePage(current, viewModel::updateAppearance, viewModel::setThresholds, viewModel::updatePhrases)
                     SettingsPage.WIDGET -> WidgetPage(current, viewModel::updateAppearance)
                     SettingsPage.DATA -> DataPage(viewModel)
                     SettingsPage.ABOUT -> AboutPage()
@@ -288,7 +296,7 @@ private fun summary(page: SettingsPage, state: SettingsUiState): String = when (
     SettingsPage.QUICK_ADD -> Vessel.entries.joinToString(" · ") { formatNumber(state.quickAdd.amountOf(it)) } + " ml"
     SettingsPage.AMBIANCE ->
         "${Appearance.displayName(state.appearance.catName)} · ${state.appearance.catStyle.label} · thème ${state.appearance.theme.label.lowercase(Locale.FRENCH)}"
-    SettingsPage.WIDGET -> "Progression et trois contenants"
+    SettingsPage.WIDGET -> "Progression · ${state.appearance.widgetButtons.size}/3 boutons actifs"
     SettingsPage.DATA -> "Export CSV, sauvegarde"
     SettingsPage.ABOUT -> "Version ${BuildConfig.VERSION_NAME}"
 }
@@ -409,7 +417,9 @@ private fun RemindersPage(state: SettingsUiState, viewModel: SettingsViewModel) 
                 "${ReminderMessages.title(state.appearance.catName)} ${state.today.stage.emoji}",
                 fontWeight = FontWeight.ExtraBold,
             )
-            Text(ReminderMessages.forStage(state.today.stage), style = MaterialTheme.typography.bodyMedium)
+            state.phrases.choices(Moment.REMINDER, state.today.stage).firstOrNull()?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 
@@ -541,12 +551,18 @@ private fun AmbiancePage(
     state: SettingsUiState,
     update: ((Appearance) -> Appearance) -> Unit,
     setThresholds: (StageThresholds) -> Unit,
+    updatePhrases: ((PhraseBook) -> PhraseBook) -> Unit,
 ) {
     val appearance = state.appearance
     CatPicker(appearance.catStyle) { style -> update { it.copy(catStyle = style) } }
     Help("L’icône du téléphone change quand tu quittes l’appli.")
     var editing by rememberSaveable { mutableStateOf(false) }
     ThresholdEntry(appearance) { editing = true }
+    var phrasesOpen by rememberSaveable { mutableStateOf(false) }
+    LinkRow("Phrases du potichat", "Accueil, prises, annulations et rappels") { phrasesOpen = true }
+    if (phrasesOpen) {
+        PhraseDialog(state.phrases, appearance, updatePhrases) { phrasesOpen = false }
+    }
     if (editing) {
         StageThresholdDialog(
             state.today, appearance,
@@ -604,7 +620,7 @@ private fun WidgetPage(state: SettingsUiState, update: ((Appearance) -> Appearan
     val context = LocalContext.current
     var preview by rememberSaveable { mutableStateOf(WidgetPreview.ROW) }
     val art = remember(state.today, state.appearance, preview) {
-        val layout = WidgetLayout(preview.width.toFloat(), preview.height.toFloat())
+        val layout = WidgetLayout(preview.width.toFloat(), preview.height.toFloat(), state.appearance.widgetButtons)
         widgetArt(context, state.today, state.appearance, layout).asImageBitmap()
     }
     Text("Aperçu par format", Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.titleMedium)
@@ -612,6 +628,36 @@ private fun WidgetPage(state: SettingsUiState, update: ((Appearance) -> Appearan
     Box(Modifier.fillMaxWidth().padding(vertical = 14.dp).heightIn(min = 166.dp), contentAlignment = Alignment.Center) {
         Image(art, "Widget ${preview.label}, ${state.today.percent} %", Modifier.size(preview.width.dp, preview.height.dp))
     }
+    Label("Boutons actifs")
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Vessel.entries.forEach { vessel ->
+            val active = vessel in state.appearance.widgetButtons
+            val colors = MaterialTheme.colorScheme
+            Surface(
+                modifier = Modifier.weight(1f).toggleable(
+                    value = active, role = Role.Checkbox, interactionSource = null, indication = null,
+                ) {
+                    update { current ->
+                        val buttons = current.widgetButtons
+                        current.copy(widgetButtons = if (vessel in buttons) buttons - vessel else buttons + vessel)
+                    }
+                },
+                shape = RoundedCornerShape(16.dp),
+                color = if (active) colors.secondaryContainer else colors.surfaceContainerLow,
+                border = BorderStroke(2.dp, if (active) colors.onSurface else colors.outlineVariant),
+            ) {
+                Column(Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Image(painterResource(vessel.picture), null, Modifier.size(36.dp), alpha = if (active) 1f else .45f)
+                    SingleLineValue(vessel.label, MaterialTheme.typography.labelLarge)
+                    SingleLineValue(
+                        (if (active) "✓ " else "") + formatMl(state.quickAdd.amountOf(vessel)),
+                        MaterialTheme.typography.labelMedium,
+                    )
+                }
+            }
+        }
+    }
+    if (state.appearance.widgetButtons.isEmpty()) Help("Sans bouton, tout le widget ouvre l’appli.")
     SwitchRow("Afficher le potichat", "Il change de stade en direct", state.appearance.widgetShowsCat) { value ->
         update { it.copy(widgetShowsCat = value) }
     }

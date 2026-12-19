@@ -86,8 +86,8 @@ private val VesselKey = ActionParameters.Key<String>("vessel")
 private fun WidgetContent(state: WidgetState) {
     val context = LocalContext.current
     val size = LocalSize.current
-    val layout = remember(size) {
-        WidgetLayout(size.width.value.coerceAtLeast(40f), size.height.value.coerceAtLeast(40f))
+    val layout = remember(size, state.appearance.widgetButtons) {
+        WidgetLayout(size.width.value.coerceAtLeast(40f), size.height.value.coerceAtLeast(40f), state.appearance.widgetButtons)
     }
     val art = remember(layout, state.today, state.appearance) {
         widgetArt(context, state.today, state.appearance, layout)
@@ -101,20 +101,20 @@ private fun WidgetContent(state: WidgetState) {
     when (layout.mode) {
         WidgetMode.ROW -> Row(background) {
             Box(open.width(layout.infoWidth.dp).fillMaxHeight()) {}
-            Vessel.entries.forEach { vessel ->
+            layout.vessels.forEach { vessel ->
                 AddButton(vessel, state.quickAdd, GlanceModifier.defaultWeight().fillMaxHeight())
             }
         }
         WidgetMode.COLUMN -> Column(background) {
             Box(open.height(layout.infoHeight.dp).fillMaxWidth()) {}
-            Vessel.entries.forEach { vessel ->
+            layout.vessels.forEach { vessel ->
                 AddButton(vessel, state.quickAdd, GlanceModifier.defaultWeight().fillMaxWidth())
             }
         }
         WidgetMode.STANDARD -> Column(background) {
             Box(open.fillMaxWidth().defaultWeight()) {}
             Row(GlanceModifier.fillMaxWidth().height((layout.height - layout.infoHeight).dp)) {
-                Vessel.entries.forEach { vessel ->
+                layout.vessels.forEach { vessel ->
                     AddButton(vessel, state.quickAdd, GlanceModifier.defaultWeight().fillMaxHeight())
                 }
             }

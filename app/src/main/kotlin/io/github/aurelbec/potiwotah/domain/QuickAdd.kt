@@ -38,6 +38,7 @@ data class Appearance(
     val animations: Boolean = true,
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val widgetShowsCat: Boolean = true,
+    val widgetButtons: Set<Vessel> = Vessel.entries.toSet(),
     val catStyle: CatStyle = CatStyle.GINGER,
 ) {
     companion object {

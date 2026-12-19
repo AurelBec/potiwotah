@@ -94,7 +94,7 @@ internal fun widgetArt(context: Context, day: DayProgress, appearance: Appearanc
         if (showCat) picture(cat, infoWidth / 2, top + catHeight / 2, catHeight)
         label(percent, infoWidth / 2, top + catHeight + size / 2, size)
     } else {
-        val compact = layout.mode == WidgetMode.ROW
+        val compact = layout.mode == WidgetMode.ROW || header < 104f
         val catSize = if (showCat) minOf(header * .87f, infoWidth * .41f) else 0f
         val available = infoWidth - catSize - if (compact) 10f else 24f
         val size = textSize(percent, minOf(header * .46f, if (compact) 26f else 44f), available)
@@ -111,7 +111,7 @@ internal fun widgetArt(context: Context, day: DayProgress, appearance: Appearanc
     }
 
     layout.buttons.forEachIndexed { index, button ->
-        val vessel = Vessel.entries[index]
+        val vessel = layout.vessels[index]
         val edge = minOf(button.width, button.height)
         val rect = RectF(button.x, button.y, button.x + button.width, button.y + button.height)
         paint.style = Paint.Style.FILL

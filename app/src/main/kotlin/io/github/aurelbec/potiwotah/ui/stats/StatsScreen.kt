@@ -301,7 +301,7 @@ private fun DayCell(
             .clickable(enabled = progress != null, onClick = onClick)
             .semantics {
                 contentDescription = formatLongDate(day) +
-                    (progress?.let { " : ${formatNumber(it.totalMl)} ml, ${it.stage.label}" } ?: "")
+                    (progress?.let { if (it.totalMl == 0) ", sans prise enregistrée" else " : ${formatNumber(it.totalMl)} ml, ${it.stage.label}" } ?: "")
                 selected = isSelected
             }
             .padding(vertical = 4.dp),
@@ -347,9 +347,9 @@ private fun DayCard(detail: DayDetail, isToday: Boolean, now: LocalTime, appeara
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Potichat(progress.stage, appearance, Modifier.size(74.dp))
+            if (progress.totalMl > 0) Potichat(progress.stage, appearance, Modifier.size(74.dp))
             Column(Modifier.weight(1f)) {
-                Text("${progress.stage.label} · ${progress.percent} %", style = MaterialTheme.typography.titleSmall)
+                if (progress.totalMl > 0) Text("${progress.stage.label} · ${progress.percent} %", style = MaterialTheme.typography.titleSmall)
                 SingleLineValue(formatMl(progress.totalMl), MaterialTheme.typography.titleLarge)
                 Text("sur ${formatMl(progress.goalMl)}", style = MaterialTheme.typography.bodyMedium)
             }
@@ -513,14 +513,14 @@ private fun MonthSummaryCard(summary: MonthSummary) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionTitle("Bilan du mois", Modifier.weight(1f))
             Text(
-                "${summary.trackedDays} jour${if (summary.trackedDays > 1) "s" else ""} terminé${if (summary.trackedDays > 1) "s" else ""}",
+                "${summary.trackedDays} jour${if (summary.trackedDays > 1) "s" else ""} ${if (summary.trackedDays > 1) "actifs" else "actif"}",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (summary.trackedDays == 0) {
             Text(
-                "Le bilan se remplit à la fin de chaque journée.",
+                "Le bilan compte les journées terminées avec au moins une prise.",
                 modifier = Modifier.padding(top = 8.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

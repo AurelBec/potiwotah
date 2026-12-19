@@ -51,7 +51,8 @@ import io.github.aurelbec.potiwotah.R
 import io.github.aurelbec.potiwotah.data.HydrationRepository
 import io.github.aurelbec.potiwotah.domain.Appearance
 import io.github.aurelbec.potiwotah.domain.DayProgress
-import io.github.aurelbec.potiwotah.domain.Encouragements
+import io.github.aurelbec.potiwotah.domain.Moment
+import io.github.aurelbec.potiwotah.domain.PhraseBook
 import io.github.aurelbec.potiwotah.domain.HydrationStats
 import io.github.aurelbec.potiwotah.domain.QuickAdd
 import io.github.aurelbec.potiwotah.domain.Vessel
@@ -78,6 +79,7 @@ data class HomeUiState(
     val streakDays: Int,
     val quickAdd: QuickAdd,
     val appearance: Appearance,
+    val phrases: PhraseBook,
 )
 
 class HomeViewModel(
@@ -93,26 +95,27 @@ class HomeViewModel(
         repository.observeDays(launchDay.minusDays(STREAK_WINDOW_DAYS), launchDay),
         preferences.quickAdd,
         preferences.appearance,
-    ) { today, days, quickAdd, appearance ->
-        HomeUiState(today, HydrationStats.of(days, today.day).streakDays, quickAdd, appearance)
+        preferences.phrases,
+    ) { today, days, quickAdd, appearance, phrases ->
+        HomeUiState(today, HydrationStats.of(days, today.day).streakDays, quickAdd, appearance, phrases)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     // Une réaction ne vaut que pour la progression qui l'a déclenchée.
-    private val reaction = MutableStateFlow<Pair<DayProgress, String>?>(null)
-    val bubble: StateFlow<String?> = combine(state, reaction) { current, message ->
+    private val reaction = MutableStateFlow<Pair<DayProgress, Moment>?>(null)
+    val bubble: StateFlow<Moment?> = combine(state, reaction) { current, message ->
         message?.takeIf { it.first == current?.today }?.second
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun add(vessel: Vessel, amountMl: Int) {
         viewModelScope.launch {
             val progress = repository.addIntake(amountMl, vessel)
-            reaction.value = progress to Encouragements.after(progress.stage)
+            reaction.value = progress to Moment.INTAKE
         }
     }
 
     fun undo() {
         viewModelScope.launch {
-            reaction.value = repository.undoLastIntake() to "Oups, c'est annulé ! 🙀"
+            reaction.value = repository.undoLastIntake() to Moment.UNDO
         }
     }
 
@@ -124,9 +127,14 @@ class HomeViewModel(
 @Composable
 fun HomeScreen(viewModel: HomeViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val bubble by viewModel.bubble.collectAsStateWithLifecycle()
+    val moment by viewModel.bubble.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
     val current = state ?: return
+    val bubble = remember(current.today, current.phrases, moment) {
+        val stage = current.today.stage
+        current.phrases.choices(moment ?: Moment.HOME, stage).randomOrNull()
+            ?: current.phrases.choices(Moment.HOME, stage).randomOrNull()
+    }
     var reaction by remember { mutableIntStateOf(0) }
     val add: (Vessel) -> Unit = { vessel ->
         if (current.appearance.haptics) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -204,7 +212,7 @@ private fun HomeScene(state: HomeUiState, bubble: String?, reaction: Int, modifi
                 ) {
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
                         BasicText(
-                            text = bubble ?: Encouragements.greeting(today.stage),
+                            text = bubble ?: "${formatMl(today.totalMl)} / ${formatMl(today.goalMl)}",
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 textAlign = TextAlign.Center, fontWeight = FontWeight.Bold,
                                 lineHeight = 1.22.em, color = Ink,
