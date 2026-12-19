@@ -1,6 +1,7 @@
 package io.github.aurelbec.potiwotah.preferences
 
 import androidx.datastore.preferences.core.mutablePreferencesOf
+import io.github.aurelbec.potiwotah.domain.Appearance
 import io.github.aurelbec.potiwotah.domain.MascotStage
 import io.github.aurelbec.potiwotah.domain.Moment
 import io.github.aurelbec.potiwotah.domain.PhraseBook
@@ -11,6 +12,33 @@ import org.junit.Test
 class PhraseStorageTest {
     private val pirate = MascotStage.PIRATE
     private val initial = PhraseBook()
+
+    @Test
+    fun `le nom reste dynamique apres sauvegarde et revient a Potichat si vide`() {
+        val prefs = mutablePreferencesOf()
+        prefs.writePhrases(initial.save(null, Moment.REMINDER, null, "{nom} a soif !"))
+        val template = prefs.readPhrases().custom.single().text
+        assertEquals("{nom} a soif !", template)
+        val cat = Appearance(catName = "  Oscar ")
+        assertEquals("Oscar a soif !", cat.personalize(template))
+        assertEquals("d’Oscar", cat.ofCat)
+        assertEquals("de Moka", cat.copy(catName = "Moka").ofCat)
+        assertEquals("Potichat a soif !", cat.copy(catName = " ").personalize(template))
+        assertEquals("Oscar et Oscar", cat.personalize("{nom} et {nom}"))
+    }
+
+    @Test
+    fun `les salutations alternent sans reutiliser les phrases decochees`() {
+        val empty = initial.all.fold(initial) { book, phrase -> book.toggle(phrase.id) }
+        assertEquals(null, empty.nextHome(pirate, null))
+        val one = empty.save(null, Moment.HOME, null, "Coucou")
+        assertEquals("Coucou", one.nextHome(pirate, "Coucou"))
+        val two = one.save(null, Moment.HOME, pirate, "Ohé")
+        assertEquals("Ohé", two.nextHome(pirate, "Coucou"))
+        assertEquals("Coucou", two.nextHome(pirate, "Ohé"))
+        assertEquals("Coucou", two.nextHome(MascotStage.FISH, "Coucou"))
+        assertTrue(initial.all.all { it.text.length <= PhraseBook.MAX_LENGTH })
+    }
 
     @Test
     fun `les phrases par defaut ont des identifiants uniques et le catalogue reste intact`() {

@@ -18,6 +18,11 @@ data class PhraseBook(
         it.id !in disabled && it.moment == moment && (it.stage == null || it.stage == stage)
     }.map { it.text }.distinct()
 
+    fun nextHome(stage: MascotStage, previous: String?): String? {
+        val lines = choices(Moment.HOME, stage)
+        return lines.filterNot { it == previous }.randomOrNull() ?: lines.firstOrNull()
+    }
+
     fun toggle(id: String) = copy(disabled = if (id in disabled) disabled - id else disabled + id)
 
     fun save(id: String?, moment: Moment, stage: MascotStage?, input: String): PhraseBook {

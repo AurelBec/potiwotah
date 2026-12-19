@@ -189,13 +189,15 @@ class SettingsViewModel(
 }
 
 /** Les pages ouvertes depuis les tuiles du sommaire. */
-private enum class SettingsPage(val icon: Int, val title: String) {
+private enum class SettingsPage(val icon: Int, private val title: String) {
     REMINDERS(R.drawable.menu_bell, "Rappels"),
     QUICK_ADD(R.drawable.glass, "Ajout rapide"),
-    AMBIANCE(R.drawable.menu_kitten, "Potichat et ambiance"),
+    AMBIANCE(R.drawable.menu_kitten, "{nom} et ambiance"),
     WIDGET(R.drawable.menu_widget, "Widget"),
     DATA(R.drawable.menu_data, "Données"),
-    ABOUT(R.drawable.menu_info, "À propos"),
+    ABOUT(R.drawable.menu_info, "À propos");
+
+    fun title(appearance: Appearance) = appearance.personalize(title)
 }
 
 /** [debugTools] n'est fourni que dans les builds debug. */
@@ -220,12 +222,12 @@ fun SettingsScreen(viewModel: SettingsViewModel, debugTools: DebugTools? = null)
             Text("Réglages", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
             ProgramCard(current, onGoalChange = viewModel::changeGoal)
             SettingsPage.entries.forEach { item ->
-                Tile(item, summary(item, current), onClick = { page = item })
+                Tile(item, current.appearance, summary(item, current), onClick = { page = item })
             }
             debugTools?.let { tools -> PotiCard { DebugSection(tools) } }
         } else {
             TextButton(onClick = { page = null }) { Text("‹ Réglages", fontWeight = FontWeight.ExtraBold) }
-            Text(open.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+            Text(open.title(current.appearance), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
             PotiCard {
                 when (open) {
                     SettingsPage.REMINDERS -> RemindersPage(current, viewModel)
@@ -249,7 +251,7 @@ private fun ProgramCard(state: SettingsUiState, onGoalChange: (Int) -> Unit) {
         Text("Ton programme", color = onColor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
         Text(
             "${formatMl(state.today.goalMl)} par jour. ${reminderSentence(state.schedule)}. " +
-                "${Appearance.displayName(state.appearance.catName)} veille.",
+                "${state.appearance.name} veille.",
             color = onColor,
             modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
             fontWeight = FontWeight.Bold,
@@ -267,7 +269,7 @@ private fun ProgramCard(state: SettingsUiState, onGoalChange: (Int) -> Unit) {
 }
 
 @Composable
-private fun Tile(page: SettingsPage, summary: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun Tile(page: SettingsPage, appearance: Appearance, summary: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
@@ -284,7 +286,7 @@ private fun Tile(page: SettingsPage, summary: String, onClick: () -> Unit, modif
                 Image(painterResource(page.icon), null, Modifier.size(50.dp).padding(5.dp))
             }
             Column(Modifier.weight(1f)) {
-                Text(page.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(page.title(appearance), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text("›", fontSize = 25.sp, fontWeight = FontWeight.Bold)
@@ -296,7 +298,7 @@ private fun summary(page: SettingsPage, state: SettingsUiState): String = when (
     SettingsPage.REMINDERS -> reminderSentence(state.schedule)
     SettingsPage.QUICK_ADD -> Vessel.entries.joinToString(" · ") { formatNumber(state.quickAdd.amountOf(it)) } + " ml"
     SettingsPage.AMBIANCE ->
-        "${Appearance.displayName(state.appearance.catName)} · ${state.appearance.catStyle.label} · thème ${state.appearance.theme.label.lowercase(Locale.FRENCH)}"
+        "${state.appearance.catStyle.label} · thème ${state.appearance.theme.label.lowercase(Locale.FRENCH)}"
     SettingsPage.WIDGET -> "Progression · ${state.appearance.widgetButtons.size}/3 boutons actifs"
     SettingsPage.DATA -> "Export CSV, sauvegarde"
     SettingsPage.ABOUT -> "Version ${BuildConfig.VERSION_NAME}"
@@ -418,7 +420,7 @@ private fun RemindersPage(state: SettingsUiState, viewModel: SettingsViewModel) 
                 "${ReminderMessages.title(state.appearance.catName)} ${state.today.stage.emoji}",
                 fontWeight = FontWeight.ExtraBold,
             )
-            state.phrases.choices(Moment.REMINDER, state.today.stage).firstOrNull()?.let {
+            state.phrases.choices(Moment.REMINDER, state.today.stage).firstOrNull()?.let(state.appearance::personalize)?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium)
             }
         }
@@ -590,7 +592,7 @@ private fun AmbiancePage(
         modifier = Modifier.fillMaxWidth(),
     )
     Spacer(Modifier.size(14.dp))
-    CatPicker(appearance.catStyle) { style -> update { it.copy(catStyle = style) } }
+    CatPicker(appearance) { style -> update { it.copy(catStyle = style) } }
     Help("L’icône du téléphone change quand tu quittes l’appli.")
     var editing by rememberSaveable { mutableStateOf(false) }
     var phrasesOpen by rememberSaveable { mutableStateOf(false) }
@@ -600,7 +602,7 @@ private fun AmbiancePage(
             MascotStage.MERMAID.picture(appearance), MaterialTheme.colorScheme.primaryContainer,
         ) { editing = true }
         AmbianceEntry(
-            "Phrases du potichat", "Personnalise ses répliques",
+            "Phrases ${appearance.ofCat}", "Personnalise ses répliques",
             MascotStage.FISH.picture(appearance), MaterialTheme.colorScheme.secondaryContainer,
         ) { phrasesOpen = true }
     }
@@ -617,7 +619,7 @@ private fun AmbiancePage(
             },
         )
     }
-    SwitchRow("Bulles d'encouragement", "Le potichat commente chaque prise", appearance.encouragements) { value ->
+    SwitchRow("Bulles d'encouragement", "${appearance.name} commente chaque prise", appearance.encouragements) { value ->
         update { it.copy(encouragements = value) }
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -625,7 +627,7 @@ private fun AmbiancePage(
         update { it.copy(haptics = value) }
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    SwitchRow("Animations", "Le potichat et la vague dans le bidon", appearance.animations) { value ->
+    SwitchRow("Animations", "${appearance.name} et la vague dans le bidon", appearance.animations) { value ->
         update { it.copy(animations = value) }
     }
     Label("Thème")
@@ -689,7 +691,7 @@ private fun WidgetPage(state: SettingsUiState, update: ((Appearance) -> Appearan
         }
     }
     if (state.appearance.widgetButtons.isEmpty()) Help("Sans bouton, tout le widget ouvre l’appli.")
-    SwitchRow("Afficher le potichat", "Il change de stade en direct", state.appearance.widgetShowsCat) { value ->
+    SwitchRow("Afficher ${state.appearance.name}", "Il change de stade en direct", state.appearance.widgetShowsCat) { value ->
         update { it.copy(widgetShowsCat = value) }
     }
     Help(
@@ -875,8 +877,9 @@ private fun Help(text: String) {
 }
 
 @Composable
-private fun CatPicker(selected: CatStyle, onChange: (CatStyle) -> Unit) {
-    Text("Style du potichat", Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.titleMedium)
+private fun CatPicker(appearance: Appearance, onChange: (CatStyle) -> Unit) {
+    val selected = appearance.catStyle
+    Text("Style ${appearance.ofCat}", Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.titleMedium)
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         CatStyle.entries.forEach { option ->

@@ -120,6 +120,12 @@ la prochaine mise à jour. DataStore conserve uniquement les textes personnels e
 désactivés. Chaque tirage associe les phrases globales et celles du stade courant pour le même
 moment. Sans phrase disponible, la bulle reprend l’accueil puis le volume et le rappel garde son titre.
 
+Le marqueur `{nom}` reste intact dans le catalogue et les textes enregistrés. L’application le
+remplace par le nom courant à l’affichage et à l’envoi du rappel. Le champ vide donne « Potichat ».
+Les réactions durent 4 secondes après une prise et 3 secondes après une annulation. Les phrases
+d’accueil alternent toutes les 30 secondes au premier plan ou au toucher du chat, sans répétition
+immédiate si plusieurs textes sont disponibles.
+
 ### Écrans retenus
 
 La maquette dans `docs/preview/` sert de référence. Android utilise Compose, les polices Nunito

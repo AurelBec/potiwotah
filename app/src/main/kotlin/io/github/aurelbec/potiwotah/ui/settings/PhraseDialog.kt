@@ -40,6 +40,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -69,13 +71,13 @@ internal fun PhraseDialog(
             shape = RoundedCornerShape(24.dp),
         ) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                Text("Phrases du potichat", style = MaterialTheme.typography.titleLarge)
+                Text("Phrases ${appearance.ofCat}", style = MaterialTheme.typography.titleLarge)
                 PhraseScope(stage, appearance) { stage = it }
                 key(stage) {
                     LazyColumn(Modifier.weight(1f, fill = false)) {
                         item {
                             Text(
-                                "Le potichat pioche parmi les phrases cochées de « Tous les chats » et de son stade.",
+                                "${appearance.name} pioche parmi les phrases cochées de « Tous les chats » et de son stade.",
                                 style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                             )
                         }
@@ -88,6 +90,7 @@ internal fun PhraseDialog(
                             }
                             items(entries[moment].orEmpty(), key = { it.id }) { phrase ->
                                 val active = phrase.id !in book.disabled
+                                val line = appearance.personalize(phrase.text)
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Row(
                                         Modifier.weight(1f).heightIn(min = 48.dp).toggleable(
@@ -98,16 +101,16 @@ internal fun PhraseDialog(
                                     ) {
                                         Checkbox(checked = active, onCheckedChange = null)
                                         Text(
-                                            phrase.text, style = MaterialTheme.typography.bodyMedium,
+                                            line, style = MaterialTheme.typography.bodyMedium,
                                             color = if (active) colors.onSurface else colors.onSurfaceVariant,
                                         )
                                     }
                                     if (phrase in book.custom) {
-                                        PhraseAction(R.drawable.ic_edit, "Modifier « ${phrase.text} »", colors.primary) {
+                                        PhraseAction(R.drawable.ic_edit, "Modifier « $line »", colors.primary) {
                                             editingId = phrase.id
                                             editing = moment
                                         }
-                                        PhraseAction(R.drawable.ic_delete, "Supprimer « ${phrase.text} »", colors.error) {
+                                        PhraseAction(R.drawable.ic_delete, "Supprimer « $line »", colors.error) {
                                             removing = phrase.id
                                         }
                                     }
@@ -122,7 +125,13 @@ internal fun PhraseDialog(
         }
         editing?.let { moment ->
             val id = editingId
-            var text by rememberSaveable { mutableStateOf(book.custom.find { it.id == id }?.text.orEmpty()) }
+            var field by rememberSaveable(id, stateSaver = TextFieldValue.Saver) {
+                val initial = book.custom.find { it.id == id }?.text.orEmpty()
+                mutableStateOf(TextFieldValue(initial, TextRange(initial.length)))
+            }
+            val text = field.text
+            val preview = appearance.personalize(text)
+            val length = maxOf(text.length, preview.length)
             AlertDialog(
                 onDismissRequest = { editing = null },
                 title = { Text(if (id == null) "Nouvelle phrase" else "Modifier ma phrase") },
@@ -130,18 +139,29 @@ internal fun PhraseDialog(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("${stage?.label ?: "Tous les chats"} · ${moment.label}")
                         OutlinedTextField(
-                            value = text,
-                            onValueChange = { text = it.replace('\n', ' ') },
+                            value = field,
+                            onValueChange = { field = it.copy(text = it.text.replace('\n', ' ')) },
                             label = { Text("Ta phrase") },
                             minLines = 2, maxLines = 4,
-                            isError = text.length > PhraseBook.MAX_LENGTH,
-                            supportingText = { Text("${text.length} / ${PhraseBook.MAX_LENGTH}") },
+                            isError = length > PhraseBook.MAX_LENGTH,
+                            supportingText = { Text("$length / ${PhraseBook.MAX_LENGTH}") },
                         )
+                        TextButton(onClick = {
+                            val start = field.selection.min
+                            val token = Appearance.NAME_TOKEN
+                            field = TextFieldValue(
+                                text.replaceRange(start, field.selection.max, token),
+                                TextRange(start + token.length),
+                            )
+                        }) { Text("Insérer le nom · ${Appearance.NAME_TOKEN}") }
+                        if (Appearance.NAME_TOKEN in text) {
+                            Text(preview, style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
                 },
                 confirmButton = {
                     TextButton(
-                        enabled = text.isNotBlank() && text.length <= PhraseBook.MAX_LENGTH,
+                        enabled = text.isNotBlank() && length <= PhraseBook.MAX_LENGTH,
                         onClick = {
                             val scope = stage
                             val input = text
@@ -157,7 +177,7 @@ internal fun PhraseDialog(
             AlertDialog(
                 onDismissRequest = { removing = null },
                 title = { Text("Supprimer cette phrase ?") },
-                text = { Text(phrase.text) },
+                text = { Text(appearance.personalize(phrase.text)) },
                 confirmButton = {
                     TextButton(onClick = { update { it.delete(phrase.id) }; removing = null }) {
                         Text("Supprimer", color = colors.error)

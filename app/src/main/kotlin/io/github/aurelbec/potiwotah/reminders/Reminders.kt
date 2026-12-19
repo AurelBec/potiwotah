@@ -144,10 +144,12 @@ class Reminders(
             Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE,
         )
+        val appearance = preferences.currentAppearance()
         val message = preferences.phrases.first().choices(Moment.REMINDER, stage).randomOrNull()
+            ?.let(appearance::personalize)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("${ReminderMessages.title(preferences.currentAppearance().catName)} ${stage.emoji}")
+            .setContentTitle("${ReminderMessages.title(appearance.catName)} ${stage.emoji}")
             .apply {
                 if (message != null) {
                     setContentText(message)

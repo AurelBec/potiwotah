@@ -95,9 +95,12 @@ fun Potichat(stage: MascotStage, appearance: Appearance, modifier: Modifier = Mo
 }
 
 @Composable
-fun AnimatedCat(stage: MascotStage, appearance: Appearance, reaction: Int, modifier: Modifier) {
+fun AnimatedCat(stage: MascotStage, appearance: Appearance, reaction: Int, modifier: Modifier, onTap: () -> Unit) {
     if (!appearance.animations) {
-        Potichat(stage, appearance, modifier)
+        val target = if (appearance.encouragements) modifier.clickable(
+            interactionSource = null, indication = null, onClickLabel = "Changer de phrase", onClick = onTap,
+        ) else modifier
+        Potichat(stage, appearance, target)
         return
     }
     var taps by remember { mutableIntStateOf(0) }
@@ -134,6 +137,6 @@ fun AnimatedCat(stage: MascotStage, appearance: Appearance, reaction: Int, modif
         modifier.graphicsLayer {
             translationY = -10.dp.toPx() * bounce.value
             rotationZ = -4f * bounce.value
-        }.clickable(interactionSource = null, indication = null, onClickLabel = "Faire réagir le chat") { taps++ },
+        }.clickable(interactionSource = null, indication = null, onClickLabel = "Faire réagir le chat") { taps++; onTap() },
     )
 }

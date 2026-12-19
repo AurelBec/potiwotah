@@ -41,7 +41,13 @@ data class Appearance(
     val widgetButtons: Set<Vessel> = Vessel.entries.toSet(),
     val catStyle: CatStyle = CatStyle.GINGER,
 ) {
+    val name: String get() = displayName(catName)
+    val ofCat: String get() = if (name.first().lowercaseChar() in "aàâäeéèêëiîïoôöuùûüœ") "d’$name" else "de $name"
+
+    fun personalize(template: String): String = template.replace(NAME_TOKEN, name)
+
     companion object {
+        const val NAME_TOKEN = "{nom}"
         const val DEFAULT_CAT_NAME = "Potichat"
         const val MAX_NAME_LENGTH = 20
 

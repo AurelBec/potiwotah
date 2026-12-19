@@ -1,5 +1,7 @@
 package io.github.aurelbec.potiwotah.ui.home
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -23,7 +25,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,7 +48,10 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import io.github.aurelbec.potiwotah.R
@@ -67,6 +74,8 @@ import io.github.aurelbec.potiwotah.ui.theme.isDark
 import io.github.aurelbec.potiwotah.ui.theme.skyColor
 import java.time.Clock
 import java.time.LocalDate
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -102,20 +111,33 @@ class HomeViewModel(
 
     // Une réaction ne vaut que pour la progression qui l'a déclenchée.
     private val reaction = MutableStateFlow<Pair<DayProgress, Moment>?>(null)
-    val bubble: StateFlow<Moment?> = combine(state, reaction) { current, message ->
-        message?.takeIf { it.first == current?.today }?.second
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val feedback: StateFlow<Pair<DayProgress, Moment>?> = reaction
+    private var timeout: Job? = null
+
+    private fun react(progress: DayProgress, moment: Moment) {
+        timeout?.cancel()
+        reaction.value = progress to moment
+        timeout = viewModelScope.launch {
+            delay(if (moment == Moment.UNDO) 3_000L else 4_000L)
+            reaction.value = null
+        }
+    }
+
+    fun dismissFeedback() {
+        timeout?.cancel()
+        reaction.value = null
+    }
 
     fun add(vessel: Vessel, amountMl: Int) {
         viewModelScope.launch {
             val progress = repository.addIntake(amountMl, vessel)
-            reaction.value = progress to Moment.INTAKE
+            react(progress, Moment.INTAKE)
         }
     }
 
     fun undo() {
         viewModelScope.launch {
-            reaction.value = repository.undoLastIntake() to Moment.UNDO
+            react(repository.undoLastIntake(), Moment.UNDO)
         }
     }
 
@@ -127,14 +149,36 @@ class HomeViewModel(
 @Composable
 fun HomeScreen(viewModel: HomeViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val moment by viewModel.bubble.collectAsStateWithLifecycle()
+    val feedback by viewModel.feedback.collectAsStateWithLifecycle()
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val haptics = LocalHapticFeedback.current
     val current = state ?: return
-    val bubble = remember(current.today, current.phrases, moment) {
-        val stage = current.today.stage
-        current.phrases.choices(moment ?: Moment.HOME, stage).randomOrNull()
-            ?: current.phrases.choices(Moment.HOME, stage).randomOrNull()
+    val stage = current.today.stage
+    val book = current.phrases
+    val moment = feedback?.takeIf { it.first == current.today }?.second
+    val reply = remember(current.today, book, moment) {
+        moment?.let { book.choices(it, stage).randomOrNull() }
     }
+    var greeting by remember(stage, book) { mutableStateOf(book.nextHome(stage, null)) }
+    var taps by remember { mutableIntStateOf(0) }
+    val nextGreeting = {
+        viewModel.dismissFeedback()
+        taps++
+        greeting = book.nextHome(stage, greeting)
+    }
+    LaunchedEffect(lifecycle, taps, current.today, book, moment, current.appearance.encouragements) {
+        if (lifecycle != Lifecycle.State.RESUMED || !current.appearance.encouragements) return@LaunchedEffect
+        if (reply != null) {
+            // Préparer la prochaine phrase pendant que la réaction est visible.
+            greeting = book.nextHome(stage, greeting)
+        } else if (book.choices(Moment.HOME, stage).size > 1) {
+            while (true) {
+                delay(30_000L)
+                greeting = book.nextHome(stage, greeting)
+            }
+        }
+    }
+    val bubble = (reply ?: greeting)?.let(current.appearance::personalize)
     var reaction by remember { mutableIntStateOf(0) }
     val add: (Vessel) -> Unit = { vessel ->
         if (current.appearance.haptics) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -149,14 +193,14 @@ fun HomeScreen(viewModel: HomeViewModel) {
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     HomeHeader(current)
-                    HomeScene(current, bubble, reaction, Modifier.weight(1f))
+                    HomeScene(current, bubble, reaction, Modifier.weight(1f), nextGreeting)
                 }
                 Controls(current, add, viewModel::undo, compact = true, modifier = Modifier.weight(1f))
             }
         } else {
             Column(Modifier.fillMaxSize()) {
                 HomeHeader(current)
-                HomeScene(current, bubble, reaction, Modifier.weight(1f))
+                HomeScene(current, bubble, reaction, Modifier.weight(1f), nextGreeting)
                 Controls(current, add, viewModel::undo, compact, Modifier.fillMaxWidth())
             }
         }
@@ -185,7 +229,7 @@ private fun HomeHeader(state: HomeUiState) {
 }
 
 @Composable
-private fun HomeScene(state: HomeUiState, bubble: String?, reaction: Int, modifier: Modifier) {
+private fun HomeScene(state: HomeUiState, bubble: String?, reaction: Int, modifier: Modifier, onTap: () -> Unit) {
     val dark = isDark(state.appearance.theme)
     val today = state.today
     Box(modifier.fillMaxWidth().background(skyColor(dark))) {
@@ -211,15 +255,21 @@ private fun HomeScene(state: HomeUiState, bubble: String?, reaction: Int, modifi
                     color = Color.White, contentColor = Ink, border = BorderStroke(2.dp, Ink),
                 ) {
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
-                        BasicText(
-                            text = bubble ?: "${formatMl(today.totalMl)} / ${formatMl(today.goalMl)}",
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                textAlign = TextAlign.Center, fontWeight = FontWeight.Bold,
-                                lineHeight = 1.22.em, color = Ink,
-                            ),
-                            maxLines = 3,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 15.sp),
-                        )
+                        Crossfade(
+                            targetState = bubble ?: "${formatMl(today.totalMl)} / ${formatMl(today.goalMl)}",
+                            animationSpec = tween(if (state.appearance.animations) 220 else 0),
+                            label = "Bulle du potichat",
+                        ) { line ->
+                            BasicText(
+                                text = line,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    textAlign = TextAlign.Center, fontWeight = FontWeight.Bold,
+                                    lineHeight = 1.22.em, color = Ink,
+                                ),
+                                maxLines = 3,
+                                autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 15.sp),
+                            )
+                        }
                     }
                 }
             }
@@ -230,7 +280,7 @@ private fun HomeScene(state: HomeUiState, bubble: String?, reaction: Int, modifi
             ) {
                 AnimatedCat(
                     today.stage, state.appearance,
-                    reaction, Modifier.weight(1.7f).fillMaxHeight(),
+                    reaction, Modifier.weight(1.7f).fillMaxHeight(), onTap,
                 )
                 Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
                     Bidon(today.totalMl, today.goalMl, state.appearance.animations,

@@ -6,6 +6,10 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
 
 ## Où on en est
 
+- Tester une phrase avec `{nom}`, renommer le chat et vérifier la bulle et le rappel de test.
+  Enchaîner deux prises puis une annulation. Vérifier le retour à l’accueil après 3 secondes
+  et le changement de phrase au toucher du chat, y compris avec les animations désactivées.
+
 - Dans Widget, désactiver la tasse, puis les trois boutons. Vérifier l’aperçu, les zones tactiles,
   la persistance et la présence des trois contenants sur l’accueil.
 - Avec le verre seul en 2×1 et 1×2, vérifier sur le lanceur que les trois marges visibles
