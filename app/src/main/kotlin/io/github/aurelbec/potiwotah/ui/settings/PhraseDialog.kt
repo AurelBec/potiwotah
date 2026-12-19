@@ -50,7 +50,7 @@ import io.github.aurelbec.potiwotah.domain.Appearance
 import io.github.aurelbec.potiwotah.domain.MascotStage
 import io.github.aurelbec.potiwotah.domain.Moment
 import io.github.aurelbec.potiwotah.domain.PhraseBook
-import io.github.aurelbec.potiwotah.ui.picture
+import io.github.aurelbec.potiwotah.ui.art
 
 @Composable
 internal fun PhraseDialog(
@@ -72,7 +72,7 @@ internal fun PhraseDialog(
         ) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Text("Phrases ${appearance.ofCat}", style = MaterialTheme.typography.titleLarge)
-                PhraseScope(stage, appearance) { stage = it }
+                PhraseScope(stage) { stage = it }
                 key(stage) {
                     LazyColumn(Modifier.weight(1f, fill = false)) {
                         item {
@@ -190,7 +190,7 @@ internal fun PhraseDialog(
 }
 
 @Composable
-private fun PhraseScope(stage: MascotStage?, appearance: Appearance, select: (MascotStage?) -> Unit) {
+private fun PhraseScope(stage: MascotStage?, select: (MascotStage?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     Box(Modifier.padding(vertical = 10.dp)) {
@@ -202,7 +202,7 @@ private fun PhraseScope(stage: MascotStage?, appearance: Appearance, select: (Ma
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Image(painterResource(stage?.picture(appearance) ?: R.drawable.menu_kitten), null, Modifier.size(42.dp))
+                Image(painterResource(stage?.art?.badge ?: R.drawable.menu_kitten), null, Modifier.size(42.dp))
                 Text(stage?.label ?: "Tous les chats", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 Text("▾")
             }
@@ -212,7 +212,7 @@ private fun PhraseScope(stage: MascotStage?, appearance: Appearance, select: (Ma
                 DropdownMenuItem(
                     text = { Text(option?.label ?: "Tous les chats") },
                     leadingIcon = {
-                        Image(painterResource(option?.picture(appearance) ?: R.drawable.menu_kitten), null, Modifier.size(36.dp))
+                        Image(painterResource(option?.art?.badge ?: R.drawable.menu_kitten), null, Modifier.size(36.dp))
                     },
                     onClick = { select(option); open = false },
                 )
