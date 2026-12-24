@@ -20,10 +20,12 @@ enum class CatStyle(val label: String) {
     PHOTO("Photo"), GINGER("Roux"), GRAY_TABBY("Gris"), TUXEDO("Tux");
 
     companion object {
+        val DEFAULT = PHOTO
+
         fun fromStored(style: String?, coat: String?): CatStyle {
             // Jusqu'au build 16 le pelage était un deuxième choix, réservé au style Cartoon.
-            val name = if (style == "CARTOON") coat else style
-            return entries.firstOrNull { it.name == name } ?: GINGER
+            if (style == "CARTOON") return entries.firstOrNull { it.name == coat } ?: GINGER
+            return entries.firstOrNull { it.name == style } ?: DEFAULT
         }
     }
 }
@@ -39,7 +41,7 @@ data class Appearance(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val widgetShowsCat: Boolean = true,
     val widgetButtons: Set<Vessel> = Vessel.entries.toSet(),
-    val catStyle: CatStyle = CatStyle.GINGER,
+    val catStyle: CatStyle = CatStyle.DEFAULT,
 ) {
     val name: String get() = displayName(catName)
     val ofCat: String get() = if (name.first().lowercaseChar() in "aàâäeéèêëiîïoôöuùûüœ") "d’$name" else "de $name"

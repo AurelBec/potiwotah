@@ -2,9 +2,12 @@
 
 Où en est le travail, pour reprendre sur une autre machine (ou dans une nouvelle session Claude).
 L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITECTURE.md`, section
-« État actuel et suite » : ce fichier ne garde que ce qui n'y est pas. Mis à jour le 19 décembre 2026.
+« État actuel et suite » : ce fichier ne garde que ce qui n'y est pas. Mis à jour le 24 décembre 2026.
 
 ## Où on en est
+
+- Depuis la v1.1.2, vérifier Photo à l’installation (icône, accueil et widget).
+  Une mise à jour conserve le style enregistré et doit laisser une seule icône visible.
 
 - En debug, remplir les 45 derniers jours puis vérifier la navigation entre les mois. Avec
   « Inclure tout le mois précédent », le bouton indique la durée étendue. Dans les deux cas,

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import io.github.aurelbec.potiwotah.AppContainer
 import io.github.aurelbec.potiwotah.appContainer
+import io.github.aurelbec.potiwotah.syncLauncherIcon
 import kotlinx.coroutines.launch
 
 /** Reçoit l'alarme du prochain rappel. */
@@ -16,7 +17,13 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
 class RescheduleRemindersReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in HANDLED_ACTIONS) return
-        runAsync(context) { reminders.reschedule() }
+        runAsync(context) {
+            // Le changement d’alias par défaut peut réactiver Photo à côté du pelage choisi.
+            if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+                context.syncLauncherIcon(preferences.currentAppearance().catStyle)
+            }
+            reminders.reschedule()
+        }
     }
 
     private companion object {

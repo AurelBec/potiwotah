@@ -21,9 +21,10 @@ class CatStyleTest {
     }
 
     @Test
-    fun `le roux reste le choix par defaut`() {
-        assertEquals(CatStyle.GINGER, CatStyle.fromStored(null, null))
+    fun `la photo est le choix initial et le style cartoon historique reste roux`() {
+        assertEquals(CatStyle.PHOTO, Appearance().catStyle)
+        assertEquals(CatStyle.PHOTO, CatStyle.fromStored(null, null))
         assertEquals(CatStyle.GINGER, CatStyle.fromStored("CARTOON", null))
-        assertEquals(CatStyle.GINGER, CatStyle.fromStored("INCONNU", "TUXEDO"))
+        assertEquals(CatStyle.PHOTO, CatStyle.fromStored("INCONNU", "TUXEDO"))
     }
 }

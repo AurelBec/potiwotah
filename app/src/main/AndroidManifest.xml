@@ -8,9 +8,9 @@
     <application
         android:name=".PotiwotahApp"
         android:allowBackup="true"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@mipmap/ic_launcher_photo"
         android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_photo"
         android:supportsRtl="true"
         android:theme="@style/Theme.Potiwotah">
 
@@ -27,7 +27,7 @@
 
         <activity-alias
             android:name="${applicationId}.launcher.GINGER"
-            android:enabled="true"
+            android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher"
@@ -40,7 +40,7 @@
 
         <activity-alias
             android:name="${applicationId}.launcher.PHOTO"
-            android:enabled="false"
+            android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_photo"
             android:roundIcon="@mipmap/ic_launcher_photo"

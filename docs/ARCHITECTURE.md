@@ -130,7 +130,7 @@ immédiate si plusieurs textes sont disponibles.
 
 La maquette dans `docs/preview/` sert de référence. Android utilise Compose, les polices Nunito
 et Fredoka et les illustrations locales dans `drawable-nodpi`. DataStore mémorise le style du
-potichat (Photo, Roux par défaut, Gris ou Tux) indépendamment du mode clair ou sombre.
+potichat (Photo par défaut, Roux, Gris ou Tux) indépendamment du mode clair ou sombre.
 Quand l’application passe en arrière-plan (`ProcessLifecycleOwner`, événement `ON_STOP`),
 `LauncherIcon.kt` synchronise le portrait du lanceur avec le dernier style enregistré. Désactiver
 l’alias de lancement pendant l’utilisation peut fermer l’écran des réglages. Le widget et les

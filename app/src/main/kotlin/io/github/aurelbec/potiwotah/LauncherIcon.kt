@@ -17,7 +17,7 @@ internal fun Context.syncLauncherIcon(selected: CatStyle) {
         val changes = CatStyle.entries.mapNotNull { style ->
             val alias = ComponentName(packageName, "$packageName.launcher.${style.name}")
             val active = when (val setting = manager.getComponentEnabledSetting(alias)) {
-                PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> style == CatStyle.GINGER
+                PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> style == CatStyle.DEFAULT
                 else -> setting == enabled
             }
             val wanted = selected == style
