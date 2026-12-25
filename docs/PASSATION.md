@@ -6,6 +6,16 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
 
 ## Où on en est
 
+- Corrections de l’audit du 25 décembre 2026, à vérifier sur le Pixel :
+  - Installer par-dessus la version actuelle. L’historique et les heures des prises doivent être intacts
+    (migration Room v3). Changer l’objectif ne doit plus modifier la série ni les stades passés.
+  - Fermer l’app, ajouter une prise depuis le widget : il vibre et se met à jour.
+  - Changer de chat puis exporter en CSV sans quitter l’app. L’export doit aboutir, puis l’icône
+    changer au retour à l’accueil Android.
+  - Enchaîner des prises et changer de stade : aucune phrase d’accueil entre deux réactions.
+  - Changer le fuseau du téléphone sans fermer l’app : le prochain rappel et la journée suivent.
+  - Laisser passer un rappel téléphone en veille : il arrive, même en retard, une seule fois.
+
 - Créer une phrase d’accueil courte (« bloup bloup ») et toucher le chat après une phrase longue.
   Le texte doit apparaître directement au centre de la bulle, sans passer par le coin en haut à gauche.
 
@@ -67,7 +77,7 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
   choisie apparaît sur le lanceur. Réouvrir depuis cette icône puis tester le widget et les rappels.
   Tester les six stades via les outils debug, le toucher du chat, une prise, son annulation et le mode
   sans animations. Vérifier la lisibilité en mode sombre et avec les grandes polices.
-- Le schéma Room reste en v2. DataStore mémorise le style (`cat_style`) et les seuils datés
+- Le schéma Room est en v3. DataStore mémorise le style (`cat_style`) et les seuils datés
   (`stage_thresholds_by_day`). L’ancien style `CARTOON` reprend la valeur de `cat_coat`.
   Le prochain enregistrement de l’ambiance supprime cette clé.
 - Dans « Seuils des chats », rapprocher les quatre chats mobiles, vérifier les repères du bidon

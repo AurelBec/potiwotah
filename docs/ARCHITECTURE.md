@@ -56,7 +56,7 @@ receivers restent minces.
 
 **`HydrationRepository`**
 - Interface : `observeToday`, `observeDays`, `observeDay`, `observeFirstDay`, `observeGoal`,
-  `todayProgress`, `lastIntakeTime`, `allIntakes`, `addIntake`, `undoLastIntake`, `setGoal`.
+  `todayProgress`, `lastIntakeTime`, `allIntakes`, `addIntake`, `undoLastIntake`, `changeGoal`.
 - Cache : la journée déduite de l'horloge, le passage de minuit sur les flux, l'objectif en vigueur
   chaque jour ([ADR 0003](adr/0003-prises-et-objectifs-dates.md)), et le rafraîchissement du widget
   après chaque écriture (`onChanged`). Un nouvel écran ou une nouvelle source de prises n'a rien à

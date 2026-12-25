@@ -23,9 +23,11 @@ class GoalHistoryTest {
     }
 
     @Test
-    fun `avant le premier changement, on prend le premier objectif connu`() {
+    fun `le premier changement d'objectif garde l'objectif par defaut et la serie des jours passes`() {
         val history = GoalHistory(listOf(GoalChange(dec5, 2000)))
-        assertEquals(2000, history.goalOn(dec1))
+        assertEquals(GoalHistory.DEFAULT_GOAL_ML, history.goalOn(dec1))
+        val days = (1L..4L).map { dec5.minusDays(it) }.map { DayProgress(it, 1500, history.goalOn(it)) }
+        assertEquals(HydrationStats(1500, 100, 4), HydrationStats.of(days, dec5))
     }
 
     @Test

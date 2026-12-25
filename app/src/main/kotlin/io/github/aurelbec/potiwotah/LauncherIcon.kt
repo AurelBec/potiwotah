@@ -1,5 +1,6 @@
 package io.github.aurelbec.potiwotah
 
+import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
@@ -39,4 +40,16 @@ internal fun Context.syncLauncherIcon(selected: CatStyle) {
     } catch (e: IllegalArgumentException) {
         Log.w("LauncherIcon", "Alias du lanceur indisponible", e)
     }
+}
+
+/**
+ * Un écran externe (sélecteur de fichiers, réglages Android) couvre l'app dans sa propre tâche.
+ * Changer d'alias à ce moment peut fermer l'écran qui attend son résultat.
+ */
+internal fun Context.isShowingAnotherApp(): Boolean = try {
+    getSystemService(ActivityManager::class.java).appTasks
+        .mapNotNull { it.taskInfo?.topActivity }
+        .any { it.packageName != packageName }
+} catch (_: IllegalArgumentException) {
+    false // La tâche vient d'être fermée.
 }

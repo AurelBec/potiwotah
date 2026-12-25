@@ -2,9 +2,11 @@ package io.github.aurelbec.potiwotah.preferences
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -23,7 +25,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-private val Context.preferencesDataStore: DataStore<Preferences> by preferencesDataStore(name = "preferences")
+private val Context.preferencesDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "preferences",
+    // Un fichier illisible rend les réglages par défaut au lieu de bloquer l'app et son historique.
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 /**
  * Les réglages de l'ajout rapide et de l'ambiance (les rappels ont les leurs, dans `Reminders`).
@@ -31,7 +37,7 @@ private val Context.preferencesDataStore: DataStore<Preferences> by preferencesD
  */
 class UserPreferences(
     context: Context,
-    private val onChanged: suspend () -> Unit = {},
+    private val onChanged: () -> Unit = {},
 ) {
     private val dataStore = context.preferencesDataStore
 

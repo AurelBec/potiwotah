@@ -73,10 +73,11 @@ class HydrationWidgetReceiver : GlanceAppWidgetReceiver() {
 class AddIntakeAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val amountMl = parameters[AmountKey] ?: return
-        // Le repository rafraîchit lui-même le widget après l'écriture.
         val container = context.appContainer()
         container.hydrationRepository.addIntake(amountMl, Vessel.fromName(parameters[VesselKey]))
-        if (container.preferences.currentAppearance().haptics) context.vibrateForIntake()
+        // Le repository n'attend pas le widget. Ici, l'app peut être figée dès la fin de l'action.
+        HydrationWidget().update(context, glanceId)
+        if (container.preferences.currentAppearance().haptics) context.vibrateForIntake(fromWidget = true)
     }
 }
 

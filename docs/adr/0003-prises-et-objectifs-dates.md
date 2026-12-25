@@ -21,6 +21,10 @@ objectif ne transforme pas rétroactivement les anciens Chat-Sirène en Chat-Cha
 - La journée d'une prise est figée à l'enregistrement, dans le fuseau du téléphone : un voyage peut
   donner une journée un peu plus courte ou plus longue, c'est accepté.
 - Le widget peut afficher l'ancienne journée jusqu'à 30 min après minuit (rafraîchissement périodique).
+- Les journées d'avant le premier changement d'objectif gardent l'objectif par défaut (1500 ml). Aucune
+  ligne ne l'enregistre : `DEFAULT_GOAL_ML` ne doit donc plus changer sans migration.
+- Depuis la v3 du schéma (décembre 2026), chaque prise garde son décalage horaire : son heure ne change
+  plus après un voyage. La migration donne aux prises plus anciennes celui du fuseau du téléphone.
 - Depuis la v2 du schéma (décembre 2026), chaque prise garde aussi son contenant, pour la fiche du
   jour. La migration le retrouve d'après la quantité pour les prises plus anciennes (100, 250 ou
   500 ml) ; les autres restent sans contenant.

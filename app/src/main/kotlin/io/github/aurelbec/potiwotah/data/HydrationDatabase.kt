@@ -1,6 +1,7 @@
 package io.github.aurelbec.potiwotah.data
 
 import android.content.Context
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -14,6 +15,8 @@ import androidx.room.Transaction
 import androidx.room.Upsert
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 
 /** Une prise. */
@@ -27,6 +30,8 @@ data class IntakeEntity(
     val amountMl: Int,
     /** Le contenant ([io.github.aurelbec.potiwotah.domain.Vessel], par son nom), null s'il est inconnu. */
     val vessel: String? = null,
+    /** Décalage du fuseau à l'enregistrement : l'heure affichée ne change pas après un voyage. */
+    @ColumnInfo(defaultValue = "0") val offsetSeconds: Int,
 )
 
 /** Un changement d'objectif, effectif à partir de la journée [effectiveFrom] (ISO yyyy-MM-dd). */
@@ -99,14 +104,14 @@ interface HydrationDao {
  * Toute évolution du schéma passe par une migration : une migration destructive effacerait
  * l'historique de la personne qui utilise l'app.
  */
-@Database(entities = [IntakeEntity::class, GoalChangeEntity::class], version = 2, exportSchema = true)
+@Database(entities = [IntakeEntity::class, GoalChangeEntity::class], version = 3, exportSchema = true)
 abstract class HydrationDatabase : RoomDatabase() {
     abstract fun hydrationDao(): HydrationDao
 
     companion object {
         fun build(context: Context): HydrationDatabase =
             Room.databaseBuilder(context, HydrationDatabase::class.java, "potiwotah.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
 
         /** v2 : chaque prise garde son contenant ; les anciennes le retrouvent d'après leur quantité. */
@@ -119,5 +124,21 @@ abstract class HydrationDatabase : RoomDatabase() {
                 )
             }
         }
+
+        /** v3 : chaque prise garde son décalage horaire ; les anciennes reçoivent celui du fuseau actuel. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE intake ADD COLUMN offsetSeconds INTEGER NOT NULL DEFAULT 0")
+                val zone = ZoneId.systemDefault()
+                val offsets = db.query("SELECT id, timestamp FROM intake").use { rows ->
+                    buildList { while (rows.moveToNext()) add(rows.getLong(0) to zone.offsetSecondsAt(rows.getLong(1))) }
+                }
+                offsets.forEach { (id, offset) ->
+                    db.execSQL("UPDATE intake SET offsetSeconds = ? WHERE id = ?", arrayOf<Any>(offset, id))
+                }
+            }
+        }
     }
 }
+
+internal fun ZoneId.offsetSecondsAt(timestamp: Long): Int = rules.getOffset(Instant.ofEpochMilli(timestamp)).totalSeconds

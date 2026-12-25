@@ -10,11 +10,14 @@ import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -30,13 +33,22 @@ import io.github.aurelbec.potiwotah.preferences.UserPreferences
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZonedDateTime
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
-private val Context.reminderDataStore: DataStore<Preferences> by preferencesDataStore(name = "reminders")
+private val Context.reminderDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "reminders",
+    // Un fichier illisible rend les réglages par défaut au lieu de bloquer l'app et son historique.
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 /**
  * Les rappels « Bois de l'eau » : leur programme (persisté), l'alarme unique posée sur le
@@ -51,8 +63,9 @@ class Reminders(
     private val clock: Clock,
 ) {
     private val dataStore = context.reminderDataStore
+    private val alarmLock = Mutex()
 
-    val schedule: Flow<ReminderSchedule> = dataStore.data.map { it.toSchedule() }
+    val schedule: Flow<ReminderSchedule> = dataStore.data.map { it.toSchedule() }.distinctUntilChanged()
 
     /** Enregistre le nouveau programme et replace l'alarme en conséquence. */
     suspend fun updateSchedule(transform: (ReminderSchedule) -> ReminderSchedule) {
@@ -60,30 +73,44 @@ class Reminders(
         reschedule()
     }
 
-    /** Replace l'alarme sur le prochain rappel (démarrage, redémarrage du téléphone, changement d'heure). */
-    suspend fun reschedule() {
+    /**
+     * Replace l'alarme sur le prochain rappel (démarrage, redémarrage du téléphone, changement
+     * d'heure), ou sur celui qui vient de passer s'il n'a pas encore sonné.
+     */
+    suspend fun reschedule() = alarmLock.withLock { arm() }
+
+    private suspend fun arm() {
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
         val alarm = alarmIntent()
-        val next = schedule.first().nextAfter(LocalDateTime.now(clock))
+        val prefs = dataStore.data.first()
+        val next = prefs.toSchedule().alarmAt(ZonedDateTime.now(clock), prefs[ARMED_AT]?.let(Instant::ofEpochMilli))
+        dataStore.edit { if (next == null) it.remove(ARMED_AT) else it[ARMED_AT] = next.toEpochMilli() }
         if (next == null) {
             alarmManager.cancel(alarm)
         } else {
             // Alarme inexacte : quelques minutes de décalage sont acceptables et n'exigent
             // aucune permission spéciale.
-            val triggerAt = next.atZone(clock.zone).toInstant().toEpochMilli()
-            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, alarm)
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.toEpochMilli(), alarm)
         }
     }
 
     /**
-     * Appelé quand l'alarme sonne : notifie si le programme le veut (objectif atteint, prise récente),
-     * puis programme le rappel suivant.
+     * Appelé quand l'alarme sonne : programme le rappel suivant, puis notifie si le programme le
+     * veut (objectif atteint, prise récente).
      */
     suspend fun onAlarm() {
+        // Replacée juste avant de sonner, l'alarme peut arriver deux fois : la seconde n'est plus due.
+        val due = alarmLock.withLock {
+            val armed = dataStore.data.first()[ARMED_AT]
+            (armed != null && armed <= clock.millis()).also { due ->
+                if (due) dataStore.edit { it.remove(ARMED_AT) }
+                arm()
+            }
+        }
+        if (!due) return
         val today = hydration.todayProgress()
         val now = LocalDateTime.now(clock)
         if (schedule.first().shouldNotify(today, hydration.lastIntakeTime(), now)) notify(today.stage)
-        reschedule()
     }
 
     /** Test du même canal, sans déplacer l'alarme ni remplacer un rappel encore affiché. */
@@ -93,9 +120,11 @@ class Reminders(
      * Fait sonner l'alarme des rappels dans [delay], pour tester le vrai circuit (alarme, receiver,
      * notification). Une fois déclenchée, elle reprogramme le rappel suivant comme d'habitude.
      */
-    fun scheduleTestAlarm(delay: Duration) {
+    suspend fun scheduleTestAlarm(delay: Duration) = alarmLock.withLock {
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
-        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, clock.millis() + delay.toMillis(), alarmIntent())
+        val triggerAt = clock.millis() + delay.toMillis()
+        dataStore.edit { it[ARMED_AT] = triggerAt }
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, alarmIntent())
     }
 
     /** L'écran Android du canal des rappels (son, vibration, importance). */
@@ -175,6 +204,8 @@ class Reminders(
         private const val NOTIFICATION_ID = 1
         private const val TEST_NOTIFICATION_ID = 2
 
+        /** L'instant de l'alarme posée, effacé quand elle sonne. */
+        private val ARMED_AT = longPreferencesKey("armed_at")
         private val ENABLED = booleanPreferencesKey("enabled")
         private val MODE = stringPreferencesKey("mode")
         private val CUSTOM_TIMES = stringSetPreferencesKey("custom_times")

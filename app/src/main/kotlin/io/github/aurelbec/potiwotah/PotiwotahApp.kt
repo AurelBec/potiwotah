@@ -35,7 +35,7 @@ class PotiwotahApp : Application() {
             lifecycle.eventFlow.collectLatest { event ->
                 if (event == Lifecycle.Event.ON_STOP) {
                     val style = container.preferences.currentAppearance().catStyle
-                    if (lifecycle.currentStateFlow.value == Lifecycle.State.CREATED) syncLauncherIcon(style)
+                    if (lifecycle.currentStateFlow.value == Lifecycle.State.CREATED && !isShowingAnotherApp()) syncLauncherIcon(style)
                 }
             }
         }
@@ -47,9 +47,10 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
     val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    val clock: Clock = Clock.systemDefaultZone()
+    val clock: Clock = PhoneClock
 
-    private val refreshWidget: suspend () -> Unit = { HydrationWidget().updateAll(appContext) }
+    // Sans attendre le widget : l'écran réagit dès l'écriture, et le quitter n'annule pas le rafraîchissement.
+    private val refreshWidget: () -> Unit = { applicationScope.launch { HydrationWidget().updateAll(appContext) } }
 
     val preferences = UserPreferences(appContext, onChanged = refreshWidget)
 

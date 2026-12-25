@@ -113,8 +113,8 @@ import io.github.aurelbec.potiwotah.widget.WidgetLayout
 import io.github.aurelbec.potiwotah.widget.widgetArt
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZonedDateTime
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -152,8 +152,7 @@ class SettingsViewModel(
     val exportStatus: StateFlow<String?> = _exportStatus.asStateFlow()
 
     fun changeGoal(deltaMl: Int) {
-        val current = state.value?.today?.goalMl ?: return
-        viewModelScope.launch { hydration.setGoal(current + deltaMl) }
+        viewModelScope.launch { hydration.changeGoal(deltaMl) }
     }
 
     fun updateSchedule(transform: (ReminderSchedule) -> ReminderSchedule) {
@@ -309,11 +308,13 @@ private fun summary(page: SettingsPage, state: SettingsUiState): String = when (
     SettingsPage.ABOUT -> "Version ${BuildConfig.VERSION_NAME}"
 }
 
-private fun reminderSentence(schedule: ReminderSchedule): String {
+internal fun reminderSentence(schedule: ReminderSchedule): String {
     if (!schedule.enabled) return "Rappels coupés"
     val count = schedule.times.size
+    if (schedule.mode == ReminderMode.CUSTOM && count == 0) return "Aucune heure de rappel choisie"
+    if (schedule.nextAfter(ZonedDateTime.now()) == null) return "Aucun rappel programmé"
     return when (schedule.mode) {
-        ReminderMode.CUSTOM -> if (count == 0) "Aucune heure de rappel choisie" else "$count rappel${if (count > 1) "s" else ""} à heures choisies"
+        ReminderMode.CUSTOM -> "$count rappel${if (count > 1) "s" else ""} à heures choisies"
         ReminderMode.INTERVAL ->
             "Un rappel toutes les ${intervalLabel(schedule.intervalMinutes)}, de ${formatHour(schedule.intervalStart)} à ${formatHour(schedule.intervalEnd)}"
     }
@@ -416,7 +417,7 @@ private fun RemindersPage(state: SettingsUiState, viewModel: SettingsViewModel) 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(painterResource(R.drawable.ic_notification), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
                 Text(
-                    "Potiwotah · ${schedule.nextAfter(LocalDateTime.now())?.let { formatHour(it.toLocalTime()) } ?: "plus tard"}",
+                    "Potiwotah · ${schedule.nextAfter(ZonedDateTime.now())?.let { formatHour(it.toLocalTime()) } ?: "plus tard"}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -481,7 +482,7 @@ private fun ReminderAlerts(viewModel: SettingsViewModel) {
 
 private fun nextReminderText(schedule: ReminderSchedule): String {
     val count = schedule.times.size
-    val next = schedule.nextAfter(LocalDateTime.now()) ?: return "Aucun rappel programmé"
+    val next = schedule.nextAfter(ZonedDateTime.now()) ?: return "Aucun rappel programmé"
     val day = when (next.toLocalDate()) {
         LocalDate.now() -> ""
         LocalDate.now().plusDays(1) -> "demain "
@@ -589,7 +590,7 @@ private fun AmbiancePage(
     OutlinedTextField(
         value = name,
         onValueChange = { typed ->
-            name = typed.take(Appearance.MAX_NAME_LENGTH)
+            name = Appearance.limitName(typed)
             update { it.copy(catName = name) }
         },
         label = { Text("Nom du potichat") },

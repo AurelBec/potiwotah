@@ -14,10 +14,10 @@ class GoalHistory(changes: List<GoalChange>) {
 
     fun goalOn(day: LocalDate): Int =
         changes.lastOrNull { !it.effectiveFrom.isAfter(day) }?.goalMl
-            ?: changes.firstOrNull()?.goalMl
             ?: DEFAULT_GOAL_ML
 
     companion object {
+        /** L'objectif des journées d'avant le premier changement : le modifier réécrirait leur bilan. */
         const val DEFAULT_GOAL_ML = 1500
         const val STEP_ML = 100
         const val MIN_GOAL_ML = 500

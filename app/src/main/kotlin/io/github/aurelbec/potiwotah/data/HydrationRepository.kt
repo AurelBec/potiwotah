@@ -15,6 +15,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -25,6 +26,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Le seul point d'entrée pour lire et écrire les prises et l'objectif : l'app, le widget et les
@@ -38,8 +41,10 @@ class HydrationRepository(
     private val dao: HydrationDao,
     private val clock: Clock,
     private val preferences: UserPreferences,
-    private val onChanged: suspend () -> Unit = {},
+    private val onChanged: () -> Unit = {},
 ) {
+    private val goalLock = Mutex()
+
     fun observeToday(): Flow<DayProgress> = currentDay().flatMapLatest { day ->
         combine(dao.observeTotalOn(day.key), goalHistory(), preferences.stageHistory) { total, goals, stages ->
             DayProgress(day, total, goals.goalOn(day), stages.on(day))
@@ -89,9 +94,16 @@ class HydrationRepository(
     /** [vessel] : le contenant du bouton touché, null pour une quantité sans contenant. */
     suspend fun addIntake(amountMl: Int, vessel: Vessel?): DayProgress {
         require(amountMl > 0) { "amountMl must be positive, was $amountMl" }
-        val day = today()
+        val now = ZonedDateTime.now(clock)
+        val day = now.toLocalDate()
         dao.insertIntake(
-            IntakeEntity(timestamp = clock.millis(), day = day.key, amountMl = amountMl, vessel = vessel?.name),
+            IntakeEntity(
+                timestamp = now.toInstant().toEpochMilli(),
+                day = day.key,
+                amountMl = amountMl,
+                vessel = vessel?.name,
+                offsetSeconds = now.offset.totalSeconds,
+            ),
         )
         onChanged()
         return progressOn(day)
@@ -113,11 +125,13 @@ class HydrationRepository(
             val firstIntake = day.atTime(9, 0).atZone(clock.zone)
             amounts.mapIndexed { index, amountMl ->
                 require(amountMl > 0)
+                val time = firstIntake.plusMinutes(45L * index)
                 IntakeEntity(
-                    timestamp = firstIntake.plusMinutes(45L * index).toInstant().toEpochMilli(),
+                    timestamp = time.toInstant().toEpochMilli(),
                     day = day.key,
                     amountMl = amountMl,
                     vessel = Vessel.withDefaultAmount(amountMl)?.name,
+                    offsetSeconds = time.offset.totalSeconds,
                 )
             }
         }
@@ -125,9 +139,14 @@ class HydrationRepository(
         onChanged()
     }
 
-    /** Nouvel objectif, effectif dès aujourd'hui ; les journées passées gardent le leur. */
-    suspend fun setGoal(goalMl: Int) {
-        dao.upsertGoalChange(GoalChangeEntity(effectiveFrom = today().key, goalMl = GoalHistory.clamp(goalMl)))
+    /** Ajoute [deltaMl] à l'objectif, effectif dès aujourd'hui ; les journées passées gardent le leur. */
+    suspend fun changeGoal(deltaMl: Int) {
+        // Un appui à la fois : deux touchers rapprochés comptent tous les deux.
+        goalLock.withLock {
+            val day = today()
+            val goal = GoalHistory(dao.goalChanges().map { it.toDomain() }).goalOn(day) + deltaMl
+            dao.upsertGoalChange(GoalChangeEntity(effectiveFrom = day.key, goalMl = GoalHistory.clamp(goal)))
+        }
         onChanged()
     }
 
@@ -151,18 +170,19 @@ class HydrationRepository(
             val now = ZonedDateTime.now(clock)
             emit(now.toLocalDate())
             val nextMidnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
-            delay(Duration.between(now, nextMidnight).toMillis() + 1_000)
+            // Vérifier chaque minute : delay s'arrête pendant la veille et ignore un changement de fuseau.
+            delay((Duration.between(now, nextMidnight).toMillis() + 1_000).coerceAtMost(60_000))
         }
-    }
-
-    private fun IntakeEntity.toDomain() = Intake(
-        id = id,
-        day = LocalDate.parse(day),
-        time = LocalDateTime.ofInstant(Instant.ofEpochMilli(timestamp), clock.zone).toLocalTime(),
-        amountMl = amountMl,
-        vessel = Vessel.fromName(vessel),
-    )
+    }.distinctUntilChanged()
 }
+
+internal fun IntakeEntity.toDomain() = Intake(
+    id = id,
+    day = LocalDate.parse(day),
+    time = Instant.ofEpochMilli(timestamp).atOffset(ZoneOffset.ofTotalSeconds(offsetSeconds)).toLocalTime(),
+    amountMl = amountMl,
+    vessel = Vessel.fromName(vessel),
+)
 
 private val LocalDate.key: String get() = toString()
 

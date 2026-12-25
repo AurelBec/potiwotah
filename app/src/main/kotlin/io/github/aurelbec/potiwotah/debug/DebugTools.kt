@@ -27,7 +27,7 @@ class DebugTools(
     /** False si la permission de notification manque. */
     suspend fun sendReminderNow(): Boolean = reminders.sendNow()
 
-    fun scheduleReminderInOneMinute() = reminders.scheduleTestAlarm(Duration.ofMinutes(1))
+    suspend fun scheduleReminderInOneMinute() = reminders.scheduleTestAlarm(Duration.ofMinutes(1))
 }
 
 /** Un historique de démo où chaque stade du potichat apparaît, et dont les 3 dernières journées font une série. */

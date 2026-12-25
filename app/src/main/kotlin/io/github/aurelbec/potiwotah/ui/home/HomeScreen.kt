@@ -168,7 +168,13 @@ fun HomeScreen(viewModel: HomeViewModel) {
             }
         }
     }
-    val bubble = (reply ?: greeting)?.let(current.appearance::personalize)
+    val wanted = (reply ?: greeting)?.let(current.appearance::personalize)
+    var bubble by remember { mutableStateOf(wanted) }
+    // Le total et la réaction arrivent séparément : attendre les deux évite une phrase d'accueil entre eux.
+    LaunchedEffect(wanted) {
+        delay(100L)
+        bubble = wanted
+    }
     var reaction by remember { mutableIntStateOf(0) }
     val add: (Vessel) -> Unit = { vessel ->
         if (current.appearance.haptics) context.vibrateForIntake()

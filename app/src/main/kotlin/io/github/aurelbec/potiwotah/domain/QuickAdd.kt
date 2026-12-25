@@ -53,7 +53,10 @@ data class Appearance(
         const val DEFAULT_CAT_NAME = "Potichat"
         const val MAX_NAME_LENGTH = 20
 
+        /** [raw] raccourci sans couper un emoji en deux. */
+        fun limitName(raw: String): String = raw.take(MAX_NAME_LENGTH).let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it }
+
         /** Le nom à afficher : sans espaces autour, raccourci, et le nom par défaut s'il est vide. */
-        fun displayName(raw: String): String = raw.trim().take(MAX_NAME_LENGTH).ifEmpty { DEFAULT_CAT_NAME }
+        fun displayName(raw: String): String = limitName(raw.trim()).ifEmpty { DEFAULT_CAT_NAME }
     }
 }

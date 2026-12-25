@@ -27,5 +27,8 @@ class QuickAddTest {
         assertEquals("Potichat", Appearance.displayName("   "))
         assertEquals("Minou", Appearance.displayName(" Minou "))
         assertEquals("Minou a soif", ReminderMessages.title("Minou"))
+        val nineteen = "a".repeat(19)
+        assertEquals(nineteen, Appearance.displayName("$nineteen🐱"))
+        assertEquals("a".repeat(18) + "🐱", Appearance.displayName("a".repeat(18) + "🐱!"))
     }
 }

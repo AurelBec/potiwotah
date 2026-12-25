@@ -15,7 +15,8 @@ class HistoryExporter(
     suspend fun exportTo(uri: Uri): Int {
         val intakes = hydration.allIntakes()
         withContext(Dispatchers.IO) {
-            val stream = checkNotNull(context.contentResolver.openOutputStream(uri)) { "Fichier illisible : $uri" }
+            // « t » vide un fichier existant : sinon la fin d'un ancien export plus long peut rester.
+            val stream = checkNotNull(context.contentResolver.openOutputStream(uri, "wt")) { "Fichier illisible : $uri" }
             stream.bufferedWriter().use { it.write(HistoryCsv.format(intakes)) }
         }
         return intakes.size

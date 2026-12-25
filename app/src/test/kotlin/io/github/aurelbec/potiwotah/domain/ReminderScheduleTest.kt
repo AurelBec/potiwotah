@@ -1,9 +1,12 @@
 package io.github.aurelbec.potiwotah.domain
 
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -11,6 +14,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReminderScheduleTest {
+    private val paris = ZoneId.of("Europe/Paris")
+
+    private fun ReminderSchedule.nextAfter(now: LocalDateTime) = nextAfter(now.atZone(paris))?.toLocalDateTime()
+
     private fun at(hour: Int, minute: Int = 0) = LocalDateTime.of(2026, 12, 7, hour, minute)
 
     @Test
@@ -81,6 +88,28 @@ class ReminderScheduleTest {
     @Test
     fun `aucun jour actif, aucun rappel`() {
         assertNull(ReminderSchedule(enabled = true, days = emptySet()).nextAfter(at(9)))
+    }
+
+    @Test
+    fun `un rappel en retard reste du tant qu'il est au programme`() {
+        val schedule = ReminderSchedule(enabled = true)
+        val noon = at(12).atZone(paris).toInstant()
+        fun alarm(schedule: ReminderSchedule, now: LocalDateTime, armed: Instant? = noon) =
+            schedule.alarmAt(now.atZone(paris), armed)?.atZone(paris)?.toLocalDateTime()
+        assertEquals(at(12), alarm(schedule, at(12, 10)))
+        assertEquals(at(14), alarm(schedule, at(12, 10), armed = null)) // déjà sonné
+        assertEquals(at(14), alarm(schedule, at(13, 30))) // trop vieux
+        assertEquals(at(12), alarm(schedule, at(11))) // pas encore passé
+        assertEquals(at(15), alarm(schedule.copy(mode = ReminderMode.CUSTOM, customTimes = listOf(LocalTime.of(15, 0))), at(12, 10)))
+        assertNull(alarm(schedule.copy(enabled = false), at(12, 10)))
+    }
+
+    @Test
+    fun `l'heure repetee du passage a l'hiver ne sonne qu'une fois`() {
+        val schedule = ReminderSchedule(enabled = true, mode = ReminderMode.CUSTOM, customTimes = listOf(LocalTime.of(2, 30)))
+        fun next(utc: String) = schedule.nextAfter(ZonedDateTime.ofInstant(Instant.parse(utc), paris))?.toInstant()
+        assertEquals(Instant.parse("2027-10-31T00:30:00Z"), next("2027-10-31T00:10:00Z")) // 1er passage
+        assertEquals(Instant.parse("2027-11-01T01:30:00Z"), next("2027-10-31T01:10:00Z")) // 2e passage
     }
 
     private val day = LocalDate.of(2026, 12, 7)
