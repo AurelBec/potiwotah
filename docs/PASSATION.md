@@ -2,9 +2,12 @@
 
 Où en est le travail, pour reprendre sur une autre machine (ou dans une nouvelle session Claude).
 L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITECTURE.md`, section
-« État actuel et suite » : ce fichier ne garde que ce qui n'y est pas. Mis à jour le 24 décembre 2026.
+« État actuel et suite » : ce fichier ne garde que ce qui n'y est pas. Mis à jour le 25 décembre 2026.
 
 ## Où on en est
+
+- Créer une phrase d’accueil courte (« bloup bloup ») et toucher le chat après une phrase longue.
+  Le texte doit apparaître directement au centre de la bulle, sans passer par le coin en haut à gauche.
 
 - Depuis la v1.1.2, vérifier Photo à l’installation (icône, accueil et widget).
   Une mise à jour conserve le style enregistré et doit laisser une seule icône visible.

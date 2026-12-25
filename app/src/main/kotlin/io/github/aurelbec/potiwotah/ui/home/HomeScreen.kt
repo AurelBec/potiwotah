@@ -244,21 +244,24 @@ private fun HomeScene(state: HomeUiState, bubble: String?, reaction: Int, modifi
                     shape = RoundedCornerShape(20.dp),
                     color = Color.White, contentColor = Ink, border = BorderStroke(2.dp, Ink),
                 ) {
-                    Box(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
                         Crossfade(
                             targetState = bubble ?: "${formatMl(today.totalMl)} / ${formatMl(today.goalMl)}",
                             animationSpec = tween(if (state.appearance.animations) 220 else 0),
                             label = "Bulle du potichat",
                         ) { line ->
-                            BasicText(
-                                text = line,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    textAlign = TextAlign.Center, fontWeight = FontWeight.Bold,
-                                    lineHeight = 1.22.em, color = Ink,
-                                ),
-                                maxLines = 3,
-                                autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 15.sp),
-                            )
+                            // Crossfade aligne en haut à gauche : chaque phrase se centre elle-même.
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                BasicText(
+                                    text = line,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        textAlign = TextAlign.Center, fontWeight = FontWeight.Bold,
+                                        lineHeight = 1.22.em, color = Ink,
+                                    ),
+                                    maxLines = 3,
+                                    autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 15.sp),
+                                )
+                            }
                         }
                     }
                 }
