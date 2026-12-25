@@ -17,6 +17,10 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import io.github.aurelbec.potiwotah.ui.LocalAmbiences
+import io.github.aurelbec.potiwotah.ui.rememberAmbiences
+import io.github.aurelbec.potiwotah.ui.landscape
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,15 +50,20 @@ class MainActivity : ComponentActivity() {
         setContent {
             val appearance by container.preferences.appearance.collectAsStateWithLifecycle(initialValue = Appearance())
             val dark = isDark(appearance.theme)
+            var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+            val ambiences = rememberAmbiences(container.clock, appearance.ambience)
+            val statusDark = if (tab == Tab.HOME) ambiences.scenery?.landscape()?.lightText ?: dark else dark
             // Le thème choisi dans les réglages peut différer de celui du téléphone : les icônes des
             // barres système suivent celui de l'app.
-            LaunchedEffect(dark) {
+            LaunchedEffect(dark, statusDark) {
                 enableEdgeToEdge(
-                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { statusDark },
                     navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
                 )
             }
-            PotiwotahTheme(appearance.theme) { PotiwotahRoot(container, appearance) }
+            CompositionLocalProvider(LocalAmbiences provides ambiences) {
+                PotiwotahTheme(appearance.theme) { PotiwotahRoot(container, appearance, tab) { tab = it } }
+            }
         }
     }
 }
@@ -66,16 +75,17 @@ private enum class Tab(val icon: Int, val label: String) {
 }
 
 @Composable
-private fun PotiwotahRoot(container: AppContainer, appearance: Appearance) {
-    var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+private fun PotiwotahRoot(container: AppContainer, appearance: Appearance, tab: Tab, select: (Tab) -> Unit) {
+    val sky = LocalAmbiences.current.scenery?.landscape()?.let { androidx.compose.ui.graphics.Color(it.sky) }
+        ?: skyColor(isDark(appearance.theme))
     Scaffold(
-        containerColor = if (tab == Tab.HOME) skyColor(isDark(appearance.theme)) else MaterialTheme.colorScheme.background,
+        containerColor = if (tab == Tab.HOME) sky else MaterialTheme.colorScheme.background,
         bottomBar = {
             NavigationBar {
                 Tab.entries.forEach { item ->
                     NavigationBarItem(
                         selected = tab == item,
-                        onClick = { tab = item },
+                        onClick = { select(item) },
                         icon = { Icon(painterResource(item.icon), null, Modifier.size(26.dp)) },
                         label = { Text(item.label) },
                     )

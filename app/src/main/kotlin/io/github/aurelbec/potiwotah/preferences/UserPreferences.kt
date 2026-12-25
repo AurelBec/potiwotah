@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import io.github.aurelbec.potiwotah.domain.AmbienceSettings
 import io.github.aurelbec.potiwotah.domain.Appearance
 import io.github.aurelbec.potiwotah.domain.CatStyle
 import io.github.aurelbec.potiwotah.domain.PhraseBook
@@ -20,6 +21,7 @@ import io.github.aurelbec.potiwotah.domain.StageThresholds
 import io.github.aurelbec.potiwotah.domain.ThemeMode
 import io.github.aurelbec.potiwotah.domain.Vessel
 import java.time.LocalDate
+import java.time.MonthDay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -82,6 +84,11 @@ class UserPreferences(
             prefs[ENCOURAGEMENTS] = updated.encouragements
             prefs[HAPTICS] = updated.haptics
             prefs[ANIMATIONS] = updated.animations
+            prefs[SCENERY] = updated.ambience.scenery
+            prefs[CAT_AMBIENCE] = updated.ambience.cats
+            prefs[CELEBRATIONS] = updated.ambience.celebrations
+            val birthday = updated.ambience.birthday
+            if (birthday == null) prefs.remove(BIRTHDAY) else prefs[BIRTHDAY] = birthday.toString()
             prefs[THEME] = updated.theme.name
             prefs[WIDGET_SHOWS_CAT] = updated.widgetShowsCat
             prefs[WIDGET_BUTTONS] = updated.widgetButtons.map { it.name }.toSet()
@@ -97,6 +104,10 @@ class UserPreferences(
         val ENCOURAGEMENTS = booleanPreferencesKey("encouragements")
         val HAPTICS = booleanPreferencesKey("haptics")
         val ANIMATIONS = booleanPreferencesKey("animations")
+        val SCENERY = booleanPreferencesKey("scenery")
+        val CAT_AMBIENCE = booleanPreferencesKey("cat_ambience")
+        val CELEBRATIONS = booleanPreferencesKey("celebrations")
+        val BIRTHDAY = stringPreferencesKey("birthday")
         val THEME = stringPreferencesKey("theme")
         val WIDGET_BUTTONS = stringSetPreferencesKey("widget_buttons")
         val WIDGET_SHOWS_CAT = booleanPreferencesKey("widget_shows_cat")
@@ -117,6 +128,12 @@ class UserPreferences(
                 encouragements = this[ENCOURAGEMENTS] ?: defaults.encouragements,
                 haptics = this[HAPTICS] ?: defaults.haptics,
                 animations = this[ANIMATIONS] ?: defaults.animations,
+                ambience = AmbienceSettings(
+                    scenery = this[SCENERY] ?: defaults.ambience.scenery,
+                    cats = this[CAT_AMBIENCE] ?: defaults.ambience.cats,
+                    celebrations = this[CELEBRATIONS] ?: defaults.ambience.celebrations,
+                    birthday = this[BIRTHDAY]?.let { runCatching { MonthDay.parse(it) }.getOrNull() },
+                ),
                 theme = this[THEME]?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } } ?: defaults.theme,
                 widgetButtons = this[WIDGET_BUTTONS]?.mapNotNull(Vessel::fromName)?.toSet() ?: defaults.widgetButtons,
                 widgetShowsCat = this[WIDGET_SHOWS_CAT] ?: defaults.widgetShowsCat,

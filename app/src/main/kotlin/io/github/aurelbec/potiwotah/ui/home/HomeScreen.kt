@@ -71,6 +71,9 @@ import io.github.aurelbec.potiwotah.ui.picture
 import io.github.aurelbec.potiwotah.ui.theme.Ink
 import io.github.aurelbec.potiwotah.ui.theme.isDark
 import io.github.aurelbec.potiwotah.ui.theme.skyColor
+import io.github.aurelbec.potiwotah.ui.LocalAmbiences
+import io.github.aurelbec.potiwotah.ui.Scenery
+import io.github.aurelbec.potiwotah.ui.landscape
 import io.github.aurelbec.potiwotah.ui.vibrateForIntake
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -205,14 +208,20 @@ fun HomeScreen(viewModel: HomeViewModel) {
 
 @Composable
 private fun HomeHeader(state: HomeUiState) {
-    val sky = skyColor(isDark(state.appearance.theme))
+    val palette = LocalAmbiences.current.scenery?.landscape()
+    val sky = palette?.let { Color(it.sky) } ?: skyColor(isDark(state.appearance.theme))
+    val titleColor = when (palette?.lightText) {
+        true -> Color.White
+        false -> Ink
+        null -> MaterialTheme.colorScheme.onBackground
+    }
     val titleHeight = with(LocalDensity.current) { 36.sp.toDp().coerceAtLeast(34.dp) }
     Row(
         Modifier.fillMaxWidth().background(sky).padding(horizontal = 16.dp, vertical = 10.dp).height(titleHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(painterResource(R.drawable.icon_drop), null, Modifier.size(32.dp))
-        SingleLineValue("Potiwotah", MaterialTheme.typography.headlineMedium.copy(color = MaterialTheme.colorScheme.onBackground), Modifier.weight(1f))
+        SingleLineValue("Potiwotah", MaterialTheme.typography.headlineMedium.copy(color = titleColor), Modifier.weight(1f))
         if (state.streakDays > 0) {
             Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.tertiaryContainer) {
                 Row(Modifier.padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -229,11 +238,14 @@ private fun HomeScene(state: HomeUiState, bubble: String?, reaction: Int, modifi
     val dark = isDark(state.appearance.theme)
     val today = state.today
     Box(modifier.fillMaxWidth().background(skyColor(dark))) {
-        Image(
+        val scene = LocalAmbiences.current.scenery
+        if (scene != null) {
+            Scenery(scene, state.appearance.animations, Modifier.matchParentSize())
+        } else Image(
             painterResource(if (dark) R.drawable.sea_night else R.drawable.sea),
             null, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds,
         )
-        if (dark) {
+        if (scene == null && dark) {
             // Sans bulle, le bouchon remonte dans le ciel.
             val moonArea = if (state.appearance.encouragements) .34f else .19f
             Image(

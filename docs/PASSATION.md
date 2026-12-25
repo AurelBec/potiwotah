@@ -2,9 +2,16 @@
 
 Où en est le travail, pour reprendre sur une autre machine (ou dans une nouvelle session Claude).
 L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITECTURE.md`, section
-« État actuel et suite » : ce fichier ne garde que ce qui n'y est pas. Mis à jour le 25 décembre 2026.
+« État actuel et suite » : ce fichier ne garde que ce qui n'y est pas. Mis à jour le 26 décembre 2026.
 
 ## Où on en est
+
+- Ambiances du 26 décembre, à vérifier sur téléphone dans « Fêtes et saisons ». Essayer
+  les aperçus en debug uniquement, définir l’anniversaire aujourd’hui, couper le décor puis relancer l’app.
+  Vérifier le retour au décor classique, les quatre formats du widget et la lisibilité
+  de la barre d’état. Les deux interrupteurs sont indépendants. Les futurs accessoires
+  liront `LocalAmbiences.current.cats` et, pour le widget, `AmbienceSettings.resolve(now).cats`.
+  Les répliques et les visuels des chats restent inchangés.
 
 - Rappels en mode « Prise » : ajouter une prise depuis l’app puis depuis le widget, app fermée.
   Le « prochain » des Réglages doit suivre de 1 h 30, 2 h ou 3 h. Annuler doit le ramener à la prise

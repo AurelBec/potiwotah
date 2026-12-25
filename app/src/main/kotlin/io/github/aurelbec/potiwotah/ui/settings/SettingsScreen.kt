@@ -226,7 +226,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, debugTools: DebugTools? = null)
     ) {
         val open = page
         if (open == null) {
-            Text("Réglages", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+            io.github.aurelbec.potiwotah.ui.SceneryTitle("Réglages")
             ProgramCard(current, onGoalChange = viewModel::changeGoal)
             SettingsPage.entries.forEach { item ->
                 Tile(item, current.appearance, summary(item, current), onClick = { page = item })
@@ -613,8 +613,13 @@ private fun AmbiancePage(
     CatPicker(appearance) { style -> update { it.copy(catStyle = style) } }
     Help("L’icône du téléphone change quand tu quittes l’appli.")
     var editing by rememberSaveable { mutableStateOf(false) }
+    var seasonsOpen by rememberSaveable { mutableStateOf(false) }
     var phrasesOpen by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        AmbianceEntry(
+            "Fêtes et saisons", "Décors, chats et anniversaire",
+            R.drawable.menu_seasons, MaterialTheme.colorScheme.tertiaryContainer,
+        ) { seasonsOpen = true }
         AmbianceEntry(
             "Seuils des chats", "Place tes chats sur le bidon",
             R.drawable.menu_thresholds, MaterialTheme.colorScheme.primaryContainer,
@@ -623,6 +628,9 @@ private fun AmbiancePage(
             "Phrases ${appearance.ofCat}", "Personnalise ses répliques",
             R.drawable.menu_phrases, MaterialTheme.colorScheme.secondaryContainer,
         ) { phrasesOpen = true }
+    }
+    if (seasonsOpen) {
+        AmbienceDialog(appearance, update) { seasonsOpen = false }
     }
     if (phrasesOpen) {
         PhraseDialog(state.phrases, appearance, updatePhrases) { phrasesOpen = false }
@@ -647,7 +655,7 @@ private fun AmbiancePage(
         update { it.copy(haptics = value) }
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    SwitchRow("Animations", "${appearance.name} et la vague dans le bidon", appearance.animations) { value ->
+    SwitchRow("Animations", "${appearance.name}, le décor et la vague dans le bidon", appearance.animations) { value ->
         update { it.copy(animations = value) }
     }
     Label("Thème")
@@ -672,9 +680,10 @@ private enum class WidgetPreview(val label: String, val width: Int, val height: 
 private fun WidgetPage(state: SettingsUiState, update: ((Appearance) -> Appearance) -> Unit) {
     val context = LocalContext.current
     var preview by rememberSaveable { mutableStateOf(WidgetPreview.ROW) }
-    val art = remember(state.today, state.appearance, preview) {
+    val scene = io.github.aurelbec.potiwotah.ui.LocalAmbiences.current.scenery
+    val art = remember(state.today, state.appearance, preview, scene) {
         val layout = WidgetLayout(preview.width.toFloat(), preview.height.toFloat(), state.appearance.widgetButtons)
-        widgetArt(context, state.today, state.appearance, layout).asImageBitmap()
+        widgetArt(context, state.today, state.appearance, layout, scene).asImageBitmap()
     }
     Text("Aperçu par format", Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.titleMedium)
     Segmented(WidgetPreview.entries, preview, WidgetPreview::label) { preview = it }
@@ -777,7 +786,7 @@ private fun AboutPage() {
 // ---------- Briques des pages ----------
 
 @Composable
-private fun SwitchRow(label: String, description: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: String, description: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

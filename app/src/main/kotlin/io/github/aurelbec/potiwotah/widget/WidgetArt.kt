@@ -1,6 +1,13 @@
 package io.github.aurelbec.potiwotah.widget
 
 import android.content.Context
+import androidx.core.graphics.ColorUtils
+import io.github.aurelbec.potiwotah.PhoneClock
+import io.github.aurelbec.potiwotah.domain.Ambience
+import io.github.aurelbec.potiwotah.domain.Celebration
+import io.github.aurelbec.potiwotah.domain.Season
+import io.github.aurelbec.potiwotah.ui.landscape
+import java.time.LocalDateTime
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -26,7 +33,9 @@ internal fun renderScale(width: Float, height: Float, density: Float, screenPixe
     return minOf(density * 1.5f, sqrt(pixelBudget / (width * height)))
 }
 
-internal fun widgetArt(context: Context, day: DayProgress, appearance: Appearance, layout: WidgetLayout): Bitmap {
+internal fun widgetArt(context: Context, day: DayProgress, appearance: Appearance, layout: WidgetLayout,
+    scene: Ambience? = appearance.ambience.resolve(LocalDateTime.now(PhoneClock)).scenery,
+): Bitmap {
     val width = layout.width
     val height = layout.height
     val metrics = context.resources.displayMetrics
@@ -42,10 +51,17 @@ internal fun widgetArt(context: Context, day: DayProgress, appearance: Appearanc
     val bounds = RectF(inset, inset, width - inset, height - inset)
     val outline = Path().apply { addRoundRect(bounds, radius, radius, Path.Direction.CW) }
     canvas.clipPath(outline)
-    canvas.drawColor(0xffe6faff.toInt())
+    val colors = scene?.landscape()
+    val night = scene?.night == true
+    val sky = when {
+        colors == null -> 0xffe6faff.toInt()
+        night -> ColorUtils.blendARGB(colors.sky, INK, .45f)
+        else -> ColorUtils.blendARGB(colors.horizon, -1, .42f)
+    }
+    canvas.drawColor(sky)
     val water = height * (1 - day.fraction.coerceIn(0f, 1f))
     val amplitude = minOf(height * .04f, water, height - water)
-    paint.color = 0xff63d7fa.toInt()
+    paint.color = if (night) 0xff165078.toInt() else 0xff63d7fa.toInt()
     canvas.drawPath(Path().apply {
         moveTo(0f, water)
         quadTo(width / 4, water - amplitude, width / 2, water)
@@ -54,10 +70,40 @@ internal fun widgetArt(context: Context, day: DayProgress, appearance: Appearanc
         lineTo(0f, height)
         close()
     }, paint)
+    if (scene != null) {
+        val accent = when (scene.celebration) {
+            Celebration.VALENTINE -> 0xffff6284.toInt()
+            Celebration.HALLOWEEN -> 0xffff873c.toInt()
+            Celebration.NEW_YEAR, Celebration.BIRTHDAY -> 0xffffd253.toInt()
+            else -> when (scene.season) {
+                Season.WINTER -> -1
+                Season.SPRING -> 0xffff85aa.toInt()
+                Season.SUMMER -> 0xffffcd4a.toInt()
+                Season.AUTUMN -> 0xfff28041.toInt()
+            }
+        }
+        paint.color = accent
+        canvas.drawCircle(7f, header*.45f, 2f, paint)
+        canvas.drawCircle(10f, header*.65f, 1.4f, paint)
+        val garland = when (scene.celebration) {
+            Celebration.BASTILLE_DAY -> listOf(0xff558bff.toInt(), -1, 0xffff5757.toInt())
+            Celebration.CHRISTMAS, Celebration.BIRTHDAY, Celebration.NEW_YEAR ->
+                listOf(0xffff686e.toInt(), 0xffffc343.toInt(), 0xff50daba.toInt())
+            else -> emptyList()
+        }
+        if (garland.isNotEmpty()) {
+            val count = (infoWidth/12).toInt().coerceIn(3,18)
+            repeat(count) {
+                val t = (it + .5f) / count
+                paint.color = garland[it % garland.size]
+                canvas.drawCircle(infoWidth*t, 4f + 16*t*(1-t), 1.8f, paint)
+            }
+        }
+    }
     paint.color = 0xaaffffff.toInt()
     canvas.drawCircle(infoWidth * .09f, header * .32f, 3f, paint)
     canvas.drawCircle(infoWidth * .13f, header * .22f, 1.7f, paint)
-    paint.color = INK
+    paint.color = if (night) -1 else INK
     if (layout.mode == WidgetMode.STANDARD) for (i in 1..4) {
         val y = header * (.14f + i * .16f)
         canvas.drawRoundRect(width - if (i % 2 == 0) 10f else 6f, y, width, y + 1.6f, 1f, 1f, paint)
@@ -131,6 +177,7 @@ internal fun widgetArt(context: Context, day: DayProgress, appearance: Appearanc
     }
     paint.style = Paint.Style.STROKE
     paint.strokeWidth = layout.outlineStroke
+    paint.color = INK
     canvas.drawPath(outline, paint)
     return result
 }

@@ -42,6 +42,7 @@ data class Appearance(
     val widgetShowsCat: Boolean = true,
     val widgetButtons: Set<Vessel> = Vessel.entries.toSet(),
     val catStyle: CatStyle = CatStyle.DEFAULT,
+    val ambience: AmbienceSettings = AmbienceSettings(),
 ) {
     val name: String get() = displayName(catName)
     val ofCat: String get() = if (name.first().lowercaseChar() in "aàâäeéèêëiîïoôöuùûüœ") "d’$name" else "de $name"

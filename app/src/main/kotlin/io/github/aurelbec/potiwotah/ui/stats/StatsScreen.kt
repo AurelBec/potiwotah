@@ -192,7 +192,7 @@ private fun StatsContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Statistiques", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+        io.github.aurelbec.potiwotah.ui.SceneryTitle("Statistiques")
         KpiRow(state.stats)
         PotiCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
