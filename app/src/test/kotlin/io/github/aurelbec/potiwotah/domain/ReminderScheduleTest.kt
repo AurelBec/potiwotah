@@ -16,7 +16,8 @@ import org.junit.Test
 class ReminderScheduleTest {
     private val paris = ZoneId.of("Europe/Paris")
 
-    private fun ReminderSchedule.nextAfter(now: LocalDateTime) = nextAfter(now.atZone(paris))?.toLocalDateTime()
+    private fun ReminderSchedule.nextAfter(now: LocalDateTime, intake: LocalDateTime? = null) =
+        nextAfter(now.atZone(paris), intake)?.toLocalDateTime()
 
     private fun at(hour: Int, minute: Int = 0) = LocalDateTime.of(2026, 12, 7, hour, minute)
 
@@ -95,7 +96,7 @@ class ReminderScheduleTest {
         val schedule = ReminderSchedule(enabled = true)
         val noon = at(12).atZone(paris).toInstant()
         fun alarm(schedule: ReminderSchedule, now: LocalDateTime, armed: Instant? = noon) =
-            schedule.alarmAt(now.atZone(paris), armed)?.atZone(paris)?.toLocalDateTime()
+            schedule.alarmAt(now.atZone(paris), armed, null)?.atZone(paris)?.toLocalDateTime()
         assertEquals(at(12), alarm(schedule, at(12, 10)))
         assertEquals(at(14), alarm(schedule, at(12, 10), armed = null)) // déjà sonné
         assertEquals(at(14), alarm(schedule, at(13, 30))) // trop vieux
@@ -107,9 +108,47 @@ class ReminderScheduleTest {
     @Test
     fun `l'heure repetee du passage a l'hiver ne sonne qu'une fois`() {
         val schedule = ReminderSchedule(enabled = true, mode = ReminderMode.CUSTOM, customTimes = listOf(LocalTime.of(2, 30)))
-        fun next(utc: String) = schedule.nextAfter(ZonedDateTime.ofInstant(Instant.parse(utc), paris))?.toInstant()
+        fun next(utc: String) = schedule.nextAfter(ZonedDateTime.ofInstant(Instant.parse(utc), paris), null)?.toInstant()
         assertEquals(Instant.parse("2027-10-31T00:30:00Z"), next("2027-10-31T00:10:00Z")) // 1er passage
         assertEquals(Instant.parse("2027-11-01T01:30:00Z"), next("2027-10-31T01:10:00Z")) // 2e passage
+    }
+
+    private val afterIntake = ReminderSchedule(enabled = true, mode = ReminderMode.INTAKE)
+
+    @Test
+    fun `mode prise, chaque prise repousse le rappel, puis il se repete`() {
+        val intake = at(11, 50).plusSeconds(40)
+        assertEquals(at(13, 50), afterIntake.nextAfter(at(11, 51), intake))
+        assertEquals(at(15, 50), afterIntake.nextAfter(at(13, 50), intake))
+        assertEquals(at(10).plusDays(1), afterIntake.nextAfter(at(17, 50), intake))
+    }
+
+    @Test
+    fun `mode prise, les rappels restent dans la plage`() {
+        assertEquals(at(10), afterIntake.nextAfter(at(8))) // rien bu aujourd'hui
+        assertEquals(at(10), afterIntake.nextAfter(at(8), at(22).minusDays(1)))
+        assertEquals(at(10), afterIntake.nextAfter(at(8), at(7))) // bu avant la plage
+        assertEquals(at(18), afterIntake.nextAfter(at(16), at(16)))
+        assertEquals(at(10).plusDays(1), afterIntake.nextAfter(at(16, 1), at(16, 1)))
+        assertEquals(at(10).plusDays(1), afterIntake.nextAfter(at(23, 30), at(23, 30)))
+    }
+
+    @Test
+    fun `mode prise, un rappel en retard ne survit pas a une nouvelle prise`() {
+        val armed = at(12).atZone(paris).toInstant()
+        fun alarm(intake: LocalDateTime) =
+            afterIntake.alarmAt(at(12, 10).atZone(paris), armed, intake)?.atZone(paris)?.toLocalDateTime()
+        assertEquals(at(12), alarm(at(10)))
+        assertEquals(at(14, 5), alarm(at(12, 5)))
+    }
+
+    @Test
+    fun `mode prise, silence tant que le delai n'est pas passe`() {
+        val progress = DayProgress(day, 500, 1500)
+        val intake = at(11, 50).plusSeconds(40)
+        assertFalse(afterIntake.shouldNotify(progress, intake, at(13, 49)))
+        assertTrue(afterIntake.shouldNotify(progress, intake, at(13, 50)))
+        assertTrue(afterIntake.shouldNotify(progress, null, at(10)))
     }
 
     private val day = LocalDate.of(2026, 12, 7)

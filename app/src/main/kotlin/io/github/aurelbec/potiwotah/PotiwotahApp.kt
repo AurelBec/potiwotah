@@ -58,10 +58,16 @@ class AppContainer(context: Context) {
         dao = HydrationDatabase.build(appContext).hydrationDao(),
         clock = clock,
         preferences = preferences,
-        onChanged = refreshWidget,
+        onChanged = ::onHydrationChanged,
     )
 
-    val reminders = Reminders(appContext, hydrationRepository, preferences, clock)
+    val reminders: Reminders = Reminders(appContext, hydrationRepository, preferences, clock)
+
+    private fun onHydrationChanged() {
+        refreshWidget()
+        // En mode Prise, le prochain rappel dépend de la dernière prise.
+        applicationScope.launch { reminders.reschedule() }
+    }
 
     val historyExporter = HistoryExporter(appContext, hydrationRepository)
 

@@ -83,7 +83,8 @@ Une notification « Bois de l'eau » envoyée à un horaire de rappel.
 _Avoid_ : alerte, alarme (l'alarme est le mécanisme technique)
 
 **Programme de rappels** :
-Quand les rappels sonnent : toutes les 2 h de 10h à 18h, à des heures choisies, ou à intervalle régulier,
+Quand les rappels sonnent : toutes les 2 h de 10h à 18h, à des heures choisies, à intervalle régulier,
+ou après un délai sans prise (mode Prise),
 les jours actifs ; avec silence une fois l'objectif atteint et, au choix, pas de rappel juste après une prise.
 _Avoid_ : planning, réglages des notifs
 

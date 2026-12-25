@@ -58,6 +58,7 @@ Regroupe tous les paramètres de personnalisation.
   - mode par défaut : rappels automatiques toutes les 2 heures sur les horaires de bureau/pauses
     (10h, 12h, 14h, 16h, 18h) ;
   - mode personnalisé : liste d'heures précises configurables (ex. 10h30, 15h15), avec ajout et suppression ;
+  - mode prise : rappel un certain temps après la dernière prise, répété tant qu'elle n'a pas bu ;
   - contenu des notifs : textes ludiques incarnés par le chat
     (ex. *« Miaou ! Ton chat-cactus commence à faner, bois un verre ! »*).
 

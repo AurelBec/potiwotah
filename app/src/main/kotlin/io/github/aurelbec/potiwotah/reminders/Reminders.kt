@@ -75,7 +75,7 @@ class Reminders(
 
     /**
      * Replace l'alarme sur le prochain rappel (démarrage, redémarrage du téléphone, changement
-     * d'heure), ou sur celui qui vient de passer s'il n'a pas encore sonné.
+     * d'heure, prise ajoutée ou annulée), ou sur celui qui vient de passer s'il n'a pas encore sonné.
      */
     suspend fun reschedule() = alarmLock.withLock { arm() }
 
@@ -83,7 +83,9 @@ class Reminders(
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
         val alarm = alarmIntent()
         val prefs = dataStore.data.first()
-        val next = prefs.toSchedule().alarmAt(ZonedDateTime.now(clock), prefs[ARMED_AT]?.let(Instant::ofEpochMilli))
+        val next = prefs.toSchedule().alarmAt(
+            ZonedDateTime.now(clock), prefs[ARMED_AT]?.let(Instant::ofEpochMilli), hydration.lastIntakeTime(),
+        )
         dataStore.edit { if (next == null) it.remove(ARMED_AT) else it[ARMED_AT] = next.toEpochMilli() }
         if (next == null) {
             alarmManager.cancel(alarm)

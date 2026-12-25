@@ -42,7 +42,7 @@ minSdk 26 (Android 8), targetSdk 36. Dependabot propose les montées de version 
  (3 onglets)   │                                    │
  Widget Glance ┼──► HydrationRepository ────────────┤
                │        │ chaque écriture           └─► domain (DayProgress, GoalHistory, stats…)
- Reminders ────┘        └─► onChanged() ─► widget rafraîchi
+ Reminders ────┘        └─► onChanged() ─► widget rafraîchi, alarme replacée
      │
      ├─► DataStore (programme de rappels)
      └─► AlarmManager ─► ReminderAlarmReceiver ─► notification + alarme suivante
@@ -58,8 +58,8 @@ receivers restent minces.
 - Interface : `observeToday`, `observeDays`, `observeDay`, `observeFirstDay`, `observeGoal`,
   `todayProgress`, `lastIntakeTime`, `allIntakes`, `addIntake`, `undoLastIntake`, `changeGoal`.
 - Cache : la journée déduite de l'horloge, le passage de minuit sur les flux, l'objectif en vigueur
-  chaque jour ([ADR 0003](adr/0003-prises-et-objectifs-dates.md)), et le rafraîchissement du widget
-  après chaque écriture (`onChanged`). Un nouvel écran ou une nouvelle source de prises n'a rien à
+  chaque jour ([ADR 0003](adr/0003-prises-et-objectifs-dates.md)), le rafraîchissement du widget
+  et de l’alarme après chaque écriture (`onChanged`). Un nouvel écran ou une nouvelle source de prises n'a rien à
   savoir de tout ça.
 
 **`Reminders`**
@@ -161,7 +161,8 @@ conserve une entrée par date de modification, y compris pour un retour aux vale
   journées sous et au-dessus de l’objectif, les deux couleurs sont proportionnelles au nombre de jours.
 - **Réglages** (l'onglet Objectifs, renommé) : un sommaire « Ton programme » avec l'objectif − / +
   sur place, puis une ligne illustrée par thème qui ouvre sa page.
-  - Rappels propose « Intervalle » (par défaut, toutes les 2 h de 10 h à 18 h) puis « Heure ».
+  - Rappels propose « Intervalle » (par défaut, toutes les 2 h de 10 h à 18 h), « Heure » et « Prise » :
+    dans la même plage, le rappel suit la dernière prise du délai choisi, puis se répète tant qu’elle n’a pas bu.
     On peut choisir les jours actifs, couper les rappels après une prise ou une fois l’objectif
     atteint, régler le son et la vibration dans Android, voir un aperçu et tester la notification.
     Le canal `reminders` demande une importance élevée et la vibration à sa création. L’écran

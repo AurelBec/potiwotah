@@ -6,6 +6,10 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
 
 ## Où on en est
 
+- Rappels en mode « Prise » : ajouter une prise depuis l’app puis depuis le widget, app fermée.
+  Le « prochain » des Réglages doit suivre de 1 h 30, 2 h ou 3 h. Annuler doit le ramener à la prise
+  précédente. Sans boire, le rappel doit se répéter. Vérifier que les trois modes tiennent sur la largeur.
+
 - Corrections de l’audit du 25 décembre 2026, à vérifier sur le Pixel :
   - Installer par-dessus la version actuelle. L’historique et les heures des prises doivent être intacts
     (migration Room v3). Changer l’objectif ne doit plus modifier la série ni les stades passés.

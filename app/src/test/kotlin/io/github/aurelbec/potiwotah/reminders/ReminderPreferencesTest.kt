@@ -25,9 +25,9 @@ class ReminderPreferencesTest {
     )
 
     @Test
-    fun `deux modes et un intervalle de deux heures par defaut`() {
-        assertEquals(listOf(ReminderMode.INTERVAL, ReminderMode.CUSTOM), ReminderMode.entries)
-        assertEquals(listOf("Intervalle", "Heure"), ReminderMode.entries.map { it.label })
+    fun `trois modes et un intervalle de deux heures par defaut`() {
+        assertEquals(listOf(ReminderMode.INTERVAL, ReminderMode.CUSTOM, ReminderMode.INTAKE), ReminderMode.entries)
+        assertEquals(listOf("Intervalle", "Heure", "Prise"), ReminderMode.entries.map { it.label })
         val schedule = emptyPreferences().toSchedule()
         assertFalse(schedule.enabled)
         assertEquals(ReminderMode.INTERVAL, schedule.mode)

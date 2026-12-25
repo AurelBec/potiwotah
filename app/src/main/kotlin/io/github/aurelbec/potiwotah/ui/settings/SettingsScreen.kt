@@ -113,6 +113,7 @@ import io.github.aurelbec.potiwotah.widget.WidgetLayout
 import io.github.aurelbec.potiwotah.widget.widgetArt
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.time.format.TextStyle
@@ -127,6 +128,8 @@ import kotlinx.coroutines.launch
 
 data class SettingsUiState(
     val today: DayProgress,
+    /** La dernière prise du jour. */
+    val lastIntakeAt: LocalDateTime?,
     val schedule: ReminderSchedule,
     val quickAdd: QuickAdd,
     val appearance: Appearance,
@@ -140,12 +143,15 @@ class SettingsViewModel(
     private val exporter: HistoryExporter,
 ) : ViewModel() {
     val state: StateFlow<SettingsUiState?> = combine(
-        hydration.observeToday(),
+        hydration.observeTodayDetail(),
         reminders.schedule,
         preferences.quickAdd,
         preferences.appearance,
         preferences.phrases,
-    ) { today, schedule, quickAdd, appearance, phrases -> SettingsUiState(today, schedule, quickAdd, appearance, phrases) }
+    ) { today, schedule, quickAdd, appearance, phrases ->
+        val lastIntakeAt = today.intakes.lastOrNull()?.let { it.day.atTime(it.time) }
+        SettingsUiState(today.progress, lastIntakeAt, schedule, quickAdd, appearance, phrases)
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _exportStatus = MutableStateFlow<String?>(null)
@@ -312,11 +318,13 @@ internal fun reminderSentence(schedule: ReminderSchedule): String {
     if (!schedule.enabled) return "Rappels coupés"
     val count = schedule.times.size
     if (schedule.mode == ReminderMode.CUSTOM && count == 0) return "Aucune heure de rappel choisie"
-    if (schedule.nextAfter(ZonedDateTime.now()) == null) return "Aucun rappel programmé"
+    if (schedule.nextAfter(ZonedDateTime.now(), lastIntakeAt = null) == null) return "Aucun rappel programmé"
     return when (schedule.mode) {
         ReminderMode.CUSTOM -> "$count rappel${if (count > 1) "s" else ""} à heures choisies"
         ReminderMode.INTERVAL ->
             "Un rappel toutes les ${intervalLabel(schedule.intervalMinutes)}, de ${formatHour(schedule.intervalStart)} à ${formatHour(schedule.intervalEnd)}"
+        ReminderMode.INTAKE ->
+            "Un rappel ${intervalLabel(schedule.intervalMinutes)} après chaque prise, de ${formatHour(schedule.intervalStart)} à ${formatHour(schedule.intervalEnd)}"
     }
 }
 
@@ -336,7 +344,7 @@ private fun RemindersPage(state: SettingsUiState, viewModel: SettingsViewModel) 
 
     SwitchRow(
         label = "Rappels « Bois de l'eau »",
-        description = if (schedule.enabled) nextReminderText(schedule) else "Désactivés",
+        description = if (schedule.enabled) nextReminderText(schedule, state.lastIntakeAt) else "Désactivés",
         checked = schedule.enabled,
         onChange = { enabled ->
             val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -373,14 +381,14 @@ private fun RemindersPage(state: SettingsUiState, viewModel: SettingsViewModel) 
                 }
                 AssistChip(onClick = { picking = TimeTarget.NEW_CUSTOM }, label = { Text("+ Ajouter") })
             }
-            ReminderMode.INTERVAL -> {
+            ReminderMode.INTERVAL, ReminderMode.INTAKE -> {
                 AssistChip(onClick = { picking = TimeTarget.INTERVAL_START }, label = { Text("De ${formatHour(schedule.intervalStart)}") })
                 AssistChip(onClick = { picking = TimeTarget.INTERVAL_END }, label = { Text("à ${formatHour(schedule.intervalEnd)}") })
             }
         }
     }
-    if (schedule.mode == ReminderMode.INTERVAL) {
-        Label("Toutes les")
+    if (schedule.mode != ReminderMode.CUSTOM) {
+        Label(if (schedule.mode == ReminderMode.INTAKE) "Après une prise, puis toutes les" else "Toutes les")
         Segmented(
             options = ReminderSchedule.INTERVAL_CHOICES,
             selected = schedule.intervalMinutes,
@@ -402,13 +410,15 @@ private fun RemindersPage(state: SettingsUiState, viewModel: SettingsViewModel) 
         onChange = { value -> update { it.copy(quietOnceGoalReached = value) } },
     )
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    SwitchRow(
-        label = "Pas de rappel juste après une prise",
-        description = "Sauté si tu as bu dans les 30 dernières minutes",
-        checked = schedule.skipAfterRecentIntake,
-        onChange = { value -> update { it.copy(skipAfterRecentIntake = value) } },
-    )
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    if (schedule.mode != ReminderMode.INTAKE) {
+        SwitchRow(
+            label = "Pas de rappel juste après une prise",
+            description = "Sauté si tu as bu dans les 30 dernières minutes",
+            checked = schedule.skipAfterRecentIntake,
+            onChange = { value -> update { it.copy(skipAfterRecentIntake = value) } },
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
     ReminderAlerts(viewModel)
 
     Label("Aperçu")
@@ -417,7 +427,7 @@ private fun RemindersPage(state: SettingsUiState, viewModel: SettingsViewModel) 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(painterResource(R.drawable.ic_notification), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
                 Text(
-                    "Potiwotah · ${schedule.nextAfter(ZonedDateTime.now())?.let { formatHour(it.toLocalTime()) } ?: "plus tard"}",
+                    "Potiwotah · ${schedule.nextAfter(ZonedDateTime.now(), state.lastIntakeAt)?.let { formatHour(it.toLocalTime()) } ?: "plus tard"}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -480,15 +490,16 @@ private fun ReminderAlerts(viewModel: SettingsViewModel) {
     }
 }
 
-private fun nextReminderText(schedule: ReminderSchedule): String {
-    val count = schedule.times.size
-    val next = schedule.nextAfter(ZonedDateTime.now()) ?: return "Aucun rappel programmé"
+private fun nextReminderText(schedule: ReminderSchedule, lastIntakeAt: LocalDateTime?): String {
+    val next = schedule.nextAfter(ZonedDateTime.now(), lastIntakeAt) ?: return "Aucun rappel programmé"
     val day = when (next.toLocalDate()) {
         LocalDate.now() -> ""
         LocalDate.now().plusDays(1) -> "demain "
         else -> next.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.FRENCH) + " "
     }
-    return "$count par jour · prochain $day à ${formatHour(next.toLocalTime())}".replace("  ", " ")
+    // En mode Prise, le nombre de rappels dépend des prises de la journée.
+    val count = if (schedule.mode == ReminderMode.INTAKE) "" else "${schedule.times.size} par jour · "
+    return "${count}prochain $day à ${formatHour(next.toLocalTime())}".replace("  ", " ").replaceFirstChar(Char::uppercase)
 }
 
 @Composable
