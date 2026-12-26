@@ -95,5 +95,9 @@ Le troisième onglet : l'objectif, le programme de rappels, l'ajout rapide, l'am
 _Avoid_ : objectifs (l'ancien nom de l'onglet), paramètres
 
 **Ambiance** :
-Le nom du potichat, ses encouragements, la vibration, les animations et le thème.
+Le nom du potichat, ses encouragements, la vibration, les animations, le décor vivant et le thème.
 _Avoid_ : apparence, personnalisation
+
+**Décor vivant** :
+Les mouvements du décor de l'accueil : vent, mer, guirlandes, visiteurs. Coupé, le décor est figé.
+_Avoid_ : animations (le chat, la bulle et le bidon)

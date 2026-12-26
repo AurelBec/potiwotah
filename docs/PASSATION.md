@@ -2,9 +2,17 @@
 
 Où en est le travail, pour reprendre sur une autre machine (ou dans une nouvelle session Claude).
 L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITECTURE.md`, section
-« État actuel et suite » : ce fichier ne garde que ce qui n'y est pas. Mis à jour le 26 décembre 2026.
+« État actuel et suite » : ce fichier ne garde que ce qui n'y est pas. Mis à jour le 27 décembre 2026.
 
 ## Où on en est
+
+- « Décor vivant » du 27 décembre, à vérifier sur téléphone (rien n’a tourné sur un appareil).
+  En debug, passer en revue chaque « Ambiance » à midi et la nuit : fluidité, rythme du vent,
+  clignotement aléatoire de la guirlande, traîneau de Noël la nuit. Surveiller la batterie, accueil ouvert
+  quelques minutes. Couper « Décor vivant » : le décor se fige, le chat et le bidon bougent encore.
+  Couper « Animations » : l’inverse. Refaire les deux avec « Décor de l’appli » coupé.
+  Après une mise à jour avec « Animations » déjà coupé, le décor doit rester figé.
+  Le prototype est dans `docs/preview/ambiances-vivantes/index.html`.
 
 - Ambiances du 26 décembre, à vérifier sur téléphone dans « Fêtes et saisons ». Essayer
   en debug les choix « Ambiance » et « Moment » sur l’accueil, les menus et le widget.

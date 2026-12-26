@@ -22,6 +22,7 @@ data class AmbienceSettings(
     val birthday: MonthDay? = null,
     val phrases: Boolean = true,
     val simulation: SceneSimulation = SceneSimulation.Automatic,
+    val living: Boolean = true,
 ) {
     fun resolve(now: LocalDateTime): Ambiences {
         val current = Ambience(

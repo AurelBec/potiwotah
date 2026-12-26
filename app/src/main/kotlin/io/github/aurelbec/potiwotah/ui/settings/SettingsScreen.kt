@@ -655,8 +655,12 @@ private fun AmbiancePage(
         update { it.copy(haptics = value) }
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    SwitchRow("Animations", "${appearance.name}, le décor et la vague dans le bidon", appearance.animations) { value ->
+    SwitchRow("Animations", "${appearance.name} et la vague dans le bidon", appearance.animations) { value ->
         update { it.copy(animations = value) }
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    SwitchRow("Décor vivant", "Le vent, la mer, les guirlandes et quelques surprises", appearance.ambience.living) { value ->
+        update { it.copy(ambience = it.ambience.copy(living = value)) }
     }
     Label("Thème")
     Segmented(

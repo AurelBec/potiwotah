@@ -35,7 +35,7 @@ internal fun AmbienceDialog(appearance: Appearance, update: ((Appearance) -> App
                 Text("Fêtes et saisons", style = MaterialTheme.typography.headlineSmall)
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     LocalAmbiences.current.scenery?.let { current ->
-                        SceneBanner(current, appearance.animations)
+                        SceneBanner(current, settings.living)
                     }
                     if (settings.scenery || settings.phrases) {
                         ScenePreview(settings.simulation) { selection ->

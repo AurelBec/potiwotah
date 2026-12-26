@@ -88,6 +88,7 @@ class UserPreferences(
             val simulation = updated.ambience.simulation.stored
             if (simulation == null) prefs.remove(SIMULATION) else prefs[SIMULATION] = simulation
             prefs[SCENERY] = updated.ambience.scenery
+            prefs[LIVING_SCENERY] = updated.ambience.living
             prefs[PHRASE_AMBIENCE] = updated.ambience.phrases
             prefs[CAT_AMBIENCE] = updated.ambience.cats
             prefs[CELEBRATIONS] = updated.ambience.celebrations
@@ -110,6 +111,7 @@ class UserPreferences(
         val ANIMATIONS = booleanPreferencesKey("animations")
         val SIMULATION = stringPreferencesKey("debug_scene")
         val SCENERY = booleanPreferencesKey("scenery")
+        val LIVING_SCENERY = booleanPreferencesKey("living_scenery")
         val PHRASE_AMBIENCE = booleanPreferencesKey("phrase_ambience")
         val CAT_AMBIENCE = booleanPreferencesKey("cat_ambience")
         val CELEBRATIONS = booleanPreferencesKey("celebrations")
@@ -137,6 +139,8 @@ class UserPreferences(
                 ambience = AmbienceSettings(
                     simulation = SceneSimulation.fromStored(this[SIMULATION]),
                     scenery = this[SCENERY] ?: defaults.ambience.scenery,
+                    // Avant ce réglage, « Animations » coupait aussi le décor : une mise à jour ne le relance pas.
+                    living = this[LIVING_SCENERY] ?: this[ANIMATIONS] ?: defaults.ambience.living,
                     phrases = this[PHRASE_AMBIENCE] ?: defaults.ambience.phrases,
                     cats = this[CAT_AMBIENCE] ?: defaults.ambience.cats,
                     celebrations = this[CELEBRATIONS] ?: defaults.ambience.celebrations,

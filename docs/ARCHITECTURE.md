@@ -170,7 +170,11 @@ conserve une entrée par date de modification, y compris pour un retour aux vale
     un identifiant distinct sur ce même canal et laisse l’alarme programmée intacte.
   - Ajout rapide : la quantité de chacun des trois contenants sur l’accueil et le widget.
   - Potichat et ambiance regroupe les quatre portraits, les seuils, le nom,
-    les bulles d’encouragement, la vibration, les animations et le thème clair, sombre ou système.
+    les bulles d’encouragement, la vibration, les animations, le décor vivant et le thème clair, sombre ou système.
+    « Décor vivant » (`AmbienceSettings.living`) anime `Scenery.kt` : vent, mer, guirlandes et visiteurs
+    de saison ou de fête. Il est indépendant d’« Animations », qui ne concerne que le chat, la bulle et le
+    bidon. Avec le décor classique, il ajoute les nuages ou les étoiles. Les titres de Stats et Réglages
+    et le widget restent figés. Le dessin est limité à 30 images par seconde.
   - Widget propose des aperçus en 2×1 (format initial), 1×2 (chat en haut), 2×2 et 4×1.
     Si le lanceur réduit le widget à une seule case, le résumé ouvre l’application sans ajout rapide.
   - Données : corriger une journée, exporter et importer en CSV, sauvegarde Android, tout effacer.

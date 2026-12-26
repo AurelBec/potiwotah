@@ -73,6 +73,7 @@ import io.github.aurelbec.potiwotah.ui.picture
 import io.github.aurelbec.potiwotah.ui.theme.Ink
 import io.github.aurelbec.potiwotah.ui.theme.isDark
 import io.github.aurelbec.potiwotah.ui.theme.skyColor
+import io.github.aurelbec.potiwotah.ui.LivingSky
 import io.github.aurelbec.potiwotah.ui.LocalAmbiences
 import io.github.aurelbec.potiwotah.ui.Scenery
 import io.github.aurelbec.potiwotah.ui.landscape
@@ -245,11 +246,15 @@ private fun HomeScene(state: HomeUiState, bubble: String?, reaction: Int, modifi
     Box(modifier.fillMaxWidth().background(skyColor(dark))) {
         val scene = LocalAmbiences.current.scenery
         if (scene != null) {
-            Scenery(scene, state.appearance.animations, Modifier.matchParentSize())
-        } else Image(
-            painterResource(if (dark) R.drawable.sea_night else R.drawable.sea),
-            null, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds,
-        )
+            Scenery(scene, state.appearance.ambience.living, Modifier.matchParentSize())
+        } else {
+            // La mer classique a un ciel transparent : nuages et étoiles passent derrière elle.
+            if (state.appearance.ambience.living) LivingSky(dark, Modifier.matchParentSize())
+            Image(
+                painterResource(if (dark) R.drawable.sea_night else R.drawable.sea),
+                null, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds,
+            )
+        }
         if (scene == null && dark) {
             // Sans bulle, le bouchon remonte dans le ciel.
             val moonArea = if (state.appearance.encouragements) .34f else .19f
