@@ -176,7 +176,8 @@ class Reminders(
             PendingIntent.FLAG_IMMUTABLE,
         )
         val appearance = preferences.currentAppearance()
-        val message = preferences.phrases.first().choices(Moment.REMINDER, stage).randomOrNull()
+        val themes = appearance.ambience.resolve(LocalDateTime.now(clock)).phraseThemes
+        val message = preferences.phrases.first().pick(Moment.REMINDER, stage, themes)
             ?.let(appearance::personalize)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)

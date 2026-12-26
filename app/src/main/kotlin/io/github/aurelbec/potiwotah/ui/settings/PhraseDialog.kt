@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
@@ -50,6 +52,7 @@ import io.github.aurelbec.potiwotah.domain.Appearance
 import io.github.aurelbec.potiwotah.domain.MascotStage
 import io.github.aurelbec.potiwotah.domain.Moment
 import io.github.aurelbec.potiwotah.domain.PhraseBook
+import io.github.aurelbec.potiwotah.domain.PhraseTheme
 import io.github.aurelbec.potiwotah.ui.art
 
 @Composable
@@ -60,11 +63,12 @@ internal fun PhraseDialog(
     close: () -> Unit,
 ) {
     var stage by rememberSaveable { mutableStateOf<MascotStage?>(null) }
+    var filter by rememberSaveable { mutableStateOf<PhraseTheme?>(null) }
     var editing by rememberSaveable { mutableStateOf<Moment?>(null) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
     val colors = MaterialTheme.colorScheme
-    val entries = book.all.filter { it.stage == stage }.groupBy { it.moment }
+    val entries = book.all.filter { it.stage == stage && (filter == null || it.theme == filter) }.groupBy { it.moment }
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             modifier = Modifier.widthIn(max = 480.dp).padding(10.dp).fillMaxWidth(),
@@ -73,7 +77,8 @@ internal fun PhraseDialog(
             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Text("Phrases ${appearance.ofCat}", style = MaterialTheme.typography.titleLarge)
                 PhraseScope(stage) { stage = it }
-                key(stage) {
+                ThemePicker(filter, allowAll = true) { filter = it }
+                key(stage, filter) {
                     LazyColumn(Modifier.weight(1f, fill = false)) {
                         item {
                             Text(
@@ -100,10 +105,15 @@ internal fun PhraseDialog(
                                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     ) {
                                         Checkbox(checked = active, onCheckedChange = null)
-                                        Text(
-                                            line, style = MaterialTheme.typography.bodyMedium,
-                                            color = if (active) colors.onSurface else colors.onSurfaceVariant,
-                                        )
+                                        Column {
+                                            Text(
+                                                line, style = MaterialTheme.typography.bodyMedium,
+                                                color = if (active) colors.onSurface else colors.onSurfaceVariant,
+                                            )
+                                            if (filter == null && phrase.theme != PhraseTheme.GENERAL) {
+                                                Text(phrase.theme.label, style = MaterialTheme.typography.labelSmall, color = colors.primary)
+                                            }
+                                        }
                                     }
                                     if (phrase in book.custom) {
                                         PhraseAction(R.drawable.ic_edit, "Modifier « $line »", colors.primary) {
@@ -125,6 +135,9 @@ internal fun PhraseDialog(
         }
         editing?.let { moment ->
             val id = editingId
+            var theme by rememberSaveable(id) {
+                mutableStateOf(book.custom.find { it.id == id }?.theme ?: filter ?: PhraseTheme.GENERAL)
+            }
             var field by rememberSaveable(id, stateSaver = TextFieldValue.Saver) {
                 val initial = book.custom.find { it.id == id }?.text.orEmpty()
                 mutableStateOf(TextFieldValue(initial, TextRange(initial.length)))
@@ -136,8 +149,9 @@ internal fun PhraseDialog(
                 onDismissRequest = { editing = null },
                 title = { Text(if (id == null) "Nouvelle phrase" else "Modifier ma phrase") },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("${stage?.label ?: "Tous les chats"} · ${moment.label}")
+                        ThemePicker(theme, allowAll = false) { theme = it ?: PhraseTheme.GENERAL }
                         OutlinedTextField(
                             value = field,
                             onValueChange = { field = it.copy(text = it.text.replace('\n', ' ')) },
@@ -165,7 +179,9 @@ internal fun PhraseDialog(
                         onClick = {
                             val scope = stage
                             val input = text
-                            update { it.save(id, moment, scope, input) }
+                            val selection = theme
+                            update { it.save(id, moment, scope, input, selection) }
+                            if (filter != null) filter = selection
                             editing = null
                         },
                     ) { Text("Enregistrer") }
@@ -229,5 +245,35 @@ private fun PhraseAction(icon: Int, description: String, tint: Color, onClick: (
         contentAlignment = Alignment.Center,
     ) {
         Icon(painterResource(icon), description, Modifier.size(22.dp), tint = tint)
+    }
+}
+
+@Composable
+private fun ThemePicker(selected: PhraseTheme?, allowAll: Boolean, choose: (PhraseTheme?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(selected?.label ?: "Toutes les ambiances", Modifier.weight(1f))
+            Text("▾")
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (allowAll) {
+                DropdownMenuItem(text = { Text("Toutes les ambiances") }, onClick = { choose(null); open = false })
+            }
+            PhraseTheme.entries.forEach { theme ->
+                val heading = when (theme) {
+                    PhraseTheme.WINTER -> "Saisons"
+                    PhraseTheme.DAWN -> "Moments de la journée"
+                    PhraseTheme.CHRISTMAS -> "Fêtes"
+                    else -> null
+                }
+                if (heading != null) {
+                    HorizontalDivider()
+                    Text(heading, Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                }
+                DropdownMenuItem(text = { Text(theme.label) }, onClick = { choose(theme); open = false })
+            }
+        }
     }
 }

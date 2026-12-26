@@ -11,9 +11,15 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
   Vérifier la continuité de la couleur du sol sous les commandes. Relancer, puis choisir
   « Revenir en direct », définir l’anniversaire aujourd’hui et couper le décor.
   Vérifier le retour au décor classique, les quatre formats du widget et la lisibilité
-  de la barre d’état. Les deux interrupteurs sont indépendants. Les futurs accessoires
+  de la barre d’état. Les trois interrupteurs sont indépendants. Les futurs accessoires
   liront `LocalAmbiences.current.cats` et, pour le widget, `AmbienceSettings.resolve(now).cats`.
-  Les répliques et les visuels des chats restent inchangés.
+  Les visuels des chats restent inchangés.
+
+- Dans « Fêtes et saisons », essayer le troisième interrupteur « Phrases d’ambiance »
+  en laissant le décor coupé. En debug, simuler l’été avec le Chat-Poisson, puis midi et
+  l’après-midi pour les répliques M4 et M5. Dans l’éditeur, filtrer par stade et ambiance,
+  créer une phrase avec `{nom}`, la déplacer vers une autre ambiance et relancer.
+  Les anciennes phrases personnelles appartiennent à « Général ».
 
 - Rappels en mode « Prise » : ajouter une prise depuis l’app puis depuis le widget, app fermée.
   Le « prochain » des Réglages doit suivre de 1 h 30, 2 h ou 3 h. Annuler doit le ramener à la prise

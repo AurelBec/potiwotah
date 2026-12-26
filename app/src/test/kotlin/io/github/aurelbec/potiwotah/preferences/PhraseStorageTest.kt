@@ -5,6 +5,7 @@ import io.github.aurelbec.potiwotah.domain.Appearance
 import io.github.aurelbec.potiwotah.domain.MascotStage
 import io.github.aurelbec.potiwotah.domain.Moment
 import io.github.aurelbec.potiwotah.domain.PhraseBook
+import io.github.aurelbec.potiwotah.domain.PhraseTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -81,5 +82,19 @@ class PhraseStorageTest {
         assertEquals(setOf("common1"), removed.disabled)
         assertEquals("Yo", removed.custom.single().text)
         assertEquals(removed, removed.save(null, Moment.HOME, null, "   "))
+    }
+
+    @Test fun themeStorage() {
+        val prefs = mutablePreferencesOf()
+        val key = androidx.datastore.preferences.core.stringSetPreferencesKey("personal_phrases")
+        prefs[key] = setOf("old|HOME||A | B")
+        val old = prefs.readPhrases()
+        assertEquals(PhraseTheme.GENERAL, old.custom.single().theme)
+        assertEquals("A | B", old.custom.single().text)
+        val themed = old.save("old", Moment.HOME, null, "{nom} | Noël", PhraseTheme.CHRISTMAS).toggle("old")
+        prefs.writePhrases(themed)
+        assertEquals(themed, prefs.readPhrases())
+        prefs.writePhrases(themed.delete("old"))
+        assertEquals(initial, prefs.readPhrases())
     }
 }

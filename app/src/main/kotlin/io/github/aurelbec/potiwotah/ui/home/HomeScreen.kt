@@ -150,26 +150,27 @@ fun HomeScreen(viewModel: HomeViewModel) {
     val current = state ?: return
     val stage = current.today.stage
     val book = current.phrases
+    val themes = LocalAmbiences.current.phraseThemes
     val moment = feedback?.takeIf { it.first == current.today }?.second
-    val reply = remember(current.today, book, moment) {
-        moment?.let { book.choices(it, stage).randomOrNull() }
+    val reply = remember(current.today, book, moment, themes) {
+        moment?.let { book.pick(it, stage, themes) }
     }
-    var greeting by remember(stage, book) { mutableStateOf(book.nextHome(stage, null)) }
+    var greeting by remember(stage, book, themes) { mutableStateOf(book.nextHome(stage, null, themes)) }
     var taps by remember { mutableIntStateOf(0) }
     val nextGreeting = {
         viewModel.dismissFeedback()
         taps++
-        greeting = book.nextHome(stage, greeting)
+        greeting = book.nextHome(stage, greeting, themes)
     }
-    LaunchedEffect(lifecycle, taps, current.today, book, moment, current.appearance.encouragements) {
+    LaunchedEffect(lifecycle, taps, current.today, book, moment, themes, current.appearance.encouragements) {
         if (lifecycle != Lifecycle.State.RESUMED || !current.appearance.encouragements) return@LaunchedEffect
         if (reply != null) {
             // Préparer la prochaine phrase pendant que la réaction est visible.
-            greeting = book.nextHome(stage, greeting)
-        } else if (book.choices(Moment.HOME, stage).size > 1) {
+            greeting = book.nextHome(stage, greeting, themes)
+        } else if (book.choices(Moment.HOME, stage, themes).size > 1) {
             while (true) {
                 delay(30_000L)
-                greeting = book.nextHome(stage, greeting)
+                greeting = book.nextHome(stage, greeting, themes)
             }
         }
     }

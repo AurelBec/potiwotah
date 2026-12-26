@@ -20,6 +20,7 @@ data class AmbienceSettings(
     val cats: Boolean = true,
     val celebrations: Boolean = true,
     val birthday: MonthDay? = null,
+    val phrases: Boolean = true,
     val simulation: SceneSimulation = SceneSimulation.Automatic,
 ) {
     fun resolve(now: LocalDateTime): Ambiences {
@@ -29,7 +30,10 @@ data class AmbienceSettings(
             if (celebrations) celebration(now.toLocalDate()) else null,
         )
         val scene = simulation.applyTo(current)
-        return Ambiences(scene.takeIf { scenery }, scene.takeIf { cats })
+        return Ambiences(
+            scene.takeIf { scenery }, scene.takeIf { cats },
+            if (phrases) scene.phraseThemes() else emptySet(),
+        )
     }
 
     private fun celebration(date: LocalDate): Celebration? {
@@ -45,7 +49,11 @@ data class AmbienceSettings(
     }
 }
 
-data class Ambiences(val scenery: Ambience?, val cats: Ambience?)
+data class Ambiences(
+    val scenery: Ambience?,
+    val cats: Ambience?,
+    val phraseThemes: Set<PhraseTheme> = emptySet(),
+)
 
 // Calcul grégorien de Meeus, Jones et Butcher.
 private fun easter(year: Int): LocalDate {

@@ -88,6 +88,7 @@ class UserPreferences(
             val simulation = updated.ambience.simulation.stored
             if (simulation == null) prefs.remove(SIMULATION) else prefs[SIMULATION] = simulation
             prefs[SCENERY] = updated.ambience.scenery
+            prefs[PHRASE_AMBIENCE] = updated.ambience.phrases
             prefs[CAT_AMBIENCE] = updated.ambience.cats
             prefs[CELEBRATIONS] = updated.ambience.celebrations
             val birthday = updated.ambience.birthday
@@ -109,6 +110,7 @@ class UserPreferences(
         val ANIMATIONS = booleanPreferencesKey("animations")
         val SIMULATION = stringPreferencesKey("debug_scene")
         val SCENERY = booleanPreferencesKey("scenery")
+        val PHRASE_AMBIENCE = booleanPreferencesKey("phrase_ambience")
         val CAT_AMBIENCE = booleanPreferencesKey("cat_ambience")
         val CELEBRATIONS = booleanPreferencesKey("celebrations")
         val BIRTHDAY = stringPreferencesKey("birthday")
@@ -135,6 +137,7 @@ class UserPreferences(
                 ambience = AmbienceSettings(
                     simulation = SceneSimulation.fromStored(this[SIMULATION]),
                     scenery = this[SCENERY] ?: defaults.ambience.scenery,
+                    phrases = this[PHRASE_AMBIENCE] ?: defaults.ambience.phrases,
                     cats = this[CAT_AMBIENCE] ?: defaults.ambience.cats,
                     celebrations = this[CELEBRATIONS] ?: defaults.ambience.celebrations,
                     birthday = this[BIRTHDAY]?.let { runCatching { MonthDay.parse(it) }.getOrNull() },

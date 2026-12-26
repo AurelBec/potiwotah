@@ -36,6 +36,8 @@ internal fun AmbienceDialog(appearance: Appearance, update: ((Appearance) -> App
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     LocalAmbiences.current.scenery?.let { current ->
                         SceneBanner(current, appearance.animations)
+                    }
+                    if (settings.scenery || settings.phrases) {
                         ScenePreview(settings.simulation) { selection ->
                             change { copy(simulation = selection) }
                         }
@@ -45,6 +47,9 @@ internal fun AmbienceDialog(appearance: Appearance, update: ((Appearance) -> App
                     }
                     SwitchRow("Ambiance des chats", "Pour les futurs accessoires. Aucun changement visuel pour le moment.", settings.cats) {
                         change { copy(cats = it) }
+                    }
+                    SwitchRow("Phrases d’ambiance", "Selon la saison, l’heure et les fêtes", settings.phrases) {
+                        change { copy(phrases = it) }
                     }
                     HorizontalDivider()
                     SwitchRow("Fêtes automatiques", "Noël, Nouvel An, Saint-Valentin, Pâques, 14 juillet, Halloween et anniversaire", settings.celebrations) {
