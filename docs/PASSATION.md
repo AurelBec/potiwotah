@@ -13,7 +13,9 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
   Vérifier le retour au décor classique, les quatre formats du widget et la lisibilité
   de la barre d’état. Les trois interrupteurs sont indépendants. Les futurs accessoires
   liront `LocalAmbiences.current.cats` et, pour le widget, `AmbienceSettings.resolve(now).cats`.
-  Les visuels des chats restent inchangés.
+  Les six chats photo utilisent les calques de `PhotoFace.kt` sur l’accueil. Vérifier le
+  clignement, la surprise au toucher, le sourire après une prise et le retour à la photo
+  fixe quand les animations sont coupées. La démo autonome est dans `docs/preview/chats-photo/index.html`.
 
 - Dans « Fêtes et saisons », essayer le troisième interrupteur « Phrases d’ambiance »
   en laissant le décor coupé. En debug, simuler l’été avec le Chat-Poisson, puis midi et

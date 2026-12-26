@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -105,18 +106,22 @@ fun AnimatedCat(stage: MascotStage, appearance: Appearance, reaction: Int, modif
     }
     var taps by remember { mutableIntStateOf(0) }
     val bounce = remember { Animatable(0f) }
-    var blinking by remember { mutableIntStateOf(0) }
+    var blinking by remember { mutableStateOf(false) }
+    var previousIntake by remember { mutableIntStateOf(reaction) }
+    var expression by remember { mutableStateOf<PhotoReaction?>(null) }
     LaunchedEffect(appearance.catStyle) {
-        blinking = 0
-        if (appearance.catStyle != CatStyle.PHOTO) while (true) {
+        blinking = false
+        while (true) {
             delay(3900)
-            blinking = 1
+            blinking = true
             delay(130)
-            blinking = 0
+            blinking = false
         }
     }
     LaunchedEffect(taps, reaction) {
-        if (taps + reaction > 0) {
+        if (taps > 0 || reaction != previousIntake) {
+            expression = if (reaction != previousIntake) PhotoReaction.INTAKE else PhotoReaction.TAP
+            previousIntake = reaction
             bounce.snapTo(0f)
             bounce.animateTo(0f, keyframes {
                 durationMillis = 720
@@ -124,19 +129,23 @@ fun AnimatedCat(stage: MascotStage, appearance: Appearance, reaction: Int, modif
                 0.45f at 400
                 0.6f at 500
             })
+            delay(530)
+            expression = null
         }
+    }
+    val target = modifier.graphicsLayer {
+        translationY = -10.dp.toPx() * bounce.value
+        rotationZ = -4f * bounce.value
+    }.clickable(interactionSource = null, indication = null, onClickLabel = "Faire réagir le chat") { taps++; onTap() }
+    if (appearance.catStyle == CatStyle.PHOTO) {
+        AnimatedPhoto(stage, blinking, expression, target)
+        return
     }
     val poses = stage.art.poses(appearance.catStyle)
     val frame = when {
         bounce.value > 0.22f -> poses.cheer
-        blinking == 1 -> poses.blink
+        blinking -> poses.blink
         else -> poses.idle
     }
-    Image(
-        painterResource(frame), stage.label,
-        modifier.graphicsLayer {
-            translationY = -10.dp.toPx() * bounce.value
-            rotationZ = -4f * bounce.value
-        }.clickable(interactionSource = null, indication = null, onClickLabel = "Faire réagir le chat") { taps++; onTap() },
-    )
+    Image(painterResource(frame), stage.label, target)
 }
