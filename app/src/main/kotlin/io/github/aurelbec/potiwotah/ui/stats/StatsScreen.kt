@@ -57,6 +57,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
@@ -151,14 +152,15 @@ class StatsViewModel(private val repository: HydrationRepository, private val cl
     }
 }
 
+/** [bottomInset] laisse la fin de la page défiler au-dessus de l'îlot des onglets. */
 @Composable
-fun StatsScreen(viewModel: StatsViewModel, appearance: Appearance) {
+fun StatsScreen(viewModel: StatsViewModel, appearance: Appearance, bottomInset: Dp) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     state?.let { current ->
         var detailDay by remember { mutableStateOf<String?>(null) }
         BackHandler(enabled = detailDay != null) { detailDay = null }
         if (detailDay != null) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = bottomInset)) {
                 TextButton(onClick = { detailDay = null }) {
                     Chevron(back = true)
                     Text("Calendrier")
@@ -172,6 +174,7 @@ fun StatsScreen(viewModel: StatsViewModel, appearance: Appearance) {
             onSelect = { viewModel.select(it); detailDay = it.toString() },
             onPrevious = viewModel::previousMonth,
             onNext = viewModel::nextMonth,
+            bottomInset = bottomInset,
         )
     }
 }
@@ -184,12 +187,14 @@ private fun StatsContent(
     onSelect: (LocalDate) -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
+    bottomInset: Dp,
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(16.dp)
+            .padding(bottom = bottomInset),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         io.github.aurelbec.potiwotah.ui.SceneryTitle("Statistiques")

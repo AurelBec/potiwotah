@@ -36,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -46,6 +45,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -71,6 +71,7 @@ import io.github.aurelbec.potiwotah.ui.formatMl
 import io.github.aurelbec.potiwotah.ui.formatNumber
 import io.github.aurelbec.potiwotah.ui.picture
 import io.github.aurelbec.potiwotah.ui.theme.Ink
+import io.github.aurelbec.potiwotah.ui.theme.inkOn
 import io.github.aurelbec.potiwotah.ui.theme.isDark
 import io.github.aurelbec.potiwotah.ui.theme.skyColor
 import io.github.aurelbec.potiwotah.ui.LivingSky
@@ -142,8 +143,9 @@ class HomeViewModel(
     }
 }
 
+/** [bottomInset] est la place de l'îlot des onglets : le sol passe dessous, pas les commandes. */
 @Composable
-fun HomeScreen(viewModel: HomeViewModel) {
+fun HomeScreen(viewModel: HomeViewModel, bottomInset: Dp) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val feedback by viewModel.feedback.collectAsStateWithLifecycle()
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
@@ -191,7 +193,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
 
     val shore = LocalAmbiences.current.scenery?.landscape()?.shore
     val background = shore?.let { Color(it) } ?: MaterialTheme.colorScheme.background
-    BoxWithConstraints(Modifier.fillMaxSize().background(background)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(background).padding(bottom = bottomInset)) {
         // Le décor s’adapte à la place laissée par les commandes et la taille de police.
         val compact = maxHeight < 550.dp || LocalDensity.current.fontScale > 1.3f
         if (maxWidth > maxHeight && maxWidth >= 540.dp) {
@@ -322,14 +324,7 @@ private fun Controls(
     modifier: Modifier,
 ) {
     val today = state.today
-    val ink = shore?.let {
-        val light = Color(it).luminance()
-        when {
-            light < .18f -> Color.White
-            light < .31f -> Color.Black
-            else -> Ink
-        }
-    }
+    val ink = shore?.let { inkOn(Color(it)) }
     val totalHeight = with(LocalDensity.current) { (if (compact) 38.sp else 50.sp).toDp() }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.height(totalHeight).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {

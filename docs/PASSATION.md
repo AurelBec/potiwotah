@@ -6,6 +6,13 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
 
 ## Où on en est
 
+- Îlot des onglets du 27 décembre, à vérifier sur téléphone (rien n’a tourné sur un appareil). En debug,
+  passer les « Ambiance » et les « Moment » sur les trois onglets : l’îlot et sa pastille suivent le décor.
+  En bas de Stats et de Réglages, la dernière carte doit remonter entièrement au-dessus de l’îlot.
+  Couper « Décor de l’appli » : couleurs du thème, en clair et en sombre. Vérifier les boutons d’Android sur
+  le sol de nuit, la navigation à trois boutons, la plus grande police et TalkBack.
+  Le prototype est dans `docs/preview/barre-fondue/index.html`.
+
 - « Décor vivant » du 27 décembre, à vérifier sur téléphone (rien n’a tourné sur un appareil).
   En debug, passer en revue chaque « Ambiance » à midi et la nuit : fluidité, rythme du vent,
   clignotement aléatoire de la guirlande, traîneau de Noël la nuit. Surveiller la batterie, accueil ouvert

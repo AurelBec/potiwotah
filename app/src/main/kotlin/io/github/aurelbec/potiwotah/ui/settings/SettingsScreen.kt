@@ -71,6 +71,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -207,9 +208,12 @@ private enum class SettingsPage(val icon: Int, private val title: String) {
     fun title(appearance: Appearance) = appearance.personalize(title)
 }
 
-/** [debugTools] n'est fourni que dans les builds debug. */
+/**
+ * [bottomInset] laisse la fin de la page défiler au-dessus de l'îlot des onglets.
+ * [debugTools] n'est fourni que dans les builds debug.
+ */
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel, debugTools: DebugTools? = null) {
+fun SettingsScreen(viewModel: SettingsViewModel, bottomInset: Dp, debugTools: DebugTools? = null) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     BackHandler(enabled = page != null) { page = null }
@@ -221,7 +225,8 @@ fun SettingsScreen(viewModel: SettingsViewModel, debugTools: DebugTools? = null)
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(scroll)
-            .padding(16.dp),
+            .padding(16.dp)
+            .padding(bottom = bottomInset),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         val open = page

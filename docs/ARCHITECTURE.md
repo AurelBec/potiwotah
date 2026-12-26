@@ -12,7 +12,7 @@ les décisions difficiles à défaire dans [adr/](adr/), le besoin dans [SPEC.md
 | Données | Room (SQLite) | Agrégats par journée en SQL pour les stats |
 | Réglages (rappels, ajout rapide, ambiance) | DataStore Preferences | Quelques valeurs clé/valeur |
 | Rappels | `AlarmManager` (alarme inexacte) + `BroadcastReceiver` | Heures précises, aucune permission spéciale |
-| Navigation | Aucune lib : un état `Tab` + `NavigationBar` | 3 onglets, pas de pile d'écrans |
+| Navigation | Aucune lib : un état `Tab` + un îlot flottant (`TabIsland`) | 3 onglets, pas de pile d'écrans |
 | Injection | `AppContainer` écrit à la main | Une dizaine d'objets, pas besoin de Hilt |
 | Build | Gradle 9 (wrapper), AGP 9 (Kotlin intégré), KSP, catalogue `gradle/libs.versions.toml` | |
 | CI / livraison | GitHub Actions → APK signé en artefact, GitHub Release sur tag `v*` | ([ADR 0002](adr/0002-apk-signe-par-la-ci.md)) |
@@ -145,6 +145,10 @@ dépassement. Par défaut, les seuils suivent la spec. Le bilan de réussite res
 `HydrationRepository` associe à chaque journée les seuils en vigueur à sa date. DataStore
 conserve une entrée par date de modification, y compris pour un retour aux valeurs par défaut.
 
+- **Onglets** : un îlot flotte en bas des trois écrans et seul l’onglet ouvert affiche son nom. Le contenu
+  passe derrière, chaque écran réserve `bottomInset`. `Landscape.island()` calcule ses couleurs : fond tiré
+  du sol, pastille toujours teintée par la mer. Décor coupé, l’îlot prend les couleurs du thème.
+  `IslandColorsTest` vérifie sa lisibilité à chaque minute de chaque saison.
 - **Accueil** avec décor marin, bulle, chat interactif, bidon gradué (100 % au sommet), total,
   trois contenants configurables, annulation et série. L’accueil reste fixe sous la barre d’état
   visible. La bulle, le total et le message de progression ont des hauteurs réservées pour

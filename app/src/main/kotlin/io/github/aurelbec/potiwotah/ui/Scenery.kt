@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aurelbec.potiwotah.domain.*
+import io.github.aurelbec.potiwotah.ui.theme.inkOn
 import java.time.Clock
 import java.time.LocalDateTime
 import kotlin.math.*
@@ -51,8 +52,9 @@ internal fun rememberAmbiences(clock: Clock, settings: AmbienceSettings): Ambien
 internal data class Landscape(val sky: Int, val horizon: Int, val sea: Int, val shore: Int) {
     val lightText get() = ColorUtils.calculateLuminance(sky) < .18
     fun blend(other: Landscape, t: Float): Landscape {
-        fun mix(a: Int, b: Int) = ColorUtils.blendARGB(a, b, t)
-        return Landscape(mix(sky, other.sky), mix(horizon, other.horizon), mix(sea, other.sea), mix(shore, other.shore))
+        return Landscape(
+            mix(sky, other.sky, t), mix(horizon, other.horizon, t), mix(sea, other.sea, t), mix(shore, other.shore, t),
+        )
     }
 }
 
@@ -78,6 +80,19 @@ internal fun Ambience.landscape(): Landscape {
         evening < 0 -> dusk.blend(day, -evening / 120f)
         else -> dusk.blend(nightColors, evening / 60f)
     }
+}
+
+/** Les couleurs de l'îlot des onglets : son fond, son texte et la pastille de l'onglet ouvert. */
+internal data class IslandColors(val container: Color, val content: Color, val indicator: Color)
+
+/** L'îlot reprend le sol du décor. La pastille est toujours teintée par la mer. */
+internal fun Landscape.island(): IslandColors {
+    val white = 0xffffffff.toInt()
+    val darkShore = inkOn(Color(shore)) == Color.White
+    val container = if (darkShore) mix(shore, 0xff000000.toInt(), .28f) else mix(shore, white, .5f)
+    // La nuit, la mer est aussi sombre que l'îlot : on l'éclaircit pour que la pastille se voie.
+    val indicator = if (darkShore) mix(container, mix(sea, white, .35f), .5f) else mix(container, sea, .3f)
+    return IslandColors(Color(container), inkOn(Color(container)), Color(indicator))
 }
 
 @Composable
@@ -139,7 +154,15 @@ private val ink = 0xff172e50.toInt()
 private fun wrap(value: Float, size: Float) = value.mod(size)
 private fun tint(color: Int, alpha: Float) =
     ColorUtils.setAlphaComponent(color, (255 * alpha).toInt().coerceIn(0, 255))
-private fun mix(a: Int, b: Int, t: Float) = ColorUtils.blendARGB(a, b, t)
+
+/** Le mélange de deux couleurs ARGB, sans dépendre d'Android pour rester testable. */
+private fun mix(a: Int, b: Int, t: Float): Int {
+    fun channel(shift: Int): Int {
+        val from = a ushr shift and 0xff
+        return (from + ((b ushr shift and 0xff) - from) * t).toInt() shl shift
+    }
+    return channel(24) or channel(16) or channel(8) or channel(0)
+}
 
 /** Un tirage de 0 à 1, toujours le même pour une même graine. */
 internal fun scatter(seed: Int): Float {

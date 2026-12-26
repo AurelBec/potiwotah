@@ -7,6 +7,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
@@ -85,6 +86,16 @@ fun PotiwotahTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -
 fun skyColor(dark: Boolean) = if (dark) Color(0xFF173650) else Color(0xFFB8EAFF)
 
 val Ink = Color(0xFF172E50)
+
+/** Le blanc, le noir ou l'encre bleue : la couleur de texte qui se lit sur [background]. */
+fun inkOn(background: Color): Color {
+    val light = background.luminance()
+    return when {
+        light < .18f -> Color.White
+        light < .31f -> Color.Black
+        else -> Ink
+    }
+}
 
 // These variable fonts default to their lightest weight unless the axis is set.
 private fun family(id: Int, normal: Int, bold: Int) = FontFamily(
