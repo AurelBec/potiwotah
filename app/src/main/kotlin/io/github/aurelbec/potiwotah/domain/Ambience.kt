@@ -20,6 +20,7 @@ data class AmbienceSettings(
     val cats: Boolean = true,
     val celebrations: Boolean = true,
     val birthday: MonthDay? = null,
+    val simulation: SceneSimulation = SceneSimulation.Automatic,
 ) {
     fun resolve(now: LocalDateTime): Ambiences {
         val current = Ambience(
@@ -27,7 +28,8 @@ data class AmbienceSettings(
             now.hour * 60 + now.minute,
             if (celebrations) celebration(now.toLocalDate()) else null,
         )
-        return Ambiences(current.takeIf { scenery }, current.takeIf { cats })
+        val scene = simulation.applyTo(current)
+        return Ambiences(scene.takeIf { scenery }, scene.takeIf { cats })
     }
 
     private fun celebration(date: LocalDate): Celebration? {

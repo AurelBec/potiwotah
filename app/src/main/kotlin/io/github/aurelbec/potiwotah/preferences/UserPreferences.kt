@@ -16,6 +16,7 @@ import io.github.aurelbec.potiwotah.domain.Appearance
 import io.github.aurelbec.potiwotah.domain.CatStyle
 import io.github.aurelbec.potiwotah.domain.PhraseBook
 import io.github.aurelbec.potiwotah.domain.QuickAdd
+import io.github.aurelbec.potiwotah.domain.SceneSimulation
 import io.github.aurelbec.potiwotah.domain.StageHistory
 import io.github.aurelbec.potiwotah.domain.StageThresholds
 import io.github.aurelbec.potiwotah.domain.ThemeMode
@@ -84,6 +85,8 @@ class UserPreferences(
             prefs[ENCOURAGEMENTS] = updated.encouragements
             prefs[HAPTICS] = updated.haptics
             prefs[ANIMATIONS] = updated.animations
+            val simulation = updated.ambience.simulation.stored
+            if (simulation == null) prefs.remove(SIMULATION) else prefs[SIMULATION] = simulation
             prefs[SCENERY] = updated.ambience.scenery
             prefs[CAT_AMBIENCE] = updated.ambience.cats
             prefs[CELEBRATIONS] = updated.ambience.celebrations
@@ -104,6 +107,7 @@ class UserPreferences(
         val ENCOURAGEMENTS = booleanPreferencesKey("encouragements")
         val HAPTICS = booleanPreferencesKey("haptics")
         val ANIMATIONS = booleanPreferencesKey("animations")
+        val SIMULATION = stringPreferencesKey("debug_scene")
         val SCENERY = booleanPreferencesKey("scenery")
         val CAT_AMBIENCE = booleanPreferencesKey("cat_ambience")
         val CELEBRATIONS = booleanPreferencesKey("celebrations")
@@ -129,6 +133,7 @@ class UserPreferences(
                 haptics = this[HAPTICS] ?: defaults.haptics,
                 animations = this[ANIMATIONS] ?: defaults.animations,
                 ambience = AmbienceSettings(
+                    simulation = SceneSimulation.fromStored(this[SIMULATION]),
                     scenery = this[SCENERY] ?: defaults.ambience.scenery,
                     cats = this[CAT_AMBIENCE] ?: defaults.ambience.cats,
                     celebrations = this[CELEBRATIONS] ?: defaults.ambience.celebrations,

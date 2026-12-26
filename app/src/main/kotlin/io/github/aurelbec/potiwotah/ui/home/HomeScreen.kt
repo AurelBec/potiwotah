@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -35,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -185,7 +187,9 @@ fun HomeScreen(viewModel: HomeViewModel) {
         viewModel.add(vessel, current.quickAdd.amountOf(vessel))
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    val shore = LocalAmbiences.current.scenery?.landscape()?.shore
+    val background = shore?.let { Color(it) } ?: MaterialTheme.colorScheme.background
+    BoxWithConstraints(Modifier.fillMaxSize().background(background)) {
         // Le décor s’adapte à la place laissée par les commandes et la taille de police.
         val compact = maxHeight < 550.dp || LocalDensity.current.fontScale > 1.3f
         if (maxWidth > maxHeight && maxWidth >= 540.dp) {
@@ -194,13 +198,13 @@ fun HomeScreen(viewModel: HomeViewModel) {
                     HomeHeader(current)
                     HomeScene(current, bubble, reaction, Modifier.weight(1f), nextGreeting)
                 }
-                Controls(current, add, viewModel::undo, compact = true, modifier = Modifier.weight(1f))
+                Controls(current, add, viewModel::undo, shore, compact = true, modifier = Modifier.weight(1f))
             }
         } else {
             Column(Modifier.fillMaxSize()) {
                 HomeHeader(current)
                 HomeScene(current, bubble, reaction, Modifier.weight(1f), nextGreeting)
-                Controls(current, add, viewModel::undo, compact, Modifier.fillMaxWidth())
+                Controls(current, add, viewModel::undo, shore, compact, Modifier.fillMaxWidth())
             }
         }
     }
@@ -307,10 +311,19 @@ private fun Controls(
     state: HomeUiState,
     onAdd: (Vessel) -> Unit,
     onUndo: () -> Unit,
+    shore: Int?,
     compact: Boolean,
     modifier: Modifier,
 ) {
     val today = state.today
+    val ink = shore?.let {
+        val light = Color(it).luminance()
+        when {
+            light < .18f -> Color.White
+            light < .31f -> Color.Black
+            else -> Ink
+        }
+    }
     val totalHeight = with(LocalDensity.current) { (if (compact) 38.sp else 50.sp).toDp() }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.height(totalHeight).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
@@ -322,7 +335,7 @@ private fun Controls(
                     append(" / ${formatMl(today.goalMl)}")
                 },
                 style = MaterialTheme.typography.titleLarge.copy(
-                    color = MaterialTheme.colorScheme.onBackground, lineHeight = if (compact) 1.9.em else 2.2.em,
+                    color = ink ?: MaterialTheme.colorScheme.onBackground, lineHeight = if (compact) 1.9.em else 2.2.em,
                 ),
                 maxLines = 1,
                 softWrap = false,
@@ -335,7 +348,7 @@ private fun Controls(
         ) {
             SingleLineValue(
                 if (today.goalReached) "Objectif atteint, mission accomplie !" else "Encore ${formatMl(today.goalMl - today.totalMl)} pour aujourd’hui",
-                MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                MaterialTheme.typography.bodyMedium.copy(color = ink ?: MaterialTheme.colorScheme.onSurfaceVariant),
             )
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (compact) 3.dp else 10.dp),
@@ -344,7 +357,13 @@ private fun Controls(
                 VesselButton(vessel, state.quickAdd.amountOf(vessel), { onAdd(vessel) }, Modifier.weight(1f), compact)
             }
         }
-        TextButton(onClick = onUndo, enabled = today.totalMl > 0) {
+        TextButton(
+            onClick = onUndo,
+            enabled = today.totalMl > 0,
+            colors = if (ink == null) ButtonDefaults.textButtonColors() else ButtonDefaults.textButtonColors(
+                contentColor = ink, disabledContentColor = ink.copy(alpha = .55f),
+            ),
+        ) {
             Icon(painterResource(R.drawable.icon_undo), null)
             Text("Annuler la dernière prise", Modifier.padding(start = 6.dp), fontWeight = FontWeight.ExtraBold)
         }

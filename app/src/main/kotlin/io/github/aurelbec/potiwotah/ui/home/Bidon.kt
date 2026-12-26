@@ -20,6 +20,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -46,13 +47,19 @@ fun Bidon(totalMl: Int, goalMl: Int, animated: Boolean, modifier: Modifier) {
     Box(modifier.semantics {
         contentDescription = "Bidon : ${formatNumber(totalMl)} ml sur ${formatNumber(goalMl)}"
     }, contentAlignment = Alignment.Center) {
-        BottleDrawing(level, phase, Modifier.fillMaxSize())
+        BottleDrawing(level, phase, Modifier.fillMaxSize(), translucent = true)
         SingleLineValue("${totalMl * 100 / goalMl.coerceAtLeast(1)} %", MaterialTheme.typography.titleLarge.copy(color = Ink))
     }
 }
 
 @Composable
-internal fun BottleDrawing(level: Float, phase: Float, modifier: Modifier, bodyTop: Dp? = null) {
+internal fun BottleDrawing(
+    level: Float,
+    phase: Float,
+    modifier: Modifier,
+    bodyTop: Dp? = null,
+    translucent: Boolean = false,
+) {
     Canvas(modifier) {
         val w = size.width
         val h = size.height
@@ -70,7 +77,6 @@ internal fun BottleDrawing(level: Float, phase: Float, modifier: Modifier, bodyT
         val body = Path().apply {
             addRoundRect(RoundRect(line, top, w - line, h - line, CornerRadius(w * .27f)))
         }
-        drawPath(body, Color(0xFFEDFCFF))
         clipPath(body) {
             val y = h - (h - top) * level
             val wave = Path().apply {
@@ -82,7 +88,11 @@ internal fun BottleDrawing(level: Float, phase: Float, modifier: Modifier, bodyT
                 lineTo(w, h)
                 close()
             }
-            drawPath(wave, Color(0xFF43C5F5))
+            // Deux zones distinctes pour laisser voir le décor même sous l’eau.
+            clipPath(wave, clipOp = ClipOp.Difference) {
+                drawRect(Color(0xFFEDFCFF), alpha = if (translucent) .78f else 1f)
+            }
+            drawPath(wave, Color(0xFF43C5F5), alpha = if (translucent) .87f else 1f)
             repeat(7) {
                 val tick = top + (h - top) * (it + 1) / 8
                 val length = if (it % 2 == 0) .14f else .08f

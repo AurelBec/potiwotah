@@ -7,7 +7,9 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
 ## Où on en est
 
 - Ambiances du 26 décembre, à vérifier sur téléphone dans « Fêtes et saisons ». Essayer
-  les aperçus en debug uniquement, définir l’anniversaire aujourd’hui, couper le décor puis relancer l’app.
+  en debug les choix « Ambiance » et « Moment » sur l’accueil, les menus et le widget.
+  Vérifier la continuité de la couleur du sol sous les commandes. Relancer, puis choisir
+  « Revenir en direct », définir l’anniversaire aujourd’hui et couper le décor.
   Vérifier le retour au décor classique, les quatre formats du widget et la lisibilité
   de la barre d’état. Les deux interrupteurs sont indépendants. Les futurs accessoires
   liront `LocalAmbiences.current.cats` et, pour le widget, `AmbienceSettings.resolve(now).cats`.
