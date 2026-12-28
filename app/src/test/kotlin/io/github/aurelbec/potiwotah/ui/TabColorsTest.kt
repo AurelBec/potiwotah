@@ -10,7 +10,7 @@ import kotlin.math.max
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class IslandColorsTest {
+class TabColorsTest {
     private fun contrast(a: Color, b: Color): Float {
         val (dark, light) = listOf(a.luminance(), b.luminance()).sorted()
         return (light + .05f) / (dark + .05f)
@@ -21,22 +21,25 @@ class IslandColorsTest {
     private fun day(season: Season) = (0 until 24 * 60).map { Ambience(season, it, null).landscape() }
 
     @Test
-    fun `les onglets restent lisibles en toute saison et à toute heure`() {
+    fun `les textes restent lisibles sur la mer et sur le sable en toute saison et à toute heure`() {
         for (season in Season.entries) day(season).forEachIndexed { minute, landscape ->
-            val colors = landscape.island()
+            val sea = Color(landscape.sea)
+            val shore = Color(landscape.shore)
+            val colors = landscape.tabs()
             val at = "$season à $minute min"
-            assertTrue(at, contrast(colors.content, colors.container) >= 4.5f)
+            assertTrue(at, contrast(colors.content, sea) >= 4.5f)
             assertTrue(at, contrast(colors.content, colors.indicator) >= 4.5f)
-            assertTrue(at, contrast(colors.indicator, colors.container) >= 1.2f)
+            assertTrue(at, contrast(colors.indicator, sea) >= 1.2f)
+            assertTrue(at, contrast(inkOn(shore), shore) >= 4.5f)
         }
     }
 
     @Test
     fun `la pastille ne change jamais de teinte d'un coup`() {
         for (season in Season.entries) day(season).zipWithNext { before, after ->
-            // Quand le sol passe du clair au sombre, tout le texte de l'accueil bascule en même temps.
-            if (inkOn(Color(before.shore)) == Color.White != (inkOn(Color(after.shore)) == Color.White)) return@zipWithNext
-            assertTrue("$season", gap(before.island().indicator, after.island().indicator) < .02f)
+            // Quand la mer passe du clair au sombre, le texte des onglets bascule en même temps.
+            if (before.tabs().content == Color.White != (after.tabs().content == Color.White)) return@zipWithNext
+            assertTrue("$season", gap(before.tabs().indicator, after.tabs().indicator) < .02f)
         }
     }
 }

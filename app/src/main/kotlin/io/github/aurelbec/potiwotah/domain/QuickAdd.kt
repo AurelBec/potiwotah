@@ -38,6 +38,7 @@ data class Appearance(
     val encouragements: Boolean = true,
     val haptics: Boolean = true,
     val animations: Boolean = true,
+    val photoGestures: Boolean = true,
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val widgetShowsCat: Boolean = true,
     val widgetButtons: Set<Vessel> = Vessel.entries.toSet(),

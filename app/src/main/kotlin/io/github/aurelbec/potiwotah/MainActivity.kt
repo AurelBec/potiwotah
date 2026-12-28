@@ -1,51 +1,42 @@
 package io.github.aurelbec.potiwotah
 
-import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import io.github.aurelbec.potiwotah.ui.IslandColors
 import io.github.aurelbec.potiwotah.ui.LocalAmbiences
-import io.github.aurelbec.potiwotah.ui.island
+import io.github.aurelbec.potiwotah.ui.Sea
 import io.github.aurelbec.potiwotah.ui.rememberAmbiences
+import io.github.aurelbec.potiwotah.ui.rememberTide
 import io.github.aurelbec.potiwotah.ui.landscape
+import io.github.aurelbec.potiwotah.ui.tabs
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -71,18 +62,17 @@ class MainActivity : ComponentActivity() {
             val dark = isDark(appearance.theme)
             var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
             val ambiences = rememberAmbiences(container.clock, appearance.ambience)
-            val landscape = ambiences.scenery?.landscape().takeIf { tab == Tab.HOME }
-            val statusDark = landscape?.lightText ?: dark
-            // Le sol de l'accueil descend sous les boutons d'Android.
-            val navigationDark = landscape?.let {
-                inkOn(androidx.compose.ui.graphics.Color(it.shore)) == androidx.compose.ui.graphics.Color.White
-            } ?: dark
+            val landscape = ambiences.scenery?.landscape()
+            val statusDark = landscape?.lightText?.takeIf { tab == Tab.HOME } ?: dark
+            // La mer descend sous les boutons d'Android, sur les trois onglets.
+            val navigationDark = landscape?.let { inkOn(Color(it.sea)) == Color.White } ?: dark
             // Le thème choisi dans les réglages peut différer de celui du téléphone : les icônes des
             // barres système suivent celui de l'app.
             LaunchedEffect(navigationDark, statusDark) {
+                val clear = Color.Transparent.toArgb()
                 enableEdgeToEdge(
-                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { statusDark },
-                    navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { navigationDark },
+                    statusBarStyle = SystemBarStyle.auto(clear, clear) { statusDark },
+                    navigationBarStyle = SystemBarStyle.auto(clear, clear) { navigationDark },
                 )
             }
             CompositionLocalProvider(LocalAmbiences provides ambiences) {
@@ -100,15 +90,19 @@ private enum class Tab(val icon: Int, val label: String) {
 
 @Composable
 private fun PotiwotahRoot(container: AppContainer, appearance: Appearance, tab: Tab, select: (Tab) -> Unit) {
-    val sky = LocalAmbiences.current.scenery?.landscape()?.let { androidx.compose.ui.graphics.Color(it.sky) }
+    val scene = LocalAmbiences.current.scenery
+    val sky = scene?.landscape()?.let { Color(it.sky) }
         ?: skyColor(isDark(appearance.theme))
     Scaffold(
         containerColor = if (tab == Tab.HOME) sky else MaterialTheme.colorScheme.background,
-        bottomBar = { TabIsland(tab, select) },
+        bottomBar = { TabBar(tab, select) },
     ) { padding ->
-        // Le contenu va jusqu'en bas et passe derrière l'îlot : chaque écran réserve [bottomInset] à sa façon.
+        // Le contenu va jusqu'en bas et passe sous la mer : chaque écran réserve [bottomInset] à sa façon.
         val direction = LocalLayoutDirection.current
         val bottomInset = padding.calculateBottomPadding()
+        // Avec les 16 dp des pages, garder 34 dp pour la voile au sommet de la vague.
+        val pageBottomInset = if (scene != null) bottomInset + 18.dp else bottomInset
+        val tide = rememberTide(tab == Tab.HOME, bottomInset, living = scene != null && appearance.ambience.living)
         Box(
             Modifier.fillMaxSize().padding(
                 start = padding.calculateStartPadding(direction),
@@ -118,10 +112,10 @@ private fun PotiwotahRoot(container: AppContainer, appearance: Appearance, tab: 
         ) {
             when (tab) {
                 Tab.HOME -> HomeScreen(
-                    viewModel { HomeViewModel(container.hydrationRepository, container.preferences) }, bottomInset,
+                    viewModel { HomeViewModel(container.hydrationRepository, container.preferences) }, bottomInset, tide,
                 )
                 Tab.STATS -> StatsScreen(
-                    viewModel { StatsViewModel(container.hydrationRepository, container.clock) }, appearance, bottomInset,
+                    viewModel { StatsViewModel(container.hydrationRepository, container.clock) }, appearance, pageBottomInset,
                 )
                 Tab.SETTINGS -> SettingsScreen(
                     viewModel {
@@ -132,51 +126,32 @@ private fun PotiwotahRoot(container: AppContainer, appearance: Appearance, tab: 
                             container.historyExporter,
                         )
                     },
-                    bottomInset,
+                    pageBottomInset,
                     debugTools = container.debugTools.takeIf { BuildConfig.DEBUG },
                 )
             }
+            if (tab != Tab.HOME) Sea(tide, beach = false, Modifier.matchParentSize())
         }
     }
 }
 
-/** Les onglets, dans un îlot aux couleurs du décor. Seul l'onglet ouvert affiche son nom. */
+/** Les onglets, posés sur la mer du décor. Décor coupé, la barre garde les couleurs du thème. */
 @Composable
-private fun TabIsland(tab: Tab, select: (Tab) -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val colors = LocalAmbiences.current.scenery?.landscape()?.island()
-        ?: IslandColors(scheme.surfaceContainerHigh, scheme.onSurface, scheme.secondaryContainer)
-    Box(
-        Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, top = 6.dp, end = 16.dp, bottom = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Surface(shape = CircleShape, color = colors.container, contentColor = colors.content, shadowElevation = 6.dp) {
-            Row(Modifier.padding(6.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Tab.entries.forEach { item ->
-                    val open = item == tab
-                    Row(
-                        Modifier
-                            // Avec une très grande police, le nom se tronque au lieu de pousser les autres onglets.
-                            .then(if (open) Modifier.weight(1f, fill = false) else Modifier)
-                            .clip(CircleShape)
-                            .then(if (open) Modifier.background(colors.indicator) else Modifier)
-                            .selectable(open, role = Role.Tab) { select(item) }
-                            .heightIn(min = 48.dp)
-                            .widthIn(min = 66.dp)
-                            .padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(painterResource(item.icon), item.label.takeUnless { open }, Modifier.size(26.dp))
-                        if (open) {
-                            Text(
-                                item.label, style = MaterialTheme.typography.titleMedium,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-            }
+private fun TabBar(tab: Tab, select: (Tab) -> Unit) {
+    val colors = LocalAmbiences.current.scenery?.landscape()?.tabs()
+    NavigationBar(containerColor = if (colors == null) NavigationBarDefaults.containerColor else Color.Transparent) {
+        Tab.entries.forEach { item ->
+            NavigationBarItem(
+                selected = tab == item,
+                onClick = { select(item) },
+                icon = { Icon(painterResource(item.icon), null, Modifier.size(26.dp)) },
+                label = { Text(item.label) },
+                colors = if (colors == null) NavigationBarItemDefaults.colors() else NavigationBarItemDefaults.colors(
+                    selectedIconColor = colors.content, selectedTextColor = colors.content,
+                    indicatorColor = colors.indicator,
+                    unselectedIconColor = colors.content, unselectedTextColor = colors.content,
+                ),
+            )
         }
     }
 }

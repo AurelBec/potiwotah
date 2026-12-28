@@ -85,6 +85,7 @@ class UserPreferences(
             prefs[ENCOURAGEMENTS] = updated.encouragements
             prefs[HAPTICS] = updated.haptics
             prefs[ANIMATIONS] = updated.animations
+            prefs[PHOTO_GESTURES] = updated.photoGestures
             val simulation = updated.ambience.simulation.stored
             if (simulation == null) prefs.remove(SIMULATION) else prefs[SIMULATION] = simulation
             prefs[SCENERY] = updated.ambience.scenery
@@ -109,6 +110,7 @@ class UserPreferences(
         val ENCOURAGEMENTS = booleanPreferencesKey("encouragements")
         val HAPTICS = booleanPreferencesKey("haptics")
         val ANIMATIONS = booleanPreferencesKey("animations")
+        val PHOTO_GESTURES = booleanPreferencesKey("photo_gestures")
         val SIMULATION = stringPreferencesKey("debug_scene")
         val SCENERY = booleanPreferencesKey("scenery")
         val LIVING_SCENERY = booleanPreferencesKey("living_scenery")
@@ -136,6 +138,7 @@ class UserPreferences(
                 encouragements = this[ENCOURAGEMENTS] ?: defaults.encouragements,
                 haptics = this[HAPTICS] ?: defaults.haptics,
                 animations = this[ANIMATIONS] ?: defaults.animations,
+                photoGestures = this[PHOTO_GESTURES] ?: defaults.photoGestures,
                 ambience = AmbienceSettings(
                     simulation = SceneSimulation.fromStored(this[SIMULATION]),
                     scenery = this[SCENERY] ?: defaults.ambience.scenery,

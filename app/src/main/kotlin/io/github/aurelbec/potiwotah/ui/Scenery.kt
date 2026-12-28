@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -82,17 +84,13 @@ internal fun Ambience.landscape(): Landscape {
     }
 }
 
-/** Les couleurs de l'îlot des onglets : son fond, son texte et la pastille de l'onglet ouvert. */
-internal data class IslandColors(val container: Color, val content: Color, val indicator: Color)
+/** Les couleurs des onglets posés sur la mer : leur texte et la pastille de l'onglet ouvert. */
+internal data class TabColors(val content: Color, val indicator: Color)
 
-/** L'îlot reprend le sol du décor. La pastille est toujours teintée par la mer. */
-internal fun Landscape.island(): IslandColors {
-    val white = 0xffffffff.toInt()
-    val darkShore = inkOn(Color(shore)) == Color.White
-    val container = if (darkShore) mix(shore, 0xff000000.toInt(), .28f) else mix(shore, white, .5f)
-    // La nuit, la mer est aussi sombre que l'îlot : on l'éclaircit pour que la pastille se voie.
-    val indicator = if (darkShore) mix(container, mix(sea, white, .35f), .5f) else mix(container, sea, .3f)
-    return IslandColors(Color(container), inkOn(Color(container)), Color(indicator))
+internal fun Landscape.tabs(): TabColors {
+    val content = inkOn(Color(sea))
+    val indicator = if (content == Color.White) mix(sea, 0xff000000.toInt(), .28f) else mix(sea, -1, .5f)
+    return TabColors(content, Color(indicator))
 }
 
 @Composable
@@ -115,6 +113,45 @@ internal fun Scenery(scene: Ambience, living: Boolean, modifier: Modifier, compa
     val time = sceneryTime(living)
     Canvas(modifier.clipToBounds()) {
         drawIntoCanvas { art.draw(it.nativeCanvas, size.width, size.height, time.value) }
+    }
+}
+
+/** La marée, partagée par les trois onglets pour que la mer passe de l'un à l'autre sans saut. */
+@Stable
+internal class Tide(low: Float, val time: State<Float>) {
+    /** La hauteur de la mer depuis le bas de l'écran, en pixels. */
+    val level = Animatable(low)
+
+    /** La hauteur voulue par l'accueil, une fois ses contenants placés. */
+    var home by mutableStateOf<Float?>(null)
+    var settled = false
+}
+
+/** Sur l'accueil, la mer monte au niveau des contenants. Ailleurs, elle reste à [low], celui des onglets. */
+@Composable
+internal fun rememberTide(atHome: Boolean, low: Dp, living: Boolean): Tide {
+    val bottom = with(LocalDensity.current) { low.toPx() }
+    val time = sceneryTime(living)
+    val tide = remember(time) { Tide(bottom, time) }
+    val target = if (atHome) tide.home else bottom
+    LaunchedEffect(tide, target) {
+        if (target == null) return@LaunchedEffect
+        // À l'ouverture de l'appli, la mer est déjà en place.
+        if (living && tide.settled) tide.level.animateTo(target, tween(900)) else tide.level.snapTo(target)
+        tide.settled = true
+    }
+    return tide
+}
+
+/** La mer du bas de l'écran. [beach] mouille le sable devant elle ; sur une page, il n'y a pas de sable. */
+@Composable
+internal fun Sea(tide: Tide, beach: Boolean, modifier: Modifier) {
+    val scene = LocalAmbiences.current.scenery ?: return
+    val art = remember(scene) { LandscapeArt(scene, scene.landscape(), compact = false, living = true) }
+    Canvas(modifier) {
+        drawIntoCanvas {
+            art.drawSea(it.nativeCanvas, size.width, size.height, density, tide.level.value, tide.time.value, beach)
+        }
     }
 }
 
@@ -149,6 +186,7 @@ private const val GUST_PERIOD = 9f
 
 private val festive = intArrayOf(0xffff686e.toInt(), 0xffffc343.toInt(), 0xff75e5c4.toInt(), 0xff9d83ed.toInt())
 private val tricolor = intArrayOf(0xff6c9cff.toInt(), -1, 0xffff6a73.toInt())
+private val deadLeaves = intArrayOf(0xffee7331.toInt(), 0xffc9482e.toInt(), 0xfff2b33d.toInt())
 private val ink = 0xff172e50.toInt()
 
 private fun wrap(value: Float, size: Float) = value.mod(size)
@@ -207,6 +245,10 @@ private class LandscapeArt(val scene: Ambience, val palette: Landscape, val comp
     private val horizon = artHeight * .54f
     private val base = if (compact) 88f else 296f
     private val sky = LinearGradient(0f, 0f, 0f, horizon, palette.sky, palette.horizon, Shader.TileMode.CLAMP)
+
+    // Les plans de sol éloignés prennent la teinte de l'horizon.
+    private val far = mix(mix(palette.shore, palette.horizon, .45f), ink, .08f)
+    private val middle = mix(mix(palette.shore, palette.horizon, .22f), ink, .04f)
 
     private fun wind(t: Float, x: Float) =
         if (!living) 0f else .3f * sin(t * 1.3f - x * .012f) + .15f * sin(t * 2.7f - x * .03f) + 1.1f * gust(t - x * .004f)
@@ -271,12 +313,10 @@ private class LandscapeArt(val scene: Ambience, val palette: Landscape, val comp
     fun draw(c: Canvas, width: Float, pixels: Float, t: Float) = c.scaled(width, pixels) {
         c.heavens(t)
         c.at(0f, horizon, sy = if (compact) .53f else 1f) { c.terrain(t) }
-        c.sea(t)
-        c.shape(palette.shore) {
-            moveTo(0f, artHeight * .87f)
-            cubicTo(106f, artHeight * .78f, 243f, artHeight * .99f, 380f, artHeight * .86f)
-            lineTo(380f, artHeight)
-            lineTo(0f, artHeight)
+        c.beach(t)
+        if (compact) {
+            c.wetSand(380f, artHeight * .8f, artHeight, .55f, t)
+            c.surf(380f, artHeight * .8f, artHeight, .55f, t)
         }
         if (visitors && event == null) c.shoreVisitors(t)
         c.decorations(t)
@@ -285,10 +325,28 @@ private class LandscapeArt(val scene: Ambience, val palette: Landscape, val comp
         if (scene.season != Season.SUMMER || event != null) c.particles(t)
     }
 
+    /** La mer de l'écran, dessinée en dp pour garder la même houle sur tous les écrans. */
+    fun drawSea(c: Canvas, width: Float, height: Float, density: Float, level: Float, t: Float, beach: Boolean) =
+        c.at(0f, 0f, sx = density) {
+            val w = width / density
+            val bottom = height / density
+            val y = bottom - level / density
+            if (beach) c.wetSand(w, y, bottom, 1f, t)
+            c.floaters(w, y, t)
+            c.surf(w, y, bottom, 1f, t)
+            // Les reflets restent près des bords pour ne pas gêner la lecture.
+            repeat(((bottom - y) / 26).toInt()) {
+                val drift = sin(t * .8f + it * 1.9f)
+                val x = (if (it % 2 == 1) 8f else w - 34) + 5 * drift
+                paint.color = tint(-1, .34f + .12f * drift)
+                c.drawRoundRect(x, y + 28 + it * 26, x + 16 + it % 3 * 6, y + 30.6f + it * 26, 1.3f, 1.3f, paint)
+            }
+        }
+
     private fun Canvas.heavens(t: Float) {
         paint.color = -1
         paint.shader = sky
-        // La houle descend un peu sous l'horizon : le ciel déborde pour ne pas laisser de trou.
+        // La plage descend un peu sous l'horizon : le ciel déborde pour ne pas laisser de trou.
         drawRect(0f, 0f, 380f, horizon + 14, paint)
         paint.shader = null
         val y = if (compact) 36f else if (scene.night) 93f else {
@@ -423,7 +481,7 @@ private class LandscapeArt(val scene: Ambience, val palette: Landscape, val comp
             Season.SPRING, Season.AUTUMN -> {
                 val foliage = if (scene.season == Season.SPRING) 0xffffacbc.toInt() else 0xfff3813c.toInt()
                 val shade = if (scene.night) .52f else .10f
-                shape(palette.shore) {
+                shape(far) {
                     moveTo(0f, -15f)
                     cubicTo(77f, -82f, 230f, 34f, 380f, -41f)
                     lineTo(380f, 8f)
@@ -481,36 +539,165 @@ private class LandscapeArt(val scene: Ambience, val palette: Landscape, val comp
                 val pulse = if (living) .5f + .5f * sin(t * 1.8f) else .5f
                 halo(0f, -63f, 20 + 5 * pulse, 0xffffe27a.toInt(), .45f + .3f * pulse)
                 at(0f, -63f, if (living) .07f * sin(t * 1.1f) else 0f, .95f + .1f * pulse) {
-                    shape(0xffffd84f.toInt()) {
-                        repeat(10) {
-                            val r = if (it % 2 == 0) 9f else 4f
-                            val angle = it * TAU / 10 - TAU / 4
-                            if (it == 0) moveTo(r * cos(angle), r * sin(angle)) else lineTo(r * cos(angle), r * sin(angle))
-                        }
-                    }
+                    star(0xffffd84f.toInt())
                 }
             }
         }
     }
 
-    private fun Canvas.sea(t: Float) {
-        fun swell(offset: Int) = if (living) (if (compact) 1.5f else 3.5f) * sin(t * .9f + offset * 2) else 0f
-        shape(palette.sea) {
-            moveTo(0f, horizon)
-            quadTo(83f, horizon - 13 + swell(0), 184f, horizon + swell(1) * .5f)
-            quadTo(269f, horizon + 12 + swell(2), 380f, horizon - 2)
+    private fun Canvas.star(color: Int) = shape(color) {
+        repeat(10) {
+            val r = if (it % 2 == 0) 9f else 4f
+            val angle = it * TAU / 10 - TAU / 4
+            if (it == 0) moveTo(r * cos(angle), r * sin(angle)) else lineTo(r * cos(angle), r * sin(angle))
+        }
+    }
+
+    /** Trois plans de sable, de neige ou d'herbe, de l'horizon jusqu'aux pieds du chat. */
+    private fun Canvas.beach(t: Float) {
+        shape(far) {
+            moveTo(0f, horizon - 1)
+            quadTo(95f, horizon - 7, 190f, horizon + 2)
+            quadTo(285f, horizon + 11, 380f, horizon - 2)
             lineTo(380f, artHeight)
             lineTo(0f, artHeight)
         }
-        repeat(13) {
-            val drift = if (living) sin(t * .8f + it * 1.9f) else 0f
-            val x = it * 87 % 380 + 9 * drift
-            val y = horizon + artHeight * (.04f + it * 17 % 28 / 100f)
-            paint.color = tint(-1, .48f + .16f * drift)
-            drawRoundRect(x, y, x + (22 + it % 4 * 6) * (1 + .3f * drift), y + 2.6f, 2f, 2f, paint)
+        shape(middle) {
+            moveTo(0f, horizon + artHeight * .1f)
+            cubicTo(90f, horizon + artHeight * .02f, 210f, horizon + artHeight * .15f, 380f, horizon + artHeight * .06f)
+            lineTo(380f, artHeight)
+            lineTo(0f, artHeight)
         }
-        if (visitors && event == null && scene.season == Season.SUMMER) {
-            at(wrap(240 + t * 5, 470f) - 45, horizon + 7 + 1.5f * sin(t * 1.4f), .06f * sin(t * 1.1f), .85f) {
+        repeat(if (compact) 5 else 11) {
+            val x = it * 87f % 380
+            val y = horizon + artHeight * (.12f + it * 7 % 11 / 60f)
+            line(mix(middle, ink, .16f), 1.8f) {
+                moveTo(x, y)
+                quadTo(x + 9, y - 4, x + 18, y)
+                quadTo(x + 27, y + 4, x + 36, y)
+            }
+        }
+        // Le premier plan a la couleur du fond des commandes : le sol continue sans couture sous le décor.
+        shape(palette.shore) {
+            moveTo(0f, artHeight * .8f)
+            cubicTo(106f, artHeight * .72f, 243f, artHeight * .92f, 380f, artHeight * .79f)
+            lineTo(380f, artHeight)
+            lineTo(0f, artHeight)
+        }
+        // Chaque fusée éclaire brièvement le sol.
+        if (fireworks && living) repeat(3) { i ->
+            val burst = Burst(t, i)
+            if (burst.open > 0) halo(
+                burst.x, horizon + 45, 110f, lights[burst.seed % lights.size], .5f * (1 - burst.open).pow(2),
+            )
+        }
+        if (!compact && event == null) seasonalFinds(t)
+    }
+
+    private fun Canvas.seasonalFinds(t: Float) {
+        when (scene.season) {
+            Season.WINTER -> at(216f, 292f, sx = .95f) {
+                val scarf = 0xffff686e.toInt()
+                line(0xff75434a.toInt(), 2f) {
+                    moveTo(-12f, -24f); lineTo(-25f, -33f)
+                    moveTo(12f, -24f); lineTo(25f, -33f)
+                }
+                disc(0f, -8f, 15f, -1)
+                disc(0f, -28f, 11f, -1)
+                disc(0f, -43f, 8f, -1)
+                disc(-3f, -45f, 1.2f, ink)
+                disc(3f, -45f, 1.2f, ink)
+                shape(0xffff8530.toInt()) { moveTo(0f, -43f); lineTo(9f, -41f); lineTo(0f, -40f) }
+                line(scarf, 3.5f) { moveTo(-8f, -36f); quadTo(0f, -32f, 8f, -36f); moveTo(5f, -35f); lineTo(8f, -25f) }
+                disc(0f, -27f, 1.3f, ink)
+                disc(0f, -21f, 1.3f, ink)
+            }
+            Season.SPRING -> repeat(9) { i ->
+                val x = floatArrayOf(18f, 38f, 232f, 250f, 266f, 12f, 245f, 368f, 30f)[i]
+                val y = floatArrayOf(262f, 280f, 268f, 292f, 276f, 318f, 322f, 262f, 345f)[i]
+                val petals = intArrayOf(0xffff8fb0.toInt(), -1, 0xffb79bf0.toInt())[i % 3]
+                at(x, y, wind(t, x) * .25f, .8f + i % 3 * .15f) {
+                    line(0xff4d9a5b.toInt(), 2f) { moveTo(0f, 0f); lineTo(0f, -13f) }
+                    repeat(5) { disc(4.2f * cos(it * TAU / 5), -16 + 4.2f * sin(it * TAU / 5), 3.3f, petals) }
+                    disc(0f, -16f, 2.5f, 0xffffd84f.toInt())
+                }
+            }
+            Season.SUMMER -> {
+                val shell = 0xfffff1df.toInt()
+                at(216f, 330f, .3f) { star(0xffff947e.toInt()) }
+                at(22f, 330f, -.25f, .95f) {
+                    shape(shell) {
+                        moveTo(0f, 0f); cubicTo(-13f, -3f, -11f, -15f, 0f, -15f); cubicTo(11f, -15f, 13f, -3f, 0f, 0f)
+                    }
+                    line(0xffe0a98f.toInt(), 1.2f) {
+                        for (x in intArrayOf(-6, 0, 6)) { moveTo(0f, -1f); lineTo(x.toFloat(), if (x == 0) -14f else -12f) }
+                    }
+                }
+                at(218f, 272f, .06f, .8f) {
+                    shape(0xffd9553f.toInt()) { moveTo(-15f, 0f); lineTo(-11f, -20f); lineTo(11f, -20f); lineTo(15f, 0f) }
+                    line(shell, 2.5f) { moveTo(-12.5f, -12f); lineTo(12.5f, -12f) }
+                    line(ink, 1.5f) { moveTo(-11f, -20f); quadTo(0f, -36f, 11f, -20f) }
+                }
+            }
+            Season.AUTUMN -> {
+                repeat(9) { i ->
+                    val x = floatArrayOf(14f, 30f, 44f, 236f, 252f, 268f, 244f, 20f, 262f)[i]
+                    val y = floatArrayOf(300f, 312f, 298f, 300f, 312f, 298f, 330f, 340f, 322f)[i]
+                    at(x, y, i.toFloat()) { oval(0f, 0f, 8f, 3.6f, deadLeaves[i % 3]) }
+                }
+                at(218f, 288f, sx = 1.05f) {
+                    shape(0xfffff1df.toInt()) {
+                        moveTo(-4f, 0f); quadTo(-3f, -10f, -4f, -14f); lineTo(4f, -14f); quadTo(3f, -10f, 4f, 0f)
+                    }
+                    shape(deadLeaves[1]) {
+                        moveTo(-14f, -12f); quadTo(-12f, -28f, 0f, -28f); quadTo(12f, -28f, 14f, -12f)
+                    }
+                    disc(-5f, -19f, 2f, -1)
+                    disc(4f, -22f, 2.3f, -1)
+                    disc(7f, -15f, 1.5f, -1)
+                }
+            }
+        }
+    }
+
+    private fun crest(x: Float, t: Float) = 4 * sin(x * .026f + t * .9f) + 1.6f * sin(x * .06f - t * .6f)
+
+    /** Une nappe d'eau dont la crête ondule autour de [y], jusqu'à [bottom]. */
+    private fun Canvas.wave(width: Float, y: Float, bottom: Float, size: Float, t: Float, color: Int) = shape(color) {
+        moveTo(0f, bottom)
+        for (step in 0..ceil(width / 10).toInt()) lineTo(step * 10f, y + size * crest(step * 10f, t))
+        lineTo(width, bottom)
+    }
+
+    private fun Canvas.wetSand(width: Float, y: Float, bottom: Float, size: Float, t: Float) {
+        val reach = 13 + 3 * sin(t * .7f).coerceAtLeast(0f)
+        wave(width, y - reach * size, bottom, size, t, mix(palette.shore, ink, .14f))
+    }
+
+    /** L'écume, l'eau peu profonde puis la mer. */
+    private fun Canvas.surf(width: Float, y: Float, bottom: Float, size: Float, t: Float) {
+        wave(width, y + (1.2f * sin(t * .7f) - 4) * size, bottom, size, t, tint(-1, .75f))
+        wave(width, y, bottom, size, t, mix(palette.sea, -1, .28f))
+        wave(width, y + 9 * size, bottom, size, t, palette.sea)
+    }
+
+    /** Ce qui flotte sur la crête, à moitié caché par la première vague. */
+    private fun Canvas.floaters(width: Float, y: Float, t: Float) {
+        fun float(start: Float, speed: Float, size: Float, sink: Float = 0f, draw: () -> Unit) {
+            val x = wrap(start + t * speed, width + 80) - 40
+            at(x, y - 5 + sink + crest(x, t), .1f * cos(x * .026f + t * .9f), size, draw = draw)
+        }
+        when (scene.season) {
+            Season.WINTER -> repeat(2) { i ->
+                float(70f + i * 215, 2f, .9f) {
+                    shape(-1) { moveTo(-20f, 4f); lineTo(-15f, -7f); lineTo(-3f, -10f); lineTo(12f, -6f); lineTo(19f, 4f) }
+                    shape(0xffc6e3f3.toInt()) { moveTo(-20f, 4f); lineTo(19f, 4f); lineTo(14f, 9f); lineTo(-16f, 9f) }
+                }
+            }
+            Season.SPRING -> repeat(4) { i ->
+                float(30f + i * 105, 3f, 1f, sink = 2f) { oval(0f, 0f, 6f, 3f, if (i % 2 == 1) 0xffffb3cc.toInt() else -1) }
+            }
+            Season.SUMMER -> float(250f, 5f, .5f) {
                 shape(0xffa14e3e.toInt()) { moveTo(-22f, 0f); lineTo(22f, 0f); lineTo(13f, 11f); lineTo(-13f, 11f) }
                 shape(0xfffff8e0.toInt()) { moveTo(-2f, -42f); lineTo(-2f, -3f); lineTo(-21f, -3f) }
                 shape(0xffff7661.toInt()) { moveTo(2f, -36f); lineTo(2f, -3f); lineTo(20f, -3f) }
@@ -519,13 +706,12 @@ private class LandscapeArt(val scene: Ambience, val palette: Landscape, val comp
                     disc(17f, -5f, 2.6f, 0xfffff1b8.toInt())
                 }
             }
-        }
-        // Chaque fusée éclaire brièvement la mer.
-        if (fireworks && living) repeat(3) { i ->
-            val burst = Burst(t, i)
-            if (burst.open > 0) halo(
-                burst.x, horizon + 45, 110f, lights[burst.seed % lights.size], .5f * (1 - burst.open).pow(2),
-            )
+            Season.AUTUMN -> repeat(3) { i ->
+                float(40f + i * 140, 4f, 1f, sink = 2f) {
+                    shape(deadLeaves[i]) { moveTo(-11f, 0f); quadTo(0f, -9f, 12f, -1f); quadTo(0f, 7f, -11f, 0f) }
+                    line(0xff75434a.toInt(), 1f) { moveTo(-14f, 1f); lineTo(8f, -1f) }
+                }
+            }
         }
     }
 

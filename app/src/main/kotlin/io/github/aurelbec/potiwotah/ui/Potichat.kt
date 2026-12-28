@@ -105,6 +105,13 @@ fun AnimatedCat(stage: MascotStage, appearance: Appearance, reaction: Int, modif
         return
     }
     var taps by remember { mutableIntStateOf(0) }
+    val interactive = modifier.clickable(
+        interactionSource = null, indication = null, onClickLabel = "Faire réagir le chat",
+    ) { taps++; onTap() }
+    if (appearance.catStyle == CatStyle.PHOTO && appearance.photoGestures) {
+        PhotoGestureCat(stage, reaction, taps, interactive)
+        return
+    }
     val bounce = remember { Animatable(0f) }
     var blinking by remember { mutableStateOf(false) }
     var previousIntake by remember { mutableIntStateOf(reaction) }
@@ -133,10 +140,10 @@ fun AnimatedCat(stage: MascotStage, appearance: Appearance, reaction: Int, modif
             expression = null
         }
     }
-    val target = modifier.graphicsLayer {
+    val target = interactive.graphicsLayer {
         translationY = -10.dp.toPx() * bounce.value
         rotationZ = -4f * bounce.value
-    }.clickable(interactionSource = null, indication = null, onClickLabel = "Faire réagir le chat") { taps++; onTap() }
+    }
     if (appearance.catStyle == CatStyle.PHOTO) {
         AnimatedPhoto(stage, blinking, expression, target)
         return

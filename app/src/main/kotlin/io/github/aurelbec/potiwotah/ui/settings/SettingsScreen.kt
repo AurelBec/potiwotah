@@ -209,7 +209,7 @@ private enum class SettingsPage(val icon: Int, private val title: String) {
 }
 
 /**
- * [bottomInset] laisse la fin de la page défiler au-dessus de l'îlot des onglets.
+ * [bottomInset] laisse la fin de la page défiler au-dessus de la mer et des onglets.
  * [debugTools] n'est fourni que dans les builds debug.
  */
 @Composable
@@ -662,6 +662,14 @@ private fun AmbiancePage(
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     SwitchRow("Animations", "${appearance.name} et la vague dans le bidon", appearance.animations) { value ->
         update { it.copy(animations = value) }
+    }
+    if (appearance.catStyle == CatStyle.PHOTO && appearance.animations) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        SwitchRow(
+            "Gestes photo",
+            "Un geste au toucher ou après une prise. Désactive pour garder les mimiques.",
+            appearance.photoGestures,
+        ) { value -> update { it.copy(photoGestures = value) } }
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     SwitchRow("Décor vivant", "Le vent, la mer, les guirlandes et quelques surprises", appearance.ambience.living) { value ->

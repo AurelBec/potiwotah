@@ -27,16 +27,27 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -77,6 +88,8 @@ import io.github.aurelbec.potiwotah.ui.theme.skyColor
 import io.github.aurelbec.potiwotah.ui.LivingSky
 import io.github.aurelbec.potiwotah.ui.LocalAmbiences
 import io.github.aurelbec.potiwotah.ui.Scenery
+import io.github.aurelbec.potiwotah.ui.Sea
+import io.github.aurelbec.potiwotah.ui.Tide
 import io.github.aurelbec.potiwotah.ui.landscape
 import io.github.aurelbec.potiwotah.ui.vibrateForIntake
 import kotlinx.coroutines.Job
@@ -143,9 +156,9 @@ class HomeViewModel(
     }
 }
 
-/** [bottomInset] est la place de l'îlot des onglets : le sol passe dessous, pas les commandes. */
+/** [bottomInset] est la place des onglets. [tide] porte la mer, derrière les commandes. */
 @Composable
-fun HomeScreen(viewModel: HomeViewModel, bottomInset: Dp) {
+internal fun HomeScreen(viewModel: HomeViewModel, bottomInset: Dp, tide: Tide) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val feedback by viewModel.feedback.collectAsStateWithLifecycle()
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
@@ -193,22 +206,31 @@ fun HomeScreen(viewModel: HomeViewModel, bottomInset: Dp) {
 
     val shore = LocalAmbiences.current.scenery?.landscape()?.shore
     val background = shore?.let { Color(it) } ?: MaterialTheme.colorScheme.background
-    BoxWithConstraints(Modifier.fillMaxSize().background(background).padding(bottom = bottomInset)) {
-        // Le décor s’adapte à la place laissée par les commandes et la taille de police.
-        val compact = maxHeight < 550.dp || LocalDensity.current.fontScale > 1.3f
-        if (maxWidth > maxHeight && maxWidth >= 540.dp) {
-            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).fillMaxHeight()) {
+    Box(Modifier.fillMaxSize().background(background)) {
+        Sea(tide, beach = true, Modifier.matchParentSize())
+        BoxWithConstraints(Modifier.fillMaxSize().padding(bottom = bottomInset)) {
+            // Le décor s’adapte à la place laissée par les commandes et la taille de police.
+            val compact = maxHeight < 550.dp || LocalDensity.current.fontScale > 1.3f
+            if (maxWidth > maxHeight && maxWidth >= 540.dp) {
+                // Le chat est à côté des contenants : la mer reste au niveau des onglets pour ne pas le couvrir.
+                val low = with(LocalDensity.current) { bottomInset.toPx() }
+                SideEffect { tide.home = low }
+                Row(Modifier.fillMaxSize().padding(bottom = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                        HomeHeader(current)
+                        HomeScene(current, bubble, reaction, Modifier.weight(1f), nextGreeting)
+                    }
+                    Controls(current, add, viewModel::undo, tide, compact = true, modifier = Modifier.weight(1f))
+                }
+            } else {
+                Column(Modifier.fillMaxSize()) {
                     HomeHeader(current)
                     HomeScene(current, bubble, reaction, Modifier.weight(1f), nextGreeting)
+                    Controls(
+                        current, add, viewModel::undo, tide, compact, Modifier.fillMaxWidth(),
+                        onVesselsPlaced = { tide.home = it },
+                    )
                 }
-                Controls(current, add, viewModel::undo, shore, compact = true, modifier = Modifier.weight(1f))
-            }
-        } else {
-            Column(Modifier.fillMaxSize()) {
-                HomeHeader(current)
-                HomeScene(current, bubble, reaction, Modifier.weight(1f), nextGreeting)
-                Controls(current, add, viewModel::undo, shore, compact, Modifier.fillMaxWidth())
             }
         }
     }
@@ -296,6 +318,7 @@ private fun HomeScene(state: HomeUiState, bubble: String?, reaction: Int, modifi
                     }
                 }
             }
+            val cat = painterResource(today.stage.picture(state.appearance)).intrinsicSize
             Row(
                 Modifier.fillMaxWidth().weight(1f)
                     .padding(top = 8.dp, bottom = 18.dp),
@@ -303,9 +326,19 @@ private fun HomeScene(state: HomeUiState, bubble: String?, reaction: Int, modifi
             ) {
                 AnimatedCat(
                     today.stage, state.appearance,
-                    reaction, Modifier.weight(1.7f).fillMaxHeight(), onTap,
+                    reaction,
+                    Modifier.weight(1.7f).fillMaxHeight().drawBehind {
+                        if (scene == null) return@drawBehind
+                        // L'image est centrée dans sa case : l'ombre suit ses pieds.
+                        val scale = minOf(size.width / cat.width, size.height / cat.height)
+                        groundShadow((size.height + cat.height * scale) / 2, 66.dp)
+                    },
+                    onTap,
                 )
-                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().drawBehind { if (scene != null) groundShadow(size.height, 46.dp) },
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
                     Bidon(today.totalMl, today.goalMl, state.appearance.animations,
                         Modifier.fillMaxWidth(0.75f).fillMaxHeight(0.78f).rotate(6f))
                 }
@@ -314,17 +347,29 @@ private fun HomeScene(state: HomeUiState, bubble: String?, reaction: Int, modifi
     }
 }
 
+private fun DrawScope.groundShadow(y: Float, radius: Dp) {
+    val rx = radius.toPx()
+    val ry = 8.dp.toPx()
+    drawOval(Ink, Offset(size.width / 2 - rx, y - ry), Size(rx * 2, ry * 2), alpha = .15f)
+}
+
 @Composable
 private fun Controls(
     state: HomeUiState,
     onAdd: (Vessel) -> Unit,
     onUndo: () -> Unit,
-    shore: Int?,
+    tide: Tide,
     compact: Boolean,
     modifier: Modifier,
+    onVesselsPlaced: (Float) -> Unit = {},
 ) {
     val today = state.today
-    val ink = shore?.let { inkOn(Color(it)) }
+    val palette = LocalAmbiences.current.scenery?.landscape()
+    val ink = palette?.let { inkOn(Color(it.shore)) }
+    // Le texte du bouton suit ce qu'il a derrière lui, même pendant que la marée monte.
+    var undoLevel by remember { mutableFloatStateOf(0f) }
+    val undoUnderWater by remember(tide) { derivedStateOf { tide.level.value > undoLevel } }
+    val undoInk = if (undoUnderWater) palette?.let { inkOn(Color(it.sea)) } else ink
     val totalHeight = with(LocalDensity.current) { (if (compact) 38.sp else 50.sp).toDp() }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.height(totalHeight).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
@@ -352,7 +397,8 @@ private fun Controls(
                 MaterialTheme.typography.bodyMedium.copy(color = ink ?: MaterialTheme.colorScheme.onSurfaceVariant),
             )
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (compact) 3.dp else 10.dp),
+        Row(Modifier.fillMaxWidth().onGloballyPositioned { onVesselsPlaced(it.middleFromBottom()) }
+            .padding(horizontal = 14.dp, vertical = if (compact) 3.dp else 10.dp),
             horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             Vessel.entries.forEach { vessel ->
                 VesselButton(vessel, state.quickAdd.amountOf(vessel), { onAdd(vessel) }, Modifier.weight(1f), compact)
@@ -360,9 +406,10 @@ private fun Controls(
         }
         TextButton(
             onClick = onUndo,
+            modifier = Modifier.onGloballyPositioned { undoLevel = it.middleFromBottom() },
             enabled = today.totalMl > 0,
-            colors = if (ink == null) ButtonDefaults.textButtonColors() else ButtonDefaults.textButtonColors(
-                contentColor = ink, disabledContentColor = ink.copy(alpha = .55f),
+            colors = if (undoInk == null) ButtonDefaults.textButtonColors() else ButtonDefaults.textButtonColors(
+                contentColor = undoInk, disabledContentColor = undoInk.copy(alpha = .55f),
             ),
         ) {
             Icon(painterResource(R.drawable.icon_undo), null)
@@ -370,6 +417,10 @@ private fun Controls(
         }
     }
 }
+
+/** La distance entre le milieu de l'élément et le bas de l'écran. */
+private fun LayoutCoordinates.middleFromBottom() =
+    findRootCoordinates().size.height - positionInRoot().y - size.height / 2f
 
 @Composable
 private fun VesselButton(vessel: Vessel, amountMl: Int, onClick: () -> Unit, modifier: Modifier, compact: Boolean) {

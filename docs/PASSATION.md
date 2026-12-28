@@ -2,16 +2,16 @@
 
 Où en est le travail, pour reprendre sur une autre machine (ou dans une nouvelle session Claude).
 L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITECTURE.md`, section
-« État actuel et suite » : ce fichier ne garde que ce qui n'y est pas. Mis à jour le 27 décembre 2026.
+« État actuel et suite » : ce fichier ne garde que ce qui n'y est pas. Mis à jour le 28 décembre 2026.
 
 ## Où on en est
 
-- Îlot des onglets du 27 décembre, à vérifier sur téléphone (rien n’a tourné sur un appareil). En debug,
-  passer les « Ambiance » et les « Moment » sur les trois onglets : l’îlot et sa pastille suivent le décor.
-  En bas de Stats et de Réglages, la dernière carte doit remonter entièrement au-dessus de l’îlot.
-  Couper « Décor de l’appli » : couleurs du thème, en clair et en sombre. Vérifier les boutons d’Android sur
-  le sol de nuit, la navigation à trois boutons, la plus grande police et TalkBack.
-  Le prototype est dans `docs/preview/barre-fondue/index.html`.
+- Mer en bas (v1.4.0, remplace l’îlot de la v1.3.1), à vérifier sur téléphone. En debug,
+  passer les « Ambiance » et les « Moment » sur les trois onglets : la mer passe derrière les contenants sur
+  l’accueil et descend au ras des onglets ailleurs, sans saut. En bas de Stats et de Réglages, la dernière carte
+  doit remonter au-dessus de la vague. Couper « Décor vivant » : la mer est figée. Couper « Décor de l’appli » :
+  plus de mer en bas, barre aux couleurs du thème. Vérifier la fluidité, la navigation à trois boutons,
+  la plus grande police et TalkBack. Le prototype est dans `docs/preview/plage-inversee/index.html`.
 
 - « Décor vivant » du 27 décembre, à vérifier sur téléphone (rien n’a tourné sur un appareil).
   En debug, passer en revue chaque « Ambiance » à midi et la nuit : fluidité, rythme du vent,
@@ -28,9 +28,14 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
   Vérifier le retour au décor classique, les quatre formats du widget et la lisibilité
   de la barre d’état. Les trois interrupteurs sont indépendants. Les futurs accessoires
   liront `LocalAmbiences.current.cats` et, pour le widget, `AmbienceSettings.resolve(now).cats`.
-  Les six chats photo utilisent les calques de `PhotoFace.kt` sur l’accueil. Vérifier le
-  clignement, la surprise au toucher, le sourire après une prise et le retour à la photo
-  fixe quand les animations sont coupées. La démo autonome est dans `docs/preview/chats-photo/index.html`.
+
+- Sur l’accueil en style Photo, toucher le chat et ajouter une prise qui change son stade.
+  Le nouveau chat doit jouer son geste une fois, même après plusieurs prises rapprochées.
+  Comparer avec `docs/preview/gestes/index.html`, qui lit les mêmes planches que `PhotoGesture.kt`.
+  Le champion ferme un œil quand le pouce est levé et la sirène salue deux fois.
+  Couper « Gestes photo » dans « Potichat et ambiance » pour retrouver les mimiques de
+  `PhotoFace.kt` (démo dans `docs/preview/chats-photo/index.html`). Vérifier que ce choix
+  persiste après redémarrage. Couper « Animations » pour figer le chat et le bidon.
 
 - Dans « Fêtes et saisons », essayer le troisième interrupteur « Phrases d’ambiance »
   en laissant le décor coupé. En debug, simuler l’été avec le Chat-Poisson, puis midi et

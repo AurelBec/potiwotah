@@ -99,5 +99,8 @@ Le nom du potichat, ses encouragements, la vibration, les animations, le décor 
 _Avoid_ : apparence, personnalisation
 
 **Décor vivant** :
-Les mouvements du décor de l'accueil : vent, mer, guirlandes, visiteurs. Coupé, le décor est figé.
+Les mouvements du décor : vent, mer, marée, guirlandes, visiteurs. Coupé, le décor est figé.
 _Avoid_ : animations (le chat, la bulle et le bidon)
+
+**Marée** :
+La hauteur de la mer en bas de l'écran : haute sur l'accueil, basse sur Stats et Réglages.

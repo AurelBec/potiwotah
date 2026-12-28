@@ -152,7 +152,7 @@ class StatsViewModel(private val repository: HydrationRepository, private val cl
     }
 }
 
-/** [bottomInset] laisse la fin de la page défiler au-dessus de l'îlot des onglets. */
+/** [bottomInset] laisse la fin de la page défiler au-dessus de la mer et des onglets. */
 @Composable
 fun StatsScreen(viewModel: StatsViewModel, appearance: Appearance, bottomInset: Dp) {
     val state by viewModel.state.collectAsStateWithLifecycle()
