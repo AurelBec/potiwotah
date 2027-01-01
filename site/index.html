@@ -2,25 +2,33 @@
 <html lang="fr"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#e5eeff">
-<title>Potiwotah · Télécharger pour Android</title>
+<title>Potiwotah</title>
 <style>
-html,body{background:#e5eeff}
-*{box-sizing:border-box}body{margin:0;color:#172f51;font:17px/1.5 system-ui,sans-serif}
-body{padding-bottom:env(safe-area-inset-bottom,0px)}
-header{padding-top:env(safe-area-inset-top,0px);border-bottom:3px solid;overflow:hidden}
-main,section{margin:auto;max-width:920px;padding:36px 24px}
-main,.row{display:flex;align-items:center;gap:5%}
-h1,h2{font-family:ui-rounded,'Arial Rounded MT Bold',system-ui;letter-spacing:-.04em;line-height:1.08}
-h1{font-size:clamp(44px,8vw,76px);margin:0}h2{font-size:32px;margin:0 0 16px}
-a{color:#145484;font-weight:700}#download{background:#a7ecdb;border:2px solid;border-radius:20px;box-shadow:0 4px;color:inherit;text-decoration:none;display:inline-block;padding:15px 20px;font-weight:800}
-.phone{width:31%;border-radius:29px;border:5px solid #172f51;box-shadow:0 12px 0 #152c4b20}.qr{width:136px;padding:7px;background:white}
-figure{margin:0;width:46%;text-align:center;font-weight:700}figure img{width:100%;border-radius:24px;border:2px solid}
-details{padding:14px 0;border-top:1px solid #b5c5ce}summary{cursor:pointer;font-weight:750}
-section+section{padding-top:0}#history p{white-space:pre-line}
-@media(max-width:620px){main{flex-direction:column;text-align:center;padding:32px 18px 0}.phone{width:67%;margin:12px 0 24px}.qr{display:none}section{padding:28px 20px}figure img{border-radius:14px}}
-@media(orientation:landscape){
- main,section{padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}
+@font-face{font-family:Fredoka;src:url(fonts/fredoka.woff2);font-display:swap}
+@font-face{font-family:Nunito;src:url(fonts/nunito.woff2);font-display:swap}
+*{box-sizing:border-box}
+html,body{background:#e5eeff;color:#152f50;margin:0;font:650 16px/1.4 Nunito,system-ui,sans-serif}
+body{padding:calc(26px + env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))}
+main,section{max-width:740px;margin:auto}
+main{text-align:center}
+h1,h2{font:600 26px/1.05 Fredoka,system-ui;letter-spacing:-.7px;margin:0}
+h1{font-size:clamp(42px,14.7vw,72px)}
+h2{margin:34px 0 15px}
+p{margin:12px auto 16px}
+a{color:#145484;font-weight:800}
+#download{display:block;width:min(100%,310px);margin:24px auto;text-decoration:none;padding:15px 3px;border:2px solid;border-radius:17px;background:#9be9d5;box-shadow:0 4px;color:inherit;font:600 21px Fredoka,system-ui}
+.fan{position:relative;width:min(88%,375px);margin:30px auto 0}
+.fan button{position:absolute;width:47%;left:0;top:10%;transform:rotate(-10deg);border-radius:24px}
+.fan button:nth-child(3){left:auto;right:0;transform:rotate(10deg)}
+.fan button:nth-child(2){position:relative;width:54%;z-index:1;transform:none}
+.fan img{display:block;width:100%;border:4px solid;border-radius:24px;box-shadow:0 9px 16px #132f5030}
+@media(min-width:800px){
+ main{display:flex;align-items:center;justify-content:space-between;gap:32px}
+ .fan{width:320px;flex:none;margin:18px}
 }
+details{padding:14px 0;border-top:1px solid #b5c5ce}
+summary{cursor:pointer;font-weight:800}
+#history p{white-space:pre-line}
 .gallery{display:grid;grid-template-columns:repeat(3,minmax(0,98px));gap:12px;margin:18px 0}
 button{color:inherit;font:inherit;cursor:pointer;border:none;background:none;padding:0}
 .gallery button{font-size:14px;font-weight:650}
@@ -29,22 +37,22 @@ button{color:inherit;font:inherit;cursor:pointer;border:none;background:none;pad
 dialog{background:#e5eeff;color:inherit;padding:12px;border:0;border-radius:20px;max-width:96vw;max-height:98dvh}
 dialog::backdrop{background:#081932d9}
 body:has(dialog[open]){overflow:hidden}
-dialog img{display:block;max-height:calc(96dvh - 90px);max-width:84vw;margin:8px auto 0;border-radius:12px}
+dialog img{touch-action:pan-y pinch-zoom;user-select:none;display:block;max-height:calc(96dvh - 90px);max-width:84vw;margin:8px auto 0;border-radius:12px}
 .toolbar{display:flex;align-items:center;gap:4px;font-size:14px;font-weight:bold}
-.toolbar button{font-size:22px;border-radius:50%;width:44px;height:44px;background:#d8f6f1}
+.toolbar button{font-size:26px;border-radius:50%;width:44px;height:44px;background:#d8f6f1}
 .toolbar span{flex:1;text-align:center;min-width:94px}
 </style>
-<header><main><div><h1>Potiwotah</h1>
-<p>Un verre, une tasse, une gourde… Enregistre chaque prise en un geste et découvre les six transformations de ton poticha.</p>
-<a id="download" href="https://github.com/AurelBec/potiwotah/releases/latest">Télécharger APK ↓</a>
-</div>
-<img class="phone" src="captures/v1.4.4/accueil.png" alt="Le pirate veille sur ton objectif du jour"></main></header>
-<section class="row"><div><h2>Sur ton téléphone</h2>
-Ouvre le fichier APK téléchargé. Si Android le demande, autorise ton navigateur à installer l’application.
-<p><b>Déjà installé ?</b> Choisis « Mettre à jour » sans désinstaller Potiwotah pour conserver ton historique.</p></div>
-<img class="qr" src="qr.svg" alt="Scanner pour ouvrir cette page sur ton téléphone"></section>
-<section><div class="row"><figure><img src="captures/v1.4.4/calendrier.png" alt="Calendrier des prises">Tes journées</figure><figure><img src="captures/v1.4.4/reglages.png" alt="Choix du style, de l’objectif et des rappels">Tes réglages</figure></div>
-</section>
+<main>
+ <div>
+  <h1>Potiwotah</h1>
+  <a id="download" href="https://github.com/AurelBec/potiwotah/releases/latest">Télécharger APK ↓</a>
+ </div>
+ <div class="fan">
+  <button aria-haspopup="dialog"><img src="captures/v1.4.4/calendrier.png" alt="Stats"></button>
+  <button aria-haspopup="dialog"><img src="captures/v1.4.4/accueil.png" alt="Accueil"></button>
+  <button aria-haspopup="dialog"><img src="captures/v1.4.4/reglages.png" alt="Réglages"></button>
+ </div>
+</main>
 <section id="aventures"><h2>Les aventures des potichas</h2>
 <div id="history"></div><a href="https://github.com/AurelBec/potiwotah/releases">Toutes les versions sur GitHub</a></section>
 <dialog id="viewer" aria-labelledby="caption">
@@ -75,6 +83,30 @@ viewer.onkeydown=event=>{
  if(event.key==='ArrowRight')showSlide(current+1);
 };
 viewer.onclick=event=>{if(event.target===viewer)viewer.close()};
+function bindCarousel(gallery){
+ gallery.addEventListener('click',event=>{
+  const image=event.target.closest('button')?.querySelector('img');
+  if(!image)return;
+  slides=[...gallery.querySelectorAll('button:not([hidden]) img')];
+  showSlide(slides.indexOf(image));
+  viewer.showModal();
+ });
+}
+bindCarousel(document.querySelector('.fan'));
+
+let start=null;
+full.addEventListener('touchstart',event=>{
+ start=event.touches.length===1 ? event.touches[0] : null;
+},{passive:true});
+full.addEventListener('touchcancel',()=>start=null);
+full.addEventListener('touchend',event=>{
+ if(!start)return;
+ const end=event.changedTouches[0];
+ const dx=end.clientX-start.clientX,dy=end.clientY-start.clientY;
+ start=null;
+ if(Math.abs(dx)>36 && Math.abs(dx)>Math.abs(dy))showSlide(current+(dx<0?1:-1));
+},{passive:true});
+
 function galleryFor(tag){
  const gallery=document.createElement('div');
  gallery.className='gallery';
@@ -87,13 +119,9 @@ function galleryFor(tag){
   image.onload=()=>button.hidden=false;
   image.src='captures/'+tag+'/'+file+'.png';
   button.append(image,title);
-  button.onclick=()=>{
-   slides=[...gallery.querySelectorAll('button:not([hidden]) img')];
-   showSlide(slides.indexOf(image));
-   viewer.showModal();
-  };
   gallery.append(button);
  }
+ bindCarousel(gallery);
  return gallery;
 }
 
