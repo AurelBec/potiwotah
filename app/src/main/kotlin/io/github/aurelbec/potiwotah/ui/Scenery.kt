@@ -231,6 +231,25 @@ internal fun gustTravel(time: Float): Float {
     return floor(time / GUST_PERIOD) + p - sin(TAU * p) / TAU
 }
 
+/** Une fusée monte pendant 28 % de son cycle, puis [open] va de 0 à 1 pendant qu'elle éclate. */
+internal class Burst(t: Float, i: Int, compact: Boolean, lights: IntArray) {
+    private val turn = t / 3.6f + i / 3f
+    val progress = turn - floor(turn)
+    val open = (progress - .28f) / .72f
+    val seed = floor(turn).toInt() * 3 + i
+    val x = 40 + i * 148 + (scatter(seed) - .5f) * 46
+    val y = if (compact) 28 + scatter(seed + 50) * 20 else 88 + scatter(seed + 50) * 40
+    val size = (38 + 14 * scatter(seed + 7)) * if (compact) .6f else 1f
+    val color = lights[seed % lights.size]
+    val fall = 20 * open * open
+    val flashY = y + .85f * fall
+    val brightness = if (open < 0) 0f else (1 - open).pow(2)
+
+    // Les surfaces proches de la verticale de la fusée prennent sa couleur.
+    fun reflection(atX: Float): Float =
+        brightness * (1 - abs(atX - x) / 154f).coerceAtLeast(0f)
+}
+
 /** Le dessin garde ses proportions sur une grille de 380 de large. Les animaux et le traîneau évitent les bandeaux. */
 private class LandscapeArt(val scene: Ambience, val palette: Landscape, val compact: Boolean, val living: Boolean) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
@@ -289,9 +308,9 @@ private class LandscapeArt(val scene: Ambience, val palette: Landscape, val comp
         restore()
     }
 
-    private fun Canvas.halo(x: Float, y: Float, r: Float, color: Int, alpha: Float) {
+    private fun Canvas.halo(x: Float, y: Float, r: Float, color: Int, alpha: Float, ry: Float = r) {
         if (alpha <= 0) return
-        at(x, y, sx = r) {
+        at(x, y, sx = r, sy = ry) {
             paint.color = tint(color, alpha)
             paint.shader = glows.getOrPut(color) {
                 RadialGradient(0f, 0f, 1f, color, tint(color, 0f), Shader.TileMode.CLAMP)
@@ -311,8 +330,13 @@ private class LandscapeArt(val scene: Ambience, val palette: Landscape, val comp
     fun drawSky(c: Canvas, width: Float, pixels: Float, t: Float) = c.scaled(width, pixels) { c.starsOrClouds(t) }
 
     fun draw(c: Canvas, width: Float, pixels: Float, t: Float) = c.scaled(width, pixels) {
+        val bursts = if (fireworks) List(3) { Burst(t, it, compact, lights) } else emptyList()
         c.heavens(t)
-        c.at(0f, horizon, sy = if (compact) .53f else 1f) { c.terrain(t) }
+        c.at(0f, horizon, sy = if (compact) .53f else 1f) { c.terrain(t, if (living) bursts else emptyList()) }
+        // Une lueur rasante sur les cimes, derrière le sol et les personnages.
+        for (burst in bursts) if (living && burst.brightness > 0) {
+            c.halo(burst.x, horizon - 40, 122f, burst.color, .24f * burst.brightness, ry = 52f)
+        }
         c.beach(t)
         if (compact) {
             c.wetSand(380f, artHeight * .8f, artHeight, .55f, t)
@@ -321,7 +345,7 @@ private class LandscapeArt(val scene: Ambience, val palette: Landscape, val comp
         if (visitors && event == null) c.shoreVisitors(t)
         c.decorations(t)
         if (event == Celebration.CHRISTMAS || event == Celebration.BASTILLE_DAY || event == Celebration.BIRTHDAY) c.garland(t)
-        if (fireworks) repeat(3) { c.rocket(t, it) }
+        bursts.forEach { c.rocket(t, it) }
         if (scene.season != Season.SUMMER || event != null) c.particles(t)
     }
 
@@ -467,16 +491,28 @@ private class LandscapeArt(val scene: Ambience, val palette: Landscape, val comp
         }
     }
 
-    private fun Canvas.terrain(t: Float) {
+    private fun List<Burst>.litSurface(color: Int, x: Float, strength: Float = 1f): Int {
+        var result = color
+        for (burst in this) {
+            val light = burst.reflection(x)
+            if (light > 0) result = mix(result, burst.color, strength * light)
+        }
+        return result
+    }
+
+    private fun Canvas.terrain(t: Float, bursts: List<Burst>) {
         when (scene.season) {
             Season.WINTER -> {
                 repeat(6) {
                     val x = it * 80f
                     val y = -64f + it % 3 * 13
                     shape(0xff81acc9.toInt()) { moveTo(x - 80, 6f); lineTo(x, y); lineTo(x + 80, 6f) }
-                    shape(-1) { moveTo(x - 20, y * .75f); lineTo(x, y); lineTo(x + 20, y * .75f); lineTo(x + 4, y * .82f); lineTo(x - 3, y * .69f) }
+                    shape(bursts.litSurface(-1, x)) { moveTo(x - 20, y * .75f); lineTo(x, y); lineTo(x + 20, y * .75f); lineTo(x + 4, y * .82f); lineTo(x - 3, y * .69f) }
                 }
-                repeat(15) { pine(t, it * 28f, 4f, .55f + it % 4 * .11f, false) }
+                repeat(15) {
+                    val x = it * 28f
+                    pine(t, x, 4f, .55f + it % 4 * .11f, false, bursts.litSurface(-1, x, .92f))
+                }
             }
             Season.SPRING, Season.AUTUMN -> {
                 val foliage = if (scene.season == Season.SPRING) 0xffffacbc.toInt() else 0xfff3813c.toInt()
@@ -503,11 +539,12 @@ private class LandscapeArt(val scene: Ambience, val palette: Landscape, val comp
                 at(x, 0f, sx = if (side == 1) -.74f else 1f, sy = if (side == 1) .74f else 1f) {
                     rotate(wind(t, x) * 2.9f)
                     shape(0xff905442.toInt()) { moveTo(3f, 4f); quadTo(4f, -56f, 29f, -86f); quadTo(9f, -42f, 16f, 5f) }
+                    val leaves = bursts.litSurface(0xff127463.toInt(), if (side == 0) 29f else 359f, .65f)
                     translate(29f, -86f)
                     repeat(7) {
                         rotate(51f)
                         at(0f, 0f, .16f * wind(t - .25f - it * .06f, x)) {
-                            shape(0xff127463.toInt()) { moveTo(0f, 0f); quadTo(28f, -27f, 53f, 9f); quadTo(26f, -4f, 0f, 0f) }
+                            shape(leaves) { moveTo(0f, 0f); quadTo(28f, -27f, 53f, 9f); quadTo(26f, -4f, 0f, 0f) }
                         }
                     }
                 }
@@ -515,7 +552,7 @@ private class LandscapeArt(val scene: Ambience, val palette: Landscape, val comp
         }
     }
 
-    private fun Canvas.pine(t: Float, x: Float, y: Float, size: Float, decorated: Boolean) {
+    private fun Canvas.pine(t: Float, x: Float, y: Float, size: Float, decorated: Boolean, snow: Int = -1) {
         at(x, y, wind(t, x) * if (decorated) .025f else .1f, size) {
             repeat(3) {
                 val w = 22f - it * 4
@@ -523,7 +560,7 @@ private class LandscapeArt(val scene: Ambience, val palette: Landscape, val comp
                 shape(if (decorated) 0xff06755a.toInt() else 0xff174456.toInt()) {
                     moveTo(-w, top + 36); lineTo(0f, top); lineTo(w, top + 36)
                 }
-                if (!decorated) shape(-1) {
+                if (!decorated) shape(snow) {
                     moveTo(-w * .54f, top + 20); lineTo(0f, top); lineTo(w * .54f, top + 20); lineTo(0f, top + 14)
                 }
             }
@@ -583,13 +620,6 @@ private class LandscapeArt(val scene: Ambience, val palette: Landscape, val comp
             cubicTo(106f, artHeight * .72f, 243f, artHeight * .92f, 380f, artHeight * .79f)
             lineTo(380f, artHeight)
             lineTo(0f, artHeight)
-        }
-        // Chaque fusée éclaire brièvement le sol.
-        if (fireworks && living) repeat(3) { i ->
-            val burst = Burst(t, i)
-            if (burst.open > 0) halo(
-                burst.x, horizon + 45, 110f, lights[burst.seed % lights.size], .5f * (1 - burst.open).pow(2),
-            )
         }
         if (!compact && event == null) seasonalFinds(t)
     }
@@ -828,20 +858,8 @@ private class LandscapeArt(val scene: Ambience, val palette: Landscape, val comp
         }
     }
 
-    /** Une fusée monte pendant 28 % de son cycle, puis [open] va de 0 à 1 pendant qu'elle éclate. */
-    private inner class Burst(t: Float, i: Int) {
-        private val turn = t / 3.6f + i / 3f
-        val progress = turn - floor(turn)
-        val open = (progress - .28f) / .72f
-        val seed = floor(turn).toInt() * 3 + i
-        val x = 40 + i * 148 + (scatter(seed) - .5f) * 46
-        val y = if (compact) 28 + scatter(seed + 50) * 20 else 88 + scatter(seed + 50) * 40
-        val size = (38 + 14 * scatter(seed + 7)) * if (compact) .6f else 1f
-    }
-
-    private fun Canvas.rocket(t: Float, i: Int) {
-        val burst = Burst(t, i)
-        val color = lights[burst.seed % lights.size]
+    private fun Canvas.rocket(t: Float, burst: Burst) {
+        val color = burst.color
         val open = burst.open
         if (open < 0) {
             val p = burst.progress / .28f
@@ -853,8 +871,8 @@ private class LandscapeArt(val scene: Ambience, val palette: Landscape, val comp
             return
         }
         val spread = burst.size * (1 - (1 - open).pow(3))
-        val fall = 20 * open * open
-        halo(burst.x, burst.y, burst.size * 1.3f, color, .5f * (1 - open / .3f))
+        val fall = burst.fall
+        halo(burst.x, burst.flashY, burst.size * 1.3f, color, .5f * (1 - open / .3f))
         repeat(20) {
             val angle = it * TAU / 20 + burst.seed
             val r = if (it % 2 == 1) spread else spread * .66f
