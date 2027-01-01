@@ -1,10 +1,13 @@
 <!doctype html>
 <html lang="fr"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e5eeff">
 <title>Potiwotah · Télécharger pour Android</title>
 <style>
+html{background:#e5eeff}
 *{box-sizing:border-box}body{margin:0;color:#172f51;background:#fffbef;font:17px/1.5 system-ui,sans-serif}
-header{background:#e5eeff;border-bottom:3px solid;overflow:hidden}
+body{padding-bottom:env(safe-area-inset-bottom,0px)}
+header{background:#e5eeff;padding-top:env(safe-area-inset-top,0px);border-bottom:3px solid;overflow:hidden}
 main,section{margin:auto;max-width:920px;padding:36px 24px}
 main,.row{display:flex;align-items:center;gap:5%}
 h1,h2{font-family:ui-rounded,'Arial Rounded MT Bold',system-ui;letter-spacing:-.04em;line-height:1.08}
@@ -15,6 +18,9 @@ figure{margin:0;width:46%;text-align:center;font-weight:700}figure img{width:100
 details{padding:14px 0;border-top:1px solid #b5c5ce}summary{cursor:pointer;font-weight:750}
 section+section{padding-top:0}#history p{white-space:pre-line}
 @media(max-width:620px){main{flex-direction:column;text-align:center;padding:32px 18px 0}.phone{width:67%;margin:12px 0 24px}.qr{display:none}section{padding:28px 20px}figure img{border-radius:14px}}
+@media(orientation:landscape){
+ main,section{padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}
+}
 .gallery{display:grid;grid-template-columns:repeat(3,minmax(0,98px));gap:12px;margin:18px 0}
 button{color:inherit;font:inherit;cursor:pointer;border:none;background:none;padding:0}
 .gallery button{font-size:14px;font-weight:650}
