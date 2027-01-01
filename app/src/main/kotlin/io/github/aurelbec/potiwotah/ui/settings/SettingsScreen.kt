@@ -805,7 +805,7 @@ private fun AboutPage(update: String?) {
             Text("Ouvre ce lien dans ton navigateur\n$DOWNLOAD_PAGE")
         }
     }
-    Help("Sur la page de Potiwotah, touche « Télécharger pour Android » puis ouvre le fichier APK. Aucun compte nécessaire.")
+    Help("Sur la page de Potiwotah, touche le bouton de téléchargement puis ouvre le fichier APK. Aucun compte nécessaire.")
     Help(
         if (BuildConfig.DEBUG) "La version stable s’installe à côté de Potiwotah test avec son propre historique."
         else "Installe la mise à jour sans désinstaller Potiwotah pour garder ton historique.",
