@@ -4,9 +4,9 @@
 <meta name="theme-color" content="#e5eeff">
 <title>Potiwotah · Télécharger pour Android</title>
 <style>
-html{background:#e5eeff}
-*{box-sizing:border-box}body{margin:0;color:#172f51;background:#fffbef;font:17px/1.5 system-ui,sans-serif}
-body{padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{background:#e5eeff}
+*{box-sizing:border-box}body{margin:0;color:#172f51;font:17px/1.5 system-ui,sans-serif}
+.content{background:#fffbef;padding-bottom:env(safe-area-inset-bottom,0px)}
 header{background:#e5eeff;padding-top:env(safe-area-inset-top,0px);border-bottom:3px solid;overflow:hidden}
 main,section{margin:auto;max-width:920px;padding:36px 24px}
 main,.row{display:flex;align-items:center;gap:5%}
@@ -39,6 +39,7 @@ dialog img{display:block;max-height:calc(96dvh - 90px);max-width:84vw;margin:8px
 <a id="download" href="https://github.com/AurelBec/potiwotah/releases/latest">Télécharger APK ↓</a>
 </div>
 <img class="phone" src="captures/v1.4.4/accueil.png" alt="Le pirate veille sur ton objectif du jour"></main></header>
+<div class="content">
 <section class="row"><div><h2>Sur ton téléphone</h2>
 Ouvre le fichier APK téléchargé. Si Android le demande, autorise ton navigateur à installer l’application.
 <p><b>Déjà installé ?</b> Choisis « Mettre à jour » sans désinstaller Potiwotah pour conserver ton historique.</p></div>
@@ -47,6 +48,7 @@ Ouvre le fichier APK téléchargé. Si Android le demande, autorise ton navigate
 </section>
 <section id="aventures"><h2>Les aventures des potichas</h2>
 <div id="history"></div><a href="https://github.com/AurelBec/potiwotah/releases">Toutes les versions sur GitHub</a></section>
+</div>
 <dialog id="viewer" aria-labelledby="caption">
  <div class="toolbar">
   <button aria-label="Capture précédente" id="prev">‹</button>
