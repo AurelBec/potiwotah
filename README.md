@@ -1,93 +1,49 @@
-# Potiwotah 💧🐱
+# Potiwotah 💧
 
-Une petite app Android kawaii pour compter ses verres d'eau. Un potichat change d'allure selon
-l'hydratation du jour (de Chat-Cactus à Chat-Sirène). Un widget d'écran d'accueil permet d'ajouter
-un verre en un clic, et des rappels « Bois de l'eau » sont envoyés dans la journée.
+Un verre, une tasse, une gourde… Enregistre ce que tu bois en un geste, depuis l’appli ou son widget. Ton poticha se transforme au fil de la journée, du cactus à la sirène. Tu choisis son nom, son pelage, ton objectif et les heures où il te rappelle de boire.
 
-- Besoin : [docs/SPEC.md](docs/SPEC.md)
-- Architecture et stack : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Vocabulaire : [GLOSSARY.md](GLOSSARY.md) · Décisions : [docs/adr/](docs/adr/)
+**[Télécharger Potiwotah](https://aurelbec.github.io/potiwotah/)** · [Les aventures des potichas](https://aurelbec.github.io/potiwotah/#aventures) · [Dernier APK stable sur GitHub](https://github.com/AurelBec/potiwotah/releases/latest)
 
-## Installer sur Android
+<p>
+  <img width="31%" src="site/captures/v1.4.3/accueil.png" alt="Accueil avec le pirate et les trois boutons pour ajouter une prise">
+  <img width="31%" src="site/captures/v1.4.3/calendrier.png" alt="Calendrier des prises et bilan du mois">
+  <img width="31%" src="site/captures/v1.4.3/reglages.png" alt="Réglages de l’objectif, des rappels et du widget">
+</p>
 
-Ouvrir [la page publique](https://aurelbec.github.io/potiwotah-releases/) sur le téléphone,
-télécharger puis ouvrir l’APK. Autoriser l’installation depuis le navigateur si Android le demande.
-Conserver l’application installée pour garder l’historique. Jusqu’à la v1.4.0 incluse, le bouton
-de mise à jour pointe encore vers le dépôt privé.
+## Installer ou mettre à jour
 
-Pour le widget, faire un appui long sur l’écran d’accueil et choisir Widgets → Potiwotah.
+1. Sur ton téléphone Android, ouvre la page de téléchargement et touche **Télécharger APK**.
+2. Ouvre le fichier téléchargé. Android peut te demander d’autoriser l’installation depuis ton navigateur.
+3. Si Potiwotah est déjà installé, choisis **Mettre à jour** sans le désinstaller pour garder ton historique.
 
-## Tester
+Pour ajouter le widget, fais un appui long sur l’écran d’accueil, puis choisis **Widgets → Potiwotah**.
 
-Chaque push sur `main` publie une **pré-release « Build de test N »** (page Releases du repo) avec
-l'APK debug. Elle s'installe à côté de la vraie app (« Potiwotah test », paquet suffixé `.debug`)
-et **par-dessus le build de test précédent** en gardant ses données : la clé debug est fixe
-(`app/debug.keystore`). Seules les 3 dernières pré-releases sont gardées.
+### Tu viens d’une ancienne version ?
 
-Sur le téléphone, deux façons de récupérer un nouveau build :
+La [version de transition 1.4.4](https://aurelbec.github.io/potiwotah-releases/) reste disponible à l’ancienne adresse. Elle permet de rejoindre la nouvelle page depuis **Réglages → À propos**.
 
-- **Navigateur** connecté à GitHub : Releases → dernier « Build de test » → toucher l'APK → installer.
-- **[Obtainium](https://github.com/ImranR98/Obtainium)** (installé depuis sa page GitHub ou F-Droid) :
-  il suit les releases d'un repo et propose les mises à jour. Le repo étant privé, il lui faut un
-  token GitHub en lecture seule : un *fine-grained token* limité à ce repo, permission *Contents: Read*.
-  Ajouter l'app avec l'URL du repo, en activant l'option qui inclut les pré-releases.
+### Tes données
 
-La version debug ajoute en bas de l'onglet Réglages un menu **🛠 Outils de test** :
-
-- **Remplir les 45 derniers jours** remplace les prises de ces journées jusqu’à hier et conserve
-  celles d’aujourd’hui. Cocher **Inclure tout le mois précédent** complète le début du mois si besoin.
-- **Vider la journée** : repartir de zéro ;
-- **Envoyer un rappel maintenant** : voir la notification tout de suite ;
-- **Rappel via l'alarme dans 1 min** : tester le vrai circuit (alarme → notification), téléphone verrouillé.
+L’historique et les réglages restent sur ton téléphone. Tu peux exporter les prises au format CSV dans **Réglages → Données**. À l’ouverture, l’appli consulte la liste des versions sur GitHub Pages. Une pastille rouge indique une mise à jour disponible. Tu décides quand télécharger l’APK. Le suivi fonctionne aussi hors ligne.
 
 ## Développer
 
-Prérequis : Android Studio récent (il fournit le JDK). Ouvrir le dossier du repo, tout le reste se
-télécharge au premier build.
+Le projet utilise Kotlin, Jetpack Compose, Glance, Room et DataStore. Ouvre le dépôt dans Android Studio avec le SDK Android et un JDK 21, puis utilise le wrapper Gradle fourni.
 
 ```bash
-./gradlew testDebugUnitTest      # tests du domaine
-./gradlew assembleDebug          # APK debug (app « Potiwotah » avec le suffixe .debug)
-./gradlew installDebug           # installe sur le téléphone branché en débogage USB
+./gradlew testDebugUnitTest lintDebug
+./gradlew assembleDebug
+./gradlew installDebug
 ```
 
-La version debug s'installe à côté de la vraie app sans toucher à ses données.
+**Potiwotah test** s’installe à côté de la version stable et conserve ses propres données. Dans **Réglages → Outils de test**, tu peux remplir le calendrier, simuler une fête et vérifier les rappels. La clé debug est publique. Utilise uniquement les APK stables pour l’usage quotidien.
 
-## Clé de signature (une seule fois)
+[Architecture](docs/ARCHITECTURE.md) · [Spécification](docs/SPEC.md) · [Vocabulaire](GLOSSARY.md) · [Décisions techniques](docs/adr/)
 
-La clé de production est configurée dans les secrets GitHub Actions depuis la v1.0.0.
-Garder la même clé pour toutes les mises à jour. Pour rétablir les secrets de signature,
-restaurer d'abord le keystore sauvegardé, puis indiquer son chemin dans l'assistant.
+## Publier
 
-```bash
-./scripts/setup-signing.sh
-```
+- Un push sur `main` lance les tests et publie une préversion debug. Les trois dernières sont conservées.
+- Pour une version stable, ajoute les notes dans `docs/releases/vX.Y.Z.md`, pousse le commit sur `main`, puis le tag correspondant. La CI vérifie la signature, le paquet et le numéro de build avant de publier l’APK.
+- Le workflow **Captures Android** illustre chaque version sur un émulateur. **Site Potiwotah** déploie uniquement [site/](site/) via GitHub Pages. Les deux workflows peuvent être relancés depuis Actions.
 
-Le script demande un JDK (`keytool`) et `gh` connecté. **Sauvegarde le keystore et son mot de passe** :
-sans eux, impossible de mettre l'app à jour sans perdre l'historique.
-
-## Publier une version
-
-Écrire les notes publiques dans `docs/releases/vX.Y.Z.md` en texte simple, sans liens privés.
-À défaut, la CI fournit un court message d’installation. Après le push sur main, pousser
-le tag correspondant, par exemple `git tag v1.4.1 && git push origin v1.4.1`.
-
-La CI signe uniquement sur tag. Le secret `DISTRIBUTION_SSH_KEY` est une clé de déploiement
-en écriture limitée à [potiwotah-releases](https://github.com/AurelBec/potiwotah-releases).
-Dans un clone indépendant de ce dépôt, `scripts/publish-stable.sh` envoie l’APK et les notes
-sur une branche temporaire `incoming/vX.Y.Z`. Le workflow public vérifie la signature, le paquet
-et la version, crée la release sur main puis retire la branche. La CI privée vérifie le fichier
-téléchargé avant d’actualiser `versions.json` sur le site. En cas d’échec, consulter aussi
-les Actions du dépôt public. Ne jamais remplacer un APK déjà publié.
-
-Aucun APK ne passe par le stockage des artefacts Actions. Les rapports et schémas sont
-disponibles trois jours en cas d’échec. Les anciennes releases privées restent archivées.
-
-## Vérification des mises à jour
-
-Depuis la 1.4.3, la version stable lit à l’ouverture le premier numéro de build (`versionCode`) de
-[versions.json](https://aurelbec.github.io/potiwotah-releases/versions.json) sur GitHub Pages.
-L’APK doit déjà être disponible sur le site. Un numéro de build strictement supérieur déclenche
-une pastille sur Réglages, À propos et le bouton de mise à jour. La vérification utilise
-la permission Internet sans envoyer de données de suivi d’eau. Les builds de développement
-ignorent cette vérification. Le téléchargement reste manuel.
+Conserve le nom du workflow `ci.yml` pour la continuité du numéro de build. Pour rétablir les secrets de signature, restaure la clé de production sauvegardée avant de lancer `./scripts/setup-signing.sh`. Une nouvelle clé empêcherait la mise à jour des installations existantes.

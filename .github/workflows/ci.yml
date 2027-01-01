@@ -89,10 +89,10 @@ jobs:
       - name: Publier la version stable sur le dépôt public
         if: github.event_name == 'push' && github.ref_type == 'tag'
         env:
-          DISTRIBUTION_SSH_KEY: ${{ secrets.DISTRIBUTION_SSH_KEY }}
+          GH_TOKEN: ${{ github.token }}
         run: scripts/publish-stable.sh
 
-      - name: Publier le build de test privé
+      - name: Publier le build de test
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -108,3 +108,10 @@ jobs:
             --jq '.[] | select(.isPrerelease and (.tagName | startswith("build-"))) | .tagName' \
             | tail -n +4 \
             | xargs -r -I{} gh release delete {} --yes --cleanup-tag
+
+  captures:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    permissions:
+      contents: write
+    uses: ./.github/workflows/screens.yml

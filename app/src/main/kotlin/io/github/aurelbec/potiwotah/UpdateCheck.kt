@@ -12,19 +12,33 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 
-internal const val DOWNLOAD_PAGE = "https://aurelbec.github.io/potiwotah-releases/"
+internal const val DOWNLOAD_PAGE = "https://aurelbec.github.io/potiwotah/"
+private const val TRANSITION_PAGE = "https://aurelbec.github.io/potiwotah-releases/"
 
-// Une seule requête à l’ouverture de l’activité, même en changeant d’onglet ou en pivotant.
+internal data class UpdateStatus(val page: String = DOWNLOAD_PAGE, val version: String? = null)
+
+// Une seule vérification à l’ouverture de l’activité, même en changeant d’onglet ou en pivotant.
 internal class UpdateViewModel : ViewModel() {
     val update = flow {
-        if (!BuildConfig.DEBUG) emit(checkForUpdate(BuildConfig.VERSION_CODE, ::latestRelease))
-    }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        if (!BuildConfig.DEBUG) emit(findUpdate(BuildConfig.VERSION_CODE, ::latestRelease))
+    }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.Eagerly, UpdateStatus())
 }
 
 internal data class PublishedRelease(val tag: String, val versionCode: Int)
 
-internal fun checkForUpdate(installedCode: Int, readRelease: () -> PublishedRelease?): String? {
-    val release = try {
+internal fun findUpdate(installedCode: Int, read: (String) -> PublishedRelease?): UpdateStatus {
+    for (page in listOf(DOWNLOAD_PAGE, TRANSITION_PAGE)) {
+        val release = readSafely { read(page) } ?: continue
+        val version = release.tag.takeIf {
+            release.versionCode > installedCode && it.matches(Regex("""v[0-9]+\.[0-9]+\.[0-9]+"""))
+        }?.drop(1)
+        return UpdateStatus(page, version)
+    }
+    return UpdateStatus()
+}
+
+private fun readSafely(readRelease: () -> PublishedRelease?): PublishedRelease? {
+    return try {
         readRelease()
     } catch (_: IOException) {
         null
@@ -33,14 +47,12 @@ internal fun checkForUpdate(installedCode: Int, readRelease: () -> PublishedRele
         null
     } catch (_: SecurityException) {
         null
-    } ?: return null
-    if (release.versionCode <= installedCode) return null
-    return release.tag.takeIf { it.matches(Regex("""v[0-9]+\.[0-9]+\.[0-9]+""")) }?.drop(1)
+    }
 }
 
 // Le premier élément est celui du bouton de téléchargement. Inutile de lire tout l’historique.
-private fun latestRelease(): PublishedRelease? {
-    val connection = URL("${DOWNLOAD_PAGE}versions.json").openConnection() as HttpURLConnection
+private fun latestRelease(page: String): PublishedRelease? {
+    val connection = URL("${page}versions.json").openConnection() as HttpURLConnection
     try {
         connection.connectTimeout = 4000
         connection.readTimeout = 4000

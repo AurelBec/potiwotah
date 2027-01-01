@@ -100,7 +100,7 @@ import io.github.aurelbec.potiwotah.domain.ThemeMode
 import io.github.aurelbec.potiwotah.domain.Vessel
 import io.github.aurelbec.potiwotah.preferences.UserPreferences
 import io.github.aurelbec.potiwotah.reminders.Reminders
-import io.github.aurelbec.potiwotah.DOWNLOAD_PAGE
+import io.github.aurelbec.potiwotah.UpdateStatus
 import io.github.aurelbec.potiwotah.ui.UpdateBadge
 import io.github.aurelbec.potiwotah.ui.Chevron
 import io.github.aurelbec.potiwotah.ui.PotiCard
@@ -215,7 +215,7 @@ private enum class SettingsPage(val icon: Int, private val title: String) {
  * [debugTools] n'est fourni que dans les builds debug.
  */
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel, bottomInset: Dp, update: String?, debugTools: DebugTools? = null) {
+internal fun SettingsScreen(viewModel: SettingsViewModel, bottomInset: Dp, update: UpdateStatus, debugTools: DebugTools? = null) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     BackHandler(enabled = page != null) { page = null }
@@ -236,7 +236,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, bottomInset: Dp, update: String
             io.github.aurelbec.potiwotah.ui.SceneryTitle("Réglages")
             ProgramCard(current, onGoalChange = viewModel::changeGoal)
             SettingsPage.entries.forEach { item ->
-                val available = update.takeIf { item == SettingsPage.ABOUT }
+                val available = update.version.takeIf { item == SettingsPage.ABOUT }
                 Tile(
                     item, current.appearance,
                     available?.let { "Version $it disponible" } ?: summary(item, current),
@@ -258,7 +258,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, bottomInset: Dp, update: String
                     SettingsPage.AMBIANCE -> AmbiancePage(current, viewModel::updateAppearance, viewModel::setThresholds, viewModel::updatePhrases)
                     SettingsPage.WIDGET -> WidgetPage(current, viewModel::updateAppearance)
                     SettingsPage.DATA -> DataPage(viewModel)
-                    SettingsPage.ABOUT -> AboutPage(update)
+                    SettingsPage.ABOUT -> AboutPage(update.version, update.page)
                 }
             }
         }
@@ -778,7 +778,7 @@ private fun DataPage(viewModel: SettingsViewModel) {
 // ---------- À propos ----------
 
 @Composable
-private fun AboutPage(update: String?) {
+private fun AboutPage(update: String?, downloadPage: String) {
     val browser = LocalUriHandler.current
     var unavailable by remember { mutableStateOf(false) }
     Text("Potiwotah", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
@@ -787,7 +787,7 @@ private fun AboutPage(update: String?) {
         modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
         onClick = {
             try {
-                browser.openUri(DOWNLOAD_PAGE)
+                browser.openUri(downloadPage)
                 unavailable = false
             } catch (_: IllegalArgumentException) {
                 unavailable = true
@@ -802,7 +802,7 @@ private fun AboutPage(update: String?) {
     }
     if (unavailable) {
         androidx.compose.foundation.text.selection.SelectionContainer {
-            Text("Ouvre ce lien dans ton navigateur\n$DOWNLOAD_PAGE")
+            Text("Ouvre ce lien dans ton navigateur\n$downloadPage")
         }
     }
     Help("Sur la page de Potiwotah, touche le bouton de téléchargement puis ouvre le fichier APK. Aucun compte nécessaire.")

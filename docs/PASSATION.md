@@ -7,7 +7,7 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
 ## Où on en est
 
 - Distribution publique depuis le 1er janvier 2027, voir README. Les neuf premières versions sont
-  reprises à l’identique. Garder le workflow privé ci.yml pour la continuité du versionCode.
+  reprises à l’identique. Garder le workflow ci.yml pour la continuité du versionCode.
   Les versions suivantes ouvrent le site depuis À propos.
 
 - Mer en bas (v1.4.0, remplace l’îlot de la v1.3.1), à vérifier sur téléphone. En debug,
@@ -106,7 +106,7 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
   sont modifiables. Contrôler le rappel de test quand toutes les phrases sont décochées.
 
 - Dans Réglages → À propos, vérifier que le bouton de téléchargement ouvre la dernière
-  version stable GitHub avec un compte qui a accès au dépôt privé.
+  version stable sur GitHub Pages sans connexion à un compte.
 - Sur l’accueil, vérifier le soleil en mode clair et la lune en mode sombre. En mode Système,
   basculer le thème du téléphone. Tester avec et sans bulle pour vérifier l’espace au-dessus du bidon.
 - Dans Réglages → Rappels, comparer le verre-chat de l’aperçu avec la notification envoyée

@@ -15,7 +15,7 @@ les décisions difficiles à défaire dans [adr/](adr/), le besoin dans [SPEC.md
 | Navigation | Aucune lib : un état `Tab` + une `NavigationBar` posée sur la mer (`TabBar`) | 3 onglets, pas de pile d'écrans |
 | Injection | `AppContainer` écrit à la main | Une dizaine d'objets, pas besoin de Hilt |
 | Build | Gradle 9 (wrapper), AGP 9 (Kotlin intégré), KSP, catalogue `gradle/libs.versions.toml` | |
-| CI / livraison | GitHub Actions → 3 préversions debug privées, APK stable sur potiwotah-releases sur tag `vX.Y.Z` | ([ADR 0002](adr/0002-apk-signe-par-la-ci.md)) |
+| CI / livraison | GitHub Actions → 3 préversions debug, APK stable et site sur ce dépôt sur tag `vX.Y.Z` | ([ADR 0002](adr/0002-apk-signe-par-la-ci.md)) |
 | Tests | JUnit 4 sur le domaine (JVM, sans émulateur) | |
 
 minSdk 26 (Android 8), targetSdk 36. Dependabot propose les montées de version chaque mois.

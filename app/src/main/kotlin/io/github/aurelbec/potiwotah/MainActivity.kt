@@ -99,7 +99,7 @@ private fun PotiwotahRoot(container: AppContainer, appearance: Appearance, tab: 
         ?: skyColor(isDark(appearance.theme))
     Scaffold(
         containerColor = if (tab == Tab.HOME) sky else MaterialTheme.colorScheme.background,
-        bottomBar = { TabBar(tab, update != null, select) },
+        bottomBar = { TabBar(tab, update.version != null, select) },
     ) { padding ->
         // Le contenu va jusqu'en bas et passe sous la mer : chaque écran réserve [bottomInset] à sa façon.
         val direction = LocalLayoutDirection.current

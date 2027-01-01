@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potiwotah · Télécharger pour Android</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172f51;background:#fffbef;font:17px/1.5 system-ui,sans-serif}
+header{background:#e5eeff;border-bottom:3px solid;overflow:hidden}
+main,section{margin:auto;max-width:920px;padding:36px 24px}
+main,.row{display:flex;align-items:center;gap:5%}
+h1,h2{font-family:ui-rounded,'Arial Rounded MT Bold',system-ui;letter-spacing:-.04em;line-height:1.08}
+h1{font-size:clamp(44px,8vw,76px);margin:0}h2{font-size:32px;margin:0 0 16px}
+a{color:#145484;font-weight:700}#download{background:#a7ecdb;border:2px solid;border-radius:20px;box-shadow:0 4px;color:inherit;text-decoration:none;display:inline-block;padding:15px 20px;font-weight:800}
+.phone{width:31%;border-radius:29px;border:5px solid #172f51;box-shadow:0 12px 0 #152c4b20}.qr{width:136px;padding:7px;background:white}
+figure{margin:0;width:46%;text-align:center;font-weight:700}figure img{width:100%;border-radius:24px;border:2px solid}
+details{padding:14px 0;border-top:1px solid #b5c5ce}summary{cursor:pointer;font-weight:750}
+section+section{padding-top:0}#history p{white-space:pre-line}
+@media(max-width:620px){main{flex-direction:column;text-align:center;padding:32px 18px 0}.phone{width:67%;margin:12px 0 24px}.qr{display:none}section{padding:28px 20px}figure img{border-radius:14px}}
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,98px));gap:12px;margin:18px 0}
+button{color:inherit;font:inherit;cursor:pointer;border:none;background:none;padding:0}
+.gallery button{font-size:14px;font-weight:650}
+.gallery img{width:100%;display:block;border:2px solid;border-radius:12px;margin-bottom:5px}
+.gallery button:hover img{box-shadow:0 0 0 3px #68dcc7}
+dialog{background:#fffbef;color:inherit;padding:12px;border:0;border-radius:20px;max-width:96vw;max-height:98dvh}
+dialog::backdrop{background:#081932d9}
+body:has(dialog[open]){overflow:hidden}
+dialog img{display:block;max-height:calc(96dvh - 90px);max-width:84vw;margin:8px auto 0;border-radius:12px}
+.toolbar{display:flex;align-items:center;gap:4px;font-size:14px;font-weight:bold}
+.toolbar button{font-size:22px;border-radius:50%;width:44px;height:44px;background:#d8f6f1}
+.toolbar span{flex:1;text-align:center;min-width:94px}
+</style>
+<header><main><div><h1>Potiwotah</h1>
+<p>Un verre, une tasse, une gourde… Enregistre chaque prise en un geste et découvre les six transformations de ton poticha.</p>
+<a id="download" href="https://github.com/AurelBec/potiwotah/releases/latest">Télécharger APK ↓</a>
+</div>
+<img class="phone" src="captures/v1.4.3/accueil.png" alt="Le pirate veille sur ton objectif du jour"></main></header>
+<section class="row"><div><h2>Sur ton téléphone</h2>
+Ouvre le fichier APK téléchargé. Si Android le demande, autorise ton navigateur à installer l’application.
+<p><b>Déjà installé ?</b> Choisis « Mettre à jour » sans désinstaller Potiwotah pour conserver ton historique.</p></div>
+<img class="qr" src="qr.svg" alt="Scanner pour ouvrir cette page sur ton téléphone"></section>
+<section><div class="row"><figure><img src="captures/v1.4.3/calendrier.png" alt="Calendrier des prises">Tes journées</figure><figure><img src="captures/v1.4.3/reglages.png" alt="Choix du style, de l’objectif et des rappels">Tes réglages</figure></div>
+</section>
+<section id="aventures"><h2>Les aventures des potichas</h2>
+<div id="history"></div><a href="https://github.com/AurelBec/potiwotah/releases">Toutes les versions sur GitHub</a></section>
+<dialog id="viewer" aria-labelledby="caption">
+ <div class="toolbar">
+  <button aria-label="Capture précédente" id="prev">‹</button>
+  <span id="caption" aria-live="polite"></span>
+  <button aria-label="Capture suivante" id="next">›</button>
+  <button aria-label="Fermer" id="close" autofocus>×</button>
+ </div>
+ <img alt="">
+</dialog>
+<script>
+const viewer=document.querySelector('#viewer');
+const full=viewer.querySelector('img');
+let slides=[],current=0;
+function showSlide(index){
+ current=(index+slides.length)%slides.length;
+ const image=slides[current];
+ full.src=image.src;
+ full.alt=image.alt;
+ document.querySelector('#caption').textContent=image.alt;
+}
+document.querySelector('#prev').onclick=()=>showSlide(current-1);
+document.querySelector('#next').onclick=()=>showSlide(current+1);
+document.querySelector('#close').onclick=()=>viewer.close();
+viewer.onkeydown=event=>{
+ if(event.key==='ArrowLeft')showSlide(current-1);
+ if(event.key==='ArrowRight')showSlide(current+1);
+};
+viewer.onclick=event=>{if(event.target===viewer)viewer.close()};
+function galleryFor(tag){
+ const gallery=document.createElement('div');
+ gallery.className='gallery';
+ for(const [file,title] of [['accueil','Accueil'],['calendrier','Stats'],['reglages','Réglages']]){
+  const button=document.createElement('button'),image=new Image();
+  image.alt=title+' · '+tag;
+  button.setAttribute('aria-label','Agrandir '+image.alt);
+  button.setAttribute('aria-haspopup','dialog');
+  button.hidden=true;
+  image.onload=()=>button.hidden=false;
+  image.src='captures/'+tag+'/'+file+'.png';
+  button.append(image,title);
+  button.onclick=()=>{
+   slides=[...gallery.querySelectorAll('button:not([hidden]) img')];
+   showSlide(slides.indexOf(image));
+   viewer.showModal();
+  };
+  gallery.append(button);
+ }
+ return gallery;
+}
+
+fetch('versions.json',{cache:'no-cache'}).then(r=>r.json()).then(versions=>{
+ for(const [i,{tag,date,notes}] of versions.entries()){
+  const url='https://github.com/AurelBec/potiwotah/releases/download/'+tag+'/potiwotah-'+tag.slice(1)+'.apk';
+  if(!i){
+   const download=document.querySelector('#download');
+   download.href=url;
+   download.textContent='Télécharger APK '+tag+' ↓';
+  }
+  const item=document.createElement('details'),summary=document.createElement('summary'),p=document.createElement('p'),a=document.createElement('a');
+  summary.textContent=tag+' · '+new Date(date+'T12:00:00Z').toLocaleDateString('fr-FR',{dateStyle:'long',timeZone:'UTC'});
+  p.textContent=notes;a.href=url;a.textContent='Télécharger la '+tag;
+  // Les anciennes captures ne sont chargées qu’à la première ouverture de la note.
+  item.addEventListener('toggle',()=>{
+   if(item.open && !item.querySelector('.gallery'))p.after(galleryFor(tag));
+  });
+  item.open=i===0;item.append(summary,p,a);document.querySelector('#history').append(item);
+ }
+});
+</script></html>
