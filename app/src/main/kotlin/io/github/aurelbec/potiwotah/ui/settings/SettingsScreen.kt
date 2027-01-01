@@ -793,7 +793,7 @@ private fun AboutPage() {
             Text("Ouvre ce lien dans ton navigateur\n$latest")
         }
     }
-    Help("Sur GitHub, connecte-toi avec un compte qui a accès au dépôt privé. Dans « Assets », touche le fichier .apk de la dernière version stable.")
+    Help("Sur la page de Potiwotah, touche « Télécharger pour Android » puis ouvre le fichier APK. Aucun compte nécessaire.")
     Help(
         if (BuildConfig.DEBUG) "La version stable s’installe à côté de Potiwotah test avec son propre historique."
         else "Installe la mise à jour sans désinstaller Potiwotah pour garder ton historique.",

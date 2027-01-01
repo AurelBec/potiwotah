@@ -80,6 +80,7 @@ import io.github.aurelbec.potiwotah.ui.AnimatedCat
 import io.github.aurelbec.potiwotah.ui.SingleLineValue
 import io.github.aurelbec.potiwotah.ui.formatMl
 import io.github.aurelbec.potiwotah.ui.formatNumber
+import io.github.aurelbec.potiwotah.ui.groundY
 import io.github.aurelbec.potiwotah.ui.picture
 import io.github.aurelbec.potiwotah.ui.theme.Ink
 import io.github.aurelbec.potiwotah.ui.theme.inkOn
@@ -318,7 +319,6 @@ private fun HomeScene(state: HomeUiState, bubble: String?, reaction: Int, modifi
                     }
                 }
             }
-            val cat = painterResource(today.stage.picture(state.appearance)).intrinsicSize
             Row(
                 Modifier.fillMaxWidth().weight(1f)
                     .padding(top = 8.dp, bottom = 18.dp),
@@ -329,9 +329,7 @@ private fun HomeScene(state: HomeUiState, bubble: String?, reaction: Int, modifi
                     reaction,
                     Modifier.weight(1.7f).fillMaxHeight().drawBehind {
                         if (scene == null) return@drawBehind
-                        // L'image est centrée dans sa case : l'ombre suit ses pieds.
-                        val scale = minOf(size.width / cat.width, size.height / cat.height)
-                        groundShadow((size.height + cat.height * scale) / 2, 66.dp)
+                        groundShadow(today.stage.groundY(state.appearance, size.width, size.height), 66.dp)
                     },
                     onTap,
                 )

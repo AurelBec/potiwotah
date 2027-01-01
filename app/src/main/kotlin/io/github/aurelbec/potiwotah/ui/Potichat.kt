@@ -84,6 +84,26 @@ val MascotStage.art: CatArt get() = illustrationsByStage.getValue(this)
 
 fun MascotStage.picture(appearance: Appearance): Int = art.poses(appearance.catStyle).idle
 
+// Distance du centre aux pattes visibles, au repos. Les planches de gestes ont
+// plus de transparence en bas que les photos. L’ombre reste au sol pendant un saut.
+internal fun MascotStage.groundY(appearance: Appearance, width: Float, height: Float): Float {
+    if (appearance.catStyle != CatStyle.PHOTO) {
+        val feet = if (this == MascotStage.MERMAID) 239f else 271f
+        return height / 2 + feet * minOf(width / 440f, height / 560f)
+    }
+    val feet = if (appearance.animations && appearance.photoGestures) {
+        // Cellules de 627 px après les décalages de PhotoGesture.offset.
+        when (this) {
+            MascotStage.CACTUS, MascotStage.PIRATE -> 292f
+            MascotStage.CAMEL -> 296f
+            MascotStage.FISH -> 294f
+            MascotStage.CHAMPION -> 290f
+            MascotStage.MERMAID -> 288f
+        }
+    } else if (this == MascotStage.MERMAID) 306f else 313f
+    return height / 2 + feet * minOf(width / 480f, height / 640f)
+}
+
 val Vessel.picture: Int get() = when (this) {
     Vessel.SMALL_GLASS -> R.drawable.glass
     Vessel.CUP -> R.drawable.cup
