@@ -771,7 +771,7 @@ private fun DataPage(viewModel: SettingsViewModel) {
 @Composable
 private fun AboutPage() {
     val browser = LocalUriHandler.current
-    val latest = "https://github.com/AurelBec/potiwotah/releases/latest"
+    val latest = "https://aurelbec.github.io/potiwotah-releases/"
     var unavailable by remember { mutableStateOf(false) }
     Text("Potiwotah", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
     Text("Version ${BuildConfig.VERSION_NAME} · build ${BuildConfig.VERSION_CODE}")

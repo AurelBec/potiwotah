@@ -19,10 +19,12 @@ jobs:
     name: Tests, lint et APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      KEYSTORE_BASE64: ${{ secrets.POTIWOTAH_KEYSTORE_BASE64 }}
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-java@v6
         with:
@@ -42,58 +44,24 @@ jobs:
             echo "VERSION_NAME=0.0.${GITHUB_RUN_NUMBER}-dev" >> "$GITHUB_ENV"
           fi
 
-      - name: Clé de signature
-        if: env.KEYSTORE_BASE64 != ''
-        run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
-          echo "POTIWOTAH_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+      - name: Tests, lint et build debug
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug
 
-      - name: Pas de clé de signature
-        if: env.KEYSTORE_BASE64 == ''
-        run: |
-          echo "::warning::Secrets de signature absents : APK signé avec une clé de debug jetable, qu'aucune autre version ne pourra mettre à jour. Lancer scripts/setup-signing.sh."
-          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
-            echo "::error::Une release doit être signée avec la clé de l'app."
-            exit 1
-          fi
-
-      - name: Tests, lint et build
+      - name: APK stable signé
+        if: github.event_name == 'push' && github.ref_type == 'tag'
         env:
+          KEYSTORE_BASE64: ${{ secrets.POTIWOTAH_KEYSTORE_BASE64 }}
           POTIWOTAH_KEYSTORE_PASSWORD: ${{ secrets.POTIWOTAH_KEYSTORE_PASSWORD }}
           POTIWOTAH_KEY_ALIAS: ${{ secrets.POTIWOTAH_KEY_ALIAS }}
           POTIWOTAH_KEY_PASSWORD: ${{ secrets.POTIWOTAH_KEY_PASSWORD }}
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease
-
-      # Le schéma Room exporté par le build : à commiter dans app/schemas/ (base des migrations).
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: room-schemas
-          path: app/schemas/
-          if-no-files-found: ignore
-
-      - name: Nommer les APK
         run: |
-          mkdir -p dist/release dist/debug
-          cp app/build/outputs/apk/release/app-release.apk "dist/release/potiwotah-${VERSION_NAME}.apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "dist/debug/potiwotah-debug-${VERSION_NAME}.apk"
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          export POTIWOTAH_KEYSTORE_FILE="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$POTIWOTAH_KEYSTORE_FILE"' EXIT
+          echo "${KEYSTORE_BASE64:?}" | base64 --decode > "$POTIWOTAH_KEYSTORE_FILE"
+          ./gradlew assembleRelease
 
-      # L'APK à installer pour de vrai.
-      - uses: actions/upload-artifact@v7
-        with:
-          name: potiwotah-apk
-          path: dist/release/*.apk
-          if-no-files-found: error
-
-      # Pour tester : menu debug, s'installe à côté de la vraie app (suffixe .debug) et par-dessus le
-      # build debug précédent (clé debug fixe, app/debug.keystore).
-      - uses: actions/upload-artifact@v7
-        with:
-          name: potiwotah-debug-apk
-          path: dist/debug/*.apk
-          if-no-files-found: error
-
-      # Après les APK : un schéma oublié bloque la fusion sans priver le build de test.
       - name: Schéma Room commité
         run: |
           if [[ -n "$(git status --porcelain app/schemas)" ]]; then
@@ -102,33 +70,36 @@ jobs:
             exit 1
           fi
 
+      - name: Schémas à récupérer
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: room-schemas
+          path: app/schemas/
+          retention-days: 3
+
       - name: Rapports de tests et de lint
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: reports
           path: app/build/reports/
+          retention-days: 3
 
-  test-build:
-    name: Pré-release du build de test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: potiwotah-debug-apk
-          path: dist
+      - name: Publier la version stable sur le dépôt public
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          DISTRIBUTION_SSH_KEY: ${{ secrets.DISTRIBUTION_SSH_KEY }}
+        run: scripts/publish-stable.sh
 
-      # Une pré-release par build de main, téléchargeable depuis le téléphone (ou suivie par
-      # Obtainium) ; seules les 3 plus récentes sont gardées.
-      - name: Publier le build de test
+      - name: Publier le build de test privé
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/potiwotah-debug-${VERSION_NAME}.apk"
           tag="build-${GITHUB_RUN_NUMBER}"
           gh release create "$tag" dist/*.apk --prerelease --target "$GITHUB_SHA" \
             --title "Build de test ${GITHUB_RUN_NUMBER}" \
@@ -137,22 +108,3 @@ jobs:
             --jq '.[] | select(.isPrerelease and (.tagName | startswith("build-"))) | .tagName' \
             | tail -n +4 \
             | xargs -r -I{} gh release delete {} --yes --cleanup-tag
-
-  release:
-    name: Release GitHub
-    if: github.ref_type == 'tag'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: potiwotah-apk
-
-      - name: Publier l'APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "$GITHUB_REF_NAME" potiwotah-*.apk \
-            --repo "$GITHUB_REPOSITORY" --title "Potiwotah $GITHUB_REF_NAME" --generate-notes

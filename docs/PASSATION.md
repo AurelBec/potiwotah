@@ -6,6 +6,10 @@ L'état du produit et la liste de ce qui reste à faire sont dans `docs/ARCHITEC
 
 ## Où on en est
 
+- Distribution publique depuis le 1er janvier 2027, voir README. Les neuf premières versions sont
+  reprises à l’identique. Garder le workflow privé ci.yml pour la continuité du versionCode.
+  Les versions suivantes ouvrent le site depuis À propos.
+
 - Mer en bas (v1.4.0, remplace l’îlot de la v1.3.1), à vérifier sur téléphone. En debug,
   passer les « Ambiance » et les « Moment » sur les trois onglets : la mer passe derrière les contenants sur
   l’accueil et descend au ras des onglets ailleurs, sans saut. En bas de Stats et de Réglages, la dernière carte

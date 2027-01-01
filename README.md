@@ -8,18 +8,14 @@ un verre en un clic, et des rappels « Bois de l'eau » sont envoyés dans la jo
 - Architecture et stack : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Vocabulaire : [GLOSSARY.md](GLOSSARY.md) · Décisions : [docs/adr/](docs/adr/)
 
-## Installer l'app sur le téléphone (clé USB)
+## Installer sur Android
 
-1. Récupérer l'APK :
-   - [dernière version stable](https://github.com/AurelBec/potiwotah/releases/latest), aussi accessible via **Réglages → À propos** depuis la v1.0.1 ;
-   - ou dernier build de `main` : onglet **Actions** → run le plus récent → artefact `potiwotah-apk` (zip).
-2. Copier `potiwotah-x.y.z.apk` sur la clé USB, puis sur le téléphone (ou brancher la clé en OTG).
-3. Sur le téléphone, ouvrir l'APK depuis l'app **Fichiers** et autoriser « Installer des applis
-   inconnues » pour cette app quand Android le demande.
-4. Pour le widget : appui long sur l'écran d'accueil → Widgets → Potiwotah.
+Ouvrir [la page publique](https://aurelbec.github.io/potiwotah-releases/) sur le téléphone,
+télécharger puis ouvrir l’APK. Autoriser l’installation depuis le navigateur si Android le demande.
+Conserver l’application installée pour garder l’historique. Jusqu’à la v1.4.0 incluse, le bouton
+de mise à jour pointe encore vers le dépôt privé.
 
-Une nouvelle version s'installe par-dessus l'ancienne en gardant l'historique, à condition d'être
-signée avec la clé de l'app (voir plus bas).
+Pour le widget, faire un appui long sur l’écran d’accueil et choisir Widgets → Potiwotah.
 
 ## Tester
 
@@ -72,8 +68,17 @@ sans eux, impossible de mettre l'app à jour sans perdre l'historique.
 
 ## Publier une version
 
-```bash
-git tag v1.0.2 && git push origin v1.0.2
-```
+Écrire les notes publiques dans `docs/releases/vX.Y.Z.md` en texte simple, sans liens privés.
+À défaut, la CI fournit un court message d’installation. Après le push sur main, pousser
+le tag correspondant, par exemple `git tag v1.4.1 && git push origin v1.4.1`.
 
-La CI teste, construit l'APK signé et crée la Release GitHub avec l'APK attaché.
+La CI signe uniquement sur tag. Le secret `DISTRIBUTION_SSH_KEY` est une clé de déploiement
+en écriture limitée à [potiwotah-releases](https://github.com/AurelBec/potiwotah-releases).
+Dans un clone indépendant de ce dépôt, `scripts/publish-stable.sh` envoie l’APK et les notes
+sur une branche temporaire `incoming/vX.Y.Z`. Le workflow public vérifie la signature, le paquet
+et la version, crée la release sur main puis retire la branche. La CI privée vérifie le fichier
+téléchargé avant d’actualiser `versions.json` sur le site. En cas d’échec, consulter aussi
+les Actions du dépôt public. Ne jamais remplacer un APK déjà publié.
+
+Aucun APK ne passe par le stockage des artefacts Actions. Les rapports et schémas sont
+disponibles trois jours en cas d’échec. Les anciennes releases privées restent archivées.
