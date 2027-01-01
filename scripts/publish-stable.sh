@@ -48,15 +48,15 @@ done
 cp notes.md "$work/notes"
 git switch main
 git pull --ff-only origin main
-python3 - "$tag" "$work/notes" <<'PY'
+python3 - "$tag" "$work/notes" "${VERSION_CODE:?}" <<'PY'
 import datetime, json, pathlib, sys
-tag, notes = sys.argv[1:]
+tag, notes, code = sys.argv[1:]
 path = pathlib.Path("versions.json")
 versions = json.loads(path.read_text())
 if not any(v["tag"] == tag for v in versions):
     versions.append(dict(tag=tag, date=datetime.date.today().isoformat(),
-                         notes=pathlib.Path(notes).read_text().strip()))
-    versions.sort(key=lambda v: tuple(map(int, v["tag"][1:].split("."))), reverse=True)
+                         notes=pathlib.Path(notes).read_text().strip(), versionCode=int(code)))
+    versions.sort(key=lambda v: v["versionCode"], reverse=True)
     path.write_text(json.dumps(versions, ensure_ascii=False, indent=2))
 PY
 if ! git diff --quiet -- versions.json; then

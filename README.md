@@ -82,3 +82,12 @@ les Actions du dépôt public. Ne jamais remplacer un APK déjà publié.
 
 Aucun APK ne passe par le stockage des artefacts Actions. Les rapports et schémas sont
 disponibles trois jours en cas d’échec. Les anciennes releases privées restent archivées.
+
+## Vérification des mises à jour
+
+Depuis la 1.4.3, la version stable lit à l’ouverture le premier numéro de build (`versionCode`) de
+[versions.json](https://aurelbec.github.io/potiwotah-releases/versions.json) sur GitHub Pages.
+L’APK doit déjà être disponible sur le site. Un numéro de build strictement supérieur déclenche
+une pastille sur Réglages, À propos et le bouton de mise à jour. La vérification utilise
+la permission Internet sans envoyer de données de suivi d’eau. Les builds de développement
+ignorent cette vérification. Le téléchargement reste manuel.

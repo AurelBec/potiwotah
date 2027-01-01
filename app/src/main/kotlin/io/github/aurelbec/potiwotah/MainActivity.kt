@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import io.github.aurelbec.potiwotah.ui.LocalAmbiences
 import io.github.aurelbec.potiwotah.ui.Sea
+import io.github.aurelbec.potiwotah.ui.UpdateBadge
 import io.github.aurelbec.potiwotah.ui.rememberAmbiences
 import io.github.aurelbec.potiwotah.ui.rememberTide
 import io.github.aurelbec.potiwotah.ui.landscape
@@ -32,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -90,12 +93,13 @@ private enum class Tab(val icon: Int, val label: String) {
 
 @Composable
 private fun PotiwotahRoot(container: AppContainer, appearance: Appearance, tab: Tab, select: (Tab) -> Unit) {
+    val update by viewModel<UpdateViewModel>().update.collectAsStateWithLifecycle()
     val scene = LocalAmbiences.current.scenery
     val sky = scene?.landscape()?.let { Color(it.sky) }
         ?: skyColor(isDark(appearance.theme))
     Scaffold(
         containerColor = if (tab == Tab.HOME) sky else MaterialTheme.colorScheme.background,
-        bottomBar = { TabBar(tab, select) },
+        bottomBar = { TabBar(tab, update != null, select) },
     ) { padding ->
         // Le contenu va jusqu'en bas et passe sous la mer : chaque écran réserve [bottomInset] à sa façon.
         val direction = LocalLayoutDirection.current
@@ -127,6 +131,7 @@ private fun PotiwotahRoot(container: AppContainer, appearance: Appearance, tab: 
                         )
                     },
                     pageBottomInset,
+                    update = update,
                     debugTools = container.debugTools.takeIf { BuildConfig.DEBUG },
                 )
             }
@@ -137,14 +142,21 @@ private fun PotiwotahRoot(container: AppContainer, appearance: Appearance, tab: 
 
 /** Les onglets, posés sur la mer du décor. Décor coupé, la barre garde les couleurs du thème. */
 @Composable
-private fun TabBar(tab: Tab, select: (Tab) -> Unit) {
+private fun TabBar(tab: Tab, hasUpdate: Boolean, select: (Tab) -> Unit) {
     val colors = LocalAmbiences.current.scenery?.landscape()?.tabs()
     NavigationBar(containerColor = if (colors == null) NavigationBarDefaults.containerColor else Color.Transparent) {
         Tab.entries.forEach { item ->
             NavigationBarItem(
                 selected = tab == item,
                 onClick = { select(item) },
-                icon = { Icon(painterResource(item.icon), null, Modifier.size(26.dp)) },
+                icon = {
+                    Box {
+                        Icon(painterResource(item.icon), null, Modifier.size(26.dp))
+                        if (item == Tab.SETTINGS && hasUpdate) {
+                            UpdateBadge(Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-3).dp))
+                        }
+                    }
+                },
                 label = { Text(item.label) },
                 colors = if (colors == null) NavigationBarItemDefaults.colors() else NavigationBarItemDefaults.colors(
                     selectedIconColor = colors.content, selectedTextColor = colors.content,
