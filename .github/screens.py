@@ -16,10 +16,17 @@ def adb(*args):
 
 
 def screen(label):
-    for _ in range(4):
+    labels = []
+    for _ in range(6):
         time.sleep(2)
-        adb('shell', 'uiautomator', 'dump', '/sdcard/screen.xml')
-        root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/screen.xml'))
+        try:
+            result = adb('shell', 'uiautomator', 'dump', '/sdcard/screen.xml')
+            if b'ERROR' in result:
+                continue
+            root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/screen.xml'))
+        except (ET.ParseError, subprocess.CalledProcessError):
+            # Le premier écran peut encore être en cours de composition.
+            continue
         labels = []
         for node in root.iter('node'):
             if node.get('package') != package:
