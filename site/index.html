@@ -60,7 +60,6 @@ dialog img{touch-action:pan-y pinch-zoom;user-select:none;display:block;max-heig
   <button aria-label="Capture précédente" id="prev">‹</button>
   <span id="caption" aria-live="polite"></span>
   <button aria-label="Capture suivante" id="next">›</button>
-  <button aria-label="Fermer" id="close" autofocus>×</button>
  </div>
  <img alt="">
 </dialog>
@@ -77,7 +76,6 @@ function showSlide(index){
 }
 document.querySelector('#prev').onclick=()=>showSlide(current-1);
 document.querySelector('#next').onclick=()=>showSlide(current+1);
-document.querySelector('#close').onclick=()=>viewer.close();
 viewer.onkeydown=event=>{
  if(event.key==='ArrowLeft')showSlide(current-1);
  if(event.key==='ArrowRight')showSlide(current+1);
