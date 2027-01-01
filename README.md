@@ -5,9 +5,9 @@ Un verre, une tasse, une gourde… Enregistre ce que tu bois en un geste, depuis
 **[Télécharger Potiwotah](https://aurelbec.github.io/potiwotah/)** · [Les aventures des potichas](https://aurelbec.github.io/potiwotah/#aventures) · [Dernier APK stable sur GitHub](https://github.com/AurelBec/potiwotah/releases/latest)
 
 <p>
-  <img width="31%" src="site/captures/v1.4.3/accueil.png" alt="Accueil avec le pirate et les trois boutons pour ajouter une prise">
-  <img width="31%" src="site/captures/v1.4.3/calendrier.png" alt="Calendrier des prises et bilan du mois">
-  <img width="31%" src="site/captures/v1.4.3/reglages.png" alt="Réglages de l’objectif, des rappels et du widget">
+  <img width="31%" src="site/captures/v1.4.4/accueil.png" alt="Accueil avec le pirate et les trois boutons pour ajouter une prise">
+  <img width="31%" src="site/captures/v1.4.4/calendrier.png" alt="Calendrier des prises et bilan du mois">
+  <img width="31%" src="site/captures/v1.4.4/reglages.png" alt="Réglages de l’objectif, des rappels et du widget">
 </p>
 
 ## Installer ou mettre à jour
